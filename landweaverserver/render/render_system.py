@@ -3,17 +3,15 @@ from pathlib import Path
 from typing import Tuple
 
 from landweaverserver.common.keys import RequiredResources
+from landweaverserver.contract.protocol import RENDER_REQUEST_SCHEMA
 from landweaverserver.pipeline.job_control import JobManifest
 from landweaverserver.pipeline.worker_contexts import WriterContext, WorkerContext, ReaderContext
 from landweaverserver.render.compositing_engine import CompositingEngine
 from landweaverserver.render.factor_engine import FactorEngine
 from landweaverserver.render.noise_engine import NoiseEngine
+from landweaverserver.render.render_config import RenderConfig
 from landweaverserver.render.surface_engine import SurfaceEngine
-from landweaverserver.render.theme_registry import ThemeRegistry
-from landweaverserver.render.client_message_schema import RENDER_REQUEST_SCHEMA
-from landweaverserver.render.render_config import RenderConfig, analyze_pipeline
-
-CONFIG_PATH = Path("config/render.yml")
+from landweaverserver.render.theme_engine import ThemeEngine
 
 
 class RenderSystem:
@@ -29,34 +27,29 @@ class RenderSystem:
         self.factor_eng = None
         self.surface_eng = None
         self.compositor = None
-        self.render_cfg = RenderConfig.load(CONFIG_PATH)
+        self.render_cfg = None
 
-    def init_render_engines(self, resources, eng_resources):
-        """Initial bootstrap of all render engines."""
+    def init_render_engines(self, render_cfg, resources, eng_resources):
+        """ Setup render engines for job."""
+        self.render_cfg = render_cfg
+
         if self.factor_eng is None:
             self.surface_eng = SurfaceEngine(self.render_cfg)
-            self.compositor = CompositingEngine()
-            self.theme_reg = ThemeRegistry(self.render_cfg)
 
-            # 1. Noise System
-            self.noise_engine = NoiseEngine(
-                self.render_cfg, profiles=self.render_cfg.noises, create_shm=True
-                )
+            self.compositor = CompositingEngine()
+
+            self.noise_engine = NoiseEngine(self.render_cfg, profiles=self.render_cfg.noises,
+                                            create_shm=True)
             eng_resources.manage_noise_engine(self.noise_engine)
 
-            # 2. Factor System
-            self.factor_eng = FactorEngine(
-                self.render_cfg, self.theme_reg, self.noise_engine, self.render_cfg.factors,
-                resources, None
-            )
+            self.theme_reg = ThemeEngine(self.render_cfg)
+
+            self.factor_eng = FactorEngine(self.render_cfg, self.theme_reg, self.noise_engine,
+                                           self.render_cfg.factors, resources, None)
             print("FactorEngine initialized")
 
-    @staticmethod
-    def analyze_pipeline(ctx):
-        return analyze_pipeline(ctx)
-
-    def load(self, pth):
-        return RenderConfig.load(CONFIG_PATH)
+    def load(self, config_path):
+        return RenderConfig.load(config_path)
 
     def prepare_job_contexts(
             self, manifest: 'JobManifest'
@@ -71,25 +64,25 @@ class RenderSystem:
         self.surface_eng.cfg = manifest.render_cfg
 
         # 3. Assemble Reader Context
-        reader_ctx = ReaderContext(
-            render_cfg=manifest.render_cfg, anchor_key=manifest.resources.anchor_key,
-            source_paths=manifest.resources.sources, job_id=manifest.job_id
-        )
+        reader_ctx = ReaderContext(render_cfg=manifest.render_cfg,
+                                   anchor_key=manifest.resources.anchor_key,
+                                   source_paths=manifest.resources.sources, job_id=manifest.job_id)
 
         # 4. Assemble Renderer Context
-        worker_ctx = WorkerContext(
-            render_cfg=manifest.render_cfg, themes=self.theme_reg, compositor=self.compositor,
-            pipeline=manifest.render_cfg.pipeline, anchor_key=manifest.resources.anchor_key,
-            surface_inputs=manifest.resources.surface_inputs, resources=manifest.resources,
-            noise_registry=self.noise_engine, job_id=manifest.job_id
-        )
+        worker_ctx = WorkerContext(render_cfg=manifest.render_cfg, themes=self.theme_reg,
+                                   compositor=self.compositor,
+                                   pipeline=manifest.render_cfg.pipeline,
+                                   anchor_key=manifest.resources.anchor_key,
+                                   surface_inputs=manifest.resources.surface_inputs,
+                                   resources=manifest.resources, noise_registry=self.noise_engine,
+                                   job_id=manifest.job_id)
 
         # 5. Assemble Writer Context
-        writer_ctx = WriterContext(
-            output_path=manifest.temp_out_path, output_profile=manifest.profile,
-            write_offset_row=manifest.write_offset[0], write_offset_col=manifest.write_offset[1],
-            job_id=manifest.job_id
-        )
+        writer_ctx = WriterContext(output_path=manifest.temp_out_path,
+                                   output_profile=manifest.profile,
+                                   write_offset_row=manifest.write_offset[0],
+                                   write_offset_col=manifest.write_offset[1],
+                                   job_id=manifest.job_id)
 
         return reader_ctx, worker_ctx, writer_ctx
 
@@ -116,6 +109,8 @@ class RenderSystem:
         }
 
     def get_source_specs(self):
+        if not self.render_cfg:
+            return None
         return self.render_cfg.source_specs
 
     @staticmethod

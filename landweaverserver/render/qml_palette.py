@@ -15,11 +15,6 @@ DEFAULT_LUT_SIZE = 256
 DEFAULT_ALPHA = 255
 TAG_PALETTE_ENTRY = "paletteEntry"
 
-
-class QmlPaletteError(ValueError):
-    """Raised when a QML style is missing required palette content."""
-
-
 _LABEL_NORM_RE: Final[re.Pattern[str]] = re.compile(r"\s+")
 
 
@@ -54,7 +49,7 @@ class QmlPalette:
             Parsed `QmlPalette`.
 
         Raises:
-            QmlPaletteError: If the QML does not contain a paletted raster palette.
+            ValueError: If the QML does not contain a paletted raster palette.
         """
         return load_qml_palette(path)
 
@@ -63,7 +58,7 @@ class QmlPalette:
         key = _norm_label(label)
         if key not in self.value_by_label:
             available = ", ".join(sorted(self.value_by_label.keys()))
-            raise KeyError(f"QML label '{label}' not found. Available: {available}")
+            raise ValueError(f"QML label '{label}' not found. Available: {available}")
         return int(self.value_by_label[key])
 
     def values_for_labels(self, labels: set[str]) -> set[int]:
@@ -119,7 +114,13 @@ class QmlPalette:
 
 def load_qml_palette(path: Path) -> QmlPalette:
     """Parse a QGIS QML raster palette (paletted renderer) into a lookup object."""
-    root = ET.parse(str(path)).getroot()
+    try:
+        # ET.parse accepts Path objects natively
+        root = ET.parse(path).getroot()
+    except FileNotFoundError:
+        raise FileNotFoundError(f"QML palette file not found: {path}")
+    except ET.ParseError as e:
+        raise ValueError(f"Invalid QML XML structure in '{path}': {e}") from e
 
     # Find <colorPalette> anywhere under <rasterrenderer type="paletted">
     color_palette = root.find(".//rasterrenderer[@type='paletted']/colorPalette")
@@ -166,18 +167,17 @@ def _validate_is_paletted_raster(root: ET.Element, qml_path: Path) -> None:
     """Fail-fast: ensure this QML is a paletted raster renderer."""
     rr = root.find(".//rasterrenderer")
     if rr is None:
-        raise QmlPaletteError(f"QML has no <rasterrenderer>: {qml_path}")
+        raise ValueError(f"QML has no <rasterrenderer>: {qml_path}")
 
     rr_type = (rr.attrib.get("type") or "").strip().lower()
     if rr_type != "paletted":
-        raise QmlPaletteError(
+        raise ValueError(
             f"QML rasterrenderer type must be 'paletted', got '{rr_type or '<missing>'}': "
-            f"{qml_path}"
-        )
+            f"{qml_path}")
 
     cp = rr.find(".//colorPalette")
     if cp is None:
-        raise QmlPaletteError(f"QML paletted renderer missing <colorPalette>: {qml_path}")
+        raise ValueError(f"QML paletted renderer missing <colorPalette>: {qml_path}")
 
 
 def _iter_palette_entries(root: ET.Element) -> Iterable[ET.Element]:

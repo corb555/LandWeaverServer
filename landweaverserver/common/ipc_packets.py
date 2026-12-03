@@ -3,9 +3,9 @@ from enum import IntEnum
 import traceback
 from typing import Optional, Tuple, Dict, Any, TypeAlias
 
-import numpy as np
-
 from landweaverserver.common.keys import SourceKey
+from landweaverserver.contract.protocol import Severity
+import numpy as np
 
 # ipc_packets.py
 
@@ -14,15 +14,17 @@ WindowRect: TypeAlias = tuple[int, int, int, int]
 WKR_TIMEOUT = 7.0
 ORCH_TIMEOUT = 10.0
 
-# Error severity
-SEV_FATAL = 0  # Fatal  error.  Shutting down.
-SEV_CANCEL = 1  # Job Cancellation.
-SEV_WARNING = 2  # Job continues with warning text sent to the client
-
 # Shared Mem Special Job Ids
 JOB_ID_SHUTTING_DOWN = "-3"
 JOB_ID_JOB_CANCELLED = "-2"
 JOB_ID_IDLE = "-1"
+
+from rasterio.windows import Window
+
+
+def window_from_rect(r: WindowRect) -> Window:
+    col, row, w, h = r
+    return Window(col, row, w, h)
 
 
 # Message Operations
@@ -36,11 +38,11 @@ class Op(IntEnum):
     WRITE_TILE = 6  # Orch -> Writer: Write Tile
     TILE_WRITTEN = 7  # Writer -> Orch: Tile Written
     TILES_FINALIZED = 8  # Writer -> Orch:  Output Finalized
-    WRITER_ABORTED = 9  # Writer -> Cancel is complete
+    WR_ABORT_COMPLETE = 9  # Writer -> Cancel is complete
     TELEMETRY = 10
     ERROR = 11  # Any -> Orch: Error occurred
     SHUTDOWN = 12  # Client -> Orch: SHutdown
-
+    REPORT_REQUEST = 13  # Client -> Orch: Configuration report (no render job)
 
 @dataclass(frozen=True, slots=True)
 class Envelope:
@@ -151,9 +153,8 @@ def packet_ids(packet: Any) -> PacketIds:
     if packet is None:
         return PacketIds()
 
-    return PacketIds(
-        job_id=str(getattr(packet, "job_id", UNKNOWN_ID)),
-        tile_id=int(getattr(packet, "tile_id", UNKNOWN_ID)), )
+    return PacketIds(job_id=str(getattr(packet, "job_id", UNKNOWN_ID)),
+                     tile_id=int(getattr(packet, "tile_id", UNKNOWN_ID)), )
 
 
 def send_cancel_error(
@@ -167,9 +168,8 @@ def send_cancel_error(
         message: Human-readable error message.
     """
     ids = packet_ids(packet)
-    payload = ErrorPacket(
-        job_id=ids.job_id, tile_id=ids.tile_id, section=section, severity=SEV_CANCEL,
-        message=message, )
+    payload = ErrorPacket(job_id=ids.job_id, tile_id=ids.tile_id, section=section,
+                          severity=Severity.CANCEL, message=message, )
     send_error(status_q, payload)
 
 
@@ -192,7 +192,6 @@ def send_fatal_error(
     if include_traceback:
         message = f"{message}\n{traceback.format_exc()}"
 
-    payload = ErrorPacket(
-        job_id=ids.job_id, tile_id=ids.tile_id, section=section, severity=SEV_FATAL,
-        message=message, )
+    payload = ErrorPacket(job_id=ids.job_id, tile_id=ids.tile_id, section=section,
+                          severity=Severity.FATAL, message=message, )
     send_error(status_q, payload)

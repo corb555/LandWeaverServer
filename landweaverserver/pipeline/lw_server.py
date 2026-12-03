@@ -25,12 +25,10 @@ def _validate_file_existence(cfg: RenderConfig):
 
 def main():
     parser = argparse.ArgumentParser(description="Land Weaver Server")
-    parser.add_argument("--config", required=True, help="Path to the YAML config file")
+    parser.add_argument("--config", required=True, help="Path to LandWeaver System config file")
     parser.add_argument("--describe", action="store_true", help="Generate pipeline description")
 
     print("Land Weaver Server")
-    print("!  " + "NOTICE: THIS IS BETA SOFTWARE. DO NOT USE FOR PRODUCTION.".center(64) + "  !")
-    print("!  " + "Features and configuration will change without notice.".center(64) + "  !")
     args = parser.parse_args()
     print(f"System Config File: {args.config}")
 
@@ -41,7 +39,7 @@ def main():
     # 4. Execute renders
     try:
         pipeline.start()
-        print("🛑 Shutdown complete.")
+        print("\n🛑 Shutdown complete.")
     except Exception as e:
         print(f"\n❌ pipeline error: {e}")
         import traceback

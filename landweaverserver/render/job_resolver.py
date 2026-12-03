@@ -1,12 +1,15 @@
 from pathlib import Path
+import re
 from typing import Callable, Optional
 
-from rasterio.windows import Window
-
+from landweaverserver.common.yml_reader import ConfigError
 from landweaverserver.pipeline.io_manager import IOManager
-from landweaverserver.pipeline.job_control import JobManifest
-from landweaverserver.render.render_config import derive_resources, RenderConfig
-
+from landweaverserver.pipeline.job_control import JobManifest, ManifestStatus
+from landweaverserver.render.render_config import RenderConfig
+from landweaverserver.render.input_manifest import InputManifest
+from landweaverserver.render.resource_resolver import derive_resources
+from rasterio.windows import Window
+from landweaverserver.render.preview_extent import calculate_preview_window
 
 class JobResolver:
     def __init__(self, config_loader: Callable[[Path], RenderConfig], render_system):
@@ -16,72 +19,156 @@ class JobResolver:
 
         """
         Parse the client json job request and create a job manifest
-        {
-          "msg": "render_request",
-          "request_id": 12,
-          "params": {
-            "percent": 0.2,
-            "row": 0.1,
-            "col": 0.9,
-            "prefix": "Sedona"
-            "output_suffix": "_biome"
-            }
-        }
         """
 
-    def create_job_manifest(self, json_request: dict) -> JobManifest:
+    def init_job_manifest(self, json_request: dict) -> JobManifest:
+        """Create a job manifest with request and server identities.
+
+        Args:
+            json_request: Validated request envelope dequeued by the orchestrator.
+
+        Returns:
+            Newly initialized manifest; no render resources are resolved.
         """
-        Parse the client json job request and create a job manifest.
-        """
+        request_id = json_request["request_id"]
+        if not isinstance(request_id, str) or not re.fullmatch(r"\d{1,11}", request_id):
+            raise ValueError("Render request requires a valid 'request_id'.")
         job_id = str(self.job_id)
         self.job_id += 1
+        return JobManifest(job_id=job_id, request_id=request_id)
 
-        # 1. Extract and Resolve Base Paths
+    def create_job_manifest(self, json_request: dict) -> JobManifest:
+        """Existing orchestrator entry point until Step 3 integrates two-phase setup."""
+        manifest = self.init_job_manifest(json_request)
+        self.resolve_job_manifest(manifest, json_request)
+        return manifest
+
+    def resolve_job_manifest(self, manifest: JobManifest, json_request: dict) -> None:
+        """Resolve a manifest in place; mark it READY only after full success.
+
+        Args:
+            manifest: FAILED manifest from ``init_job_manifest``.
+            json_request: Original validated request envelope.
+
+        Raises:
+            ValueError: If the supplied manifest does not match the request.
+            Exception: Existing configuration and resource exceptions are preserved.
+        """
+        if manifest.request_id != json_request.get("request_id"):
+            raise ValueError("Manifest/request RequestID mismatch.")
+        job_id = manifest.job_id
+
+        # 1. Extract request parameters and establish job paths.
         params = json_request.get("params", {})
 
-        config_dir = Path("config").expanduser()
-        config_path = Path("config", "render.yml").resolve()
+        # Client config_dir is a consistency assertion only. it is not used to
+        # locate files on the server; the server's own working directory wins.
+        server_config_dir = Path("config").resolve()
+        client_config_dir = params.get("config_dir")
+        if not isinstance(client_config_dir, str) or not client_config_dir.strip():
+            raise ValueError("Render request requires an absolute 'config_dir'.")
+        client_dir = Path(client_config_dir).expanduser()
+        if not client_dir.is_absolute():
+            raise ValueError(f"Render request 'config_dir' must be absolute: {client_config_dir!r}.")
+        client_dir = client_dir.resolve(strict=False)
+        if client_dir != server_config_dir:
+            raise ValueError(
+                "Client/server render configuration directory mismatch. "
+                f"Client: {client_dir}; server: {server_config_dir}. "
+                "Use the same project configuration directory for the GUI and daemon."
+            )
 
-        if not config_path.exists():
+        config_name = params.get("config_file")
+        if not isinstance(config_name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+", config_name) \
+                or config_name in (".", ".."):
+            raise ValueError("Render 'config_file' must be a filename only.")
+        config_path = server_config_dir / config_name
+        if not config_path.is_file():
             raise FileNotFoundError(f"Config file not found at: {config_path}")
 
-        region = params.get("prefix")
+        region = params.get("region")
+        if not isinstance(region, str) or not re.fullmatch(r"[A-Za-z0-9_]+", region):
+            raise ValueError(f"Invalid render region: {region!r}.")
         build_dir = Path("build", region).resolve()
-        suffix = params.get("output_suffix")
-        output_file = f"{region}{suffix}.tif"
-        output_path = Path("build", region, output_file).resolve()
+        output_suffix = params.get("output_suffix", "relief")
+        output_filename = f"{region}{output_suffix}.tif"
+        final_out_path = build_dir / output_filename
 
         print("=" * 60)
-        print(f"\n\n[PIPELINE] NEW JOB REQUEST - create_job_manifest for Job '{job_id}'")
+        print(f"\n\n[PIPELINE] NEW JOB REQUEST - resolve_job_manifest for Job '{job_id}'")
         print(f"   - Config: {config_path}")
 
-        # 2. Load and Resolve internal configuration
-        try:
-            render_cfg = self.config_loader(config_path)
-        except Exception as e:
-            raise ValueError(f"Render config '{config_path}' - error: {str(e)}")
+        # Setup render parameters before resolving resources so full renders can
+        # be checked for reuse without depending on the pipeline dependency tree.
+        render_fraction = float(params.get("render_fraction", 1.0))
+        row_focal = float(params.get("preview_center_vertical", 0.0))
+        col_focal = float(params.get("preview_center_horizontal", 0.0))
 
-        try:
-            # We pass the pre-calculated config_dir and build_dir Path objects
-            render_cfg.resolve_paths(
-                prefix=params.get("prefix", ""), config_dir=config_dir, build_dir=build_dir,
-                output_path=str(output_path)
+        # 2. Load the validated render configuration.
+        #
+        # ConfigError subclasses already carry structured diagnostics such as
+        # the config path, line/column, validation messages, suggestions, and
+        # technical details. Preserve them unchanged so the orchestrator can
+        # format, log, and return that information to the client.
+        #
+        # Programming errors must also propagate unchanged rather than being
+        # disguised as bad configuration.
+        render_cfg = self.config_loader(config_path)
+
+        # 3. The configuration selects the resolution mode; the request merely
+        # identifies the manifest file when that mode is declared.
+        manifest_name = params.get("manifest_file")
+        build_manifest = None
+        manifest_path: Path | None = None
+        if render_cfg.uses_manifest:
+            if not isinstance(manifest_name, str) or not re.fullmatch(
+                    r"[A-Za-z0-9_.-]+", manifest_name) or manifest_name in (".", ".."):
+                raise ValueError(
+                    "render.yml declares 'manifest:'; the request must supply "
+                    "a filename-only 'manifest_file'."
+                )
+            manifest_path = build_dir / manifest_name
+            build_manifest = InputManifest.load(
+                manifest_path, expected_profile=region, step=render_cfg.manifest_step,
             )
-        except Exception as e:
-            raise ValueError(f"Render Config path resolution error: {str(e)}")
+            build_manifest.verify_config_inputs(
+                config_path=config_path,
+                files=dict(render_cfg.iterate_files(used_by="manifest input validation")),
+            )
+            # Validate all explicitly declared manifest sources before reuse or raster IO.
+            for _ in render_cfg.iterate_sources(
+                    build_dir=build_dir, region=region,
+                    used_by="manifest input validation", require_exists=True,
+                    build_manifest=build_manifest):
+                pass
+        elif manifest_name is not None:
+            raise ValueError(
+                "The request supplies 'manifest_file', but render.yml declares "
+                "standalone 'sources:' mode. Remove the manifest_file parameter."
+            )
 
-        # 3. Resolve output targets
-        final_out_path = Path(render_cfg.files["output"])
+        # 4. Resolve only the resources needed by the active pipeline, once.
+        # This is  path resolution, not raster opening.
+        resources = derive_resources(
+            render_cfg=render_cfg, build_dir=build_dir, region=region,
+            build_manifest=build_manifest,
+        )
+
+        # 5. Use timestamp-based full-render reuse decision.
+        # In manifest mode, both freshness and rendering resolve semantic source paths
+        # through the same validated manifest. Never consult legacy suffixes.
+        reuse_output = self.can_reuse_output(
+            render_cfg=render_cfg, config_path=config_path, build_dir=build_dir,
+            region=region, final_out_path=final_out_path,
+            render_fraction=render_fraction, build_manifest=build_manifest,
+            manifest_path=manifest_path,
+        )
+
+        # Only create the output directory after request/config validation.
+        build_dir.mkdir(parents=True, exist_ok=True)
         temp_out_path = self.build_temp_output_path(final_out_path, job_id)
-        render_cfg.files["output"] = temp_out_path
 
-        # 4. Resolve Resources and Geography
-        resources = derive_resources(render_cfg=render_cfg)
-
-        # Setup preview parameters
-        percent = float(params.get("percent", 1.0))
-        row_focal = float(params.get("row", 0.0))
-        col_focal = float(params.get("col", 0.0))
+        # Setup preview state
         envelope: Optional[Window] = None
         write_offset = (0, 0)
         source_metadata = {}
@@ -90,44 +177,121 @@ class JobResolver:
         geography_hash, final_hashes = self.render_system.resolve_job_hashes(render_cfg, resources)
 
         # Bind the identity to the resources
-        resources = resources.with_hashes(
-            geography_hash=geography_hash, hashes=final_hashes
-        )
+        resources = resources.with_hashes(geography_hash=geography_hash, hashes=final_hashes)
 
         # 6. Path Validation and Profile Building
         try:
             with IOManager(render_cfg, resources.sources, resources.anchor_key) as io:
                 profile = self.build_output_profile(io)
 
-                for dkey in resources.sources:
+                for source_key in resources.sources:
                     try:
-                        src = io.sources[dkey]
-                        source_metadata[dkey] = {"width": src.width, "height": src.height}
-                    except Exception as e:
-                        raise IOError(f"IO error opening {dkey}: {str(e)}")
+                        source = io.sources[source_key]
+                        source_metadata[source_key] = {
+                            "width": source.width, "height": source.height,
+                        }
+                    except OSError as exc:
+                        raise IOError(f"IO error opening source '{source_key}': {exc}") from exc
 
-                if 0.0 < percent < 1.0:
-                    envelope = self.calculate_preview_window(
-                        io.anchor_src, percent=percent, rel_x=col_focal, rel_y=row_focal
-                    )
+                if 0.0 < render_fraction < 1.0:
+                    envelope = calculate_preview_window(io.anchor_src,
+                                                             render_fraction=render_fraction,
+                                                             rel_x=col_focal, rel_y=row_focal)
                     if envelope is not None:
-                        profile.update(
-                            {
-                                "width": int(envelope.width), "height": int(envelope.height),
-                                "transform": io.anchor_src.window_transform(envelope),
-                            }
-                        )
+                        profile.update({
+                            "width": int(envelope.width), "height": int(envelope.height),
+                            "transform": io.anchor_src.window_transform(envelope),
+                        })
                         write_offset = (int(envelope.row_off), int(envelope.col_off))
 
-        except Exception as e:
-            raise IOError(f"Resource validation failed: {str(e)}")
+        except ConfigError:
+            # Preserve structured configuration diagnostics unchanged.
+            raise
+        except OSError as exc:
+            # Resource/file failures are job-scoped, but do not hide
+            # programming errors such as KeyError, AttributeError, or TypeError.
+            raise IOError(f"Resource validation failed: {exc}") from exc
 
-        return JobManifest(
-            job_id=job_id, render_cfg=render_cfg, resources=resources,
-            final_out_path=final_out_path, temp_out_path=temp_out_path, profile=profile,
-            region_id=geography_hash, envelope=envelope, write_offset=write_offset,
-            render_params=(percent, row_focal, col_focal), source_metadata=source_metadata
-        )
+        manifest.render_cfg = render_cfg
+        manifest.resources = resources
+        manifest.reuse_output = reuse_output
+        manifest.final_out_path = final_out_path
+        manifest.temp_out_path = temp_out_path
+        manifest.profile = profile
+        manifest.region_id = geography_hash
+        manifest.envelope = envelope
+        manifest.write_offset = write_offset
+        manifest.render_params = (render_fraction, row_focal, col_focal)
+        manifest.source_metadata = source_metadata
+        manifest.manifest_status = ManifestStatus.READY
+
+    @staticmethod
+    def can_reuse_output(
+            *, render_cfg: RenderConfig, config_path: Path, build_dir: Path, region: str,
+            final_out_path: Path, render_fraction: float,
+            build_manifest: InputManifest | None = None,
+            manifest_path: Path | None = None, ) -> bool:
+        """Return whether an existing full-render output is current.
+
+        Compare the output modification time against the render configuration,
+        the build manifest (in manifest mode), declared files, and resolved
+        raster sources. Preview renders are never reused.
+
+        Args:
+            render_cfg: Validated render configuration.
+            config_path: Path to the render configuration YAML.
+            build_dir: Directory containing the region's build outputs.
+            region: Region name used to resolve raster source paths.
+            final_out_path: Final rendered output path.
+            render_fraction: Requested fraction of the full image.
+            build_manifest: Loaded manifest for manifest-based source resolution.
+            manifest_path: Path to the loaded manifest; required when
+                ``build_manifest`` is provided.
+
+        Returns:
+            ``True`` if every declared input is no newer than the output;
+            otherwise ``False``. Unreadable inputs invalidate reuse.
+        """
+        def stale(reason: str, path: Path | None = None) -> bool:
+            """Explain why the existing output cannot be reused."""
+            detail = f" input='{path}'" if path is not None else ""
+            print(f"[RENDER REUSE] Rebuild required: {reason}{detail} "
+                  f"output='{final_out_path}'")
+            return False
+
+        if render_fraction != 1.0:
+            return stale("preview render requested")
+        if not final_out_path.is_file():
+            return stale("output does not exist")
+        if build_manifest is not None and manifest_path is None:
+            return stale("loaded build manifest has no path for freshness checking")
+
+        try:
+            output_mtime = final_out_path.stat().st_mtime
+
+            if config_path.stat().st_mtime > output_mtime:
+                return stale("render configuration is newer than output", config_path)
+
+            if manifest_path is not None and manifest_path.stat().st_mtime > output_mtime:
+                return stale("build manifest is newer than output", manifest_path)
+
+            for _file_key, file_path in render_cfg.iterate_files(
+                    used_by="output freshness check", ):
+                if file_path.stat().st_mtime > output_mtime:
+                    return stale("declared file is newer than output", file_path)
+
+            for _source_key, source_path in render_cfg.iterate_sources(
+                    build_dir=build_dir, region=region,
+                    used_by="output freshness check",
+                    build_manifest=build_manifest, ):
+                if source_path.stat().st_mtime > output_mtime:
+                    return stale("raster source is newer than output", source_path)
+
+        except OSError as exc:
+            # Never reuse output when a freshness dependency cannot be inspected.
+            return stale(f"cannot inspect freshness input ({exc})")
+
+        return True
 
     @staticmethod
     def build_temp_output_path(final_path: Path, job_id: str) -> Path:
@@ -161,33 +325,3 @@ class JobResolver:
             "blockxsize": 256, "blockysize": 256, "compress": "deflate", "predictor": 2,
             "nodata": None,
         }
-
-    @staticmethod
-    def calculate_preview_window(
-            src, percent: float, rel_x: float, rel_y: float, ) -> Window:
-        """
-        Calculate a global preview window using normalized focal coordinates.
-
-        Args:
-            src: Anchor Rasterio source.
-            percent: Fraction of the full image size to render.
-            rel_x: Horizontal focal point in normalized coordinates.
-            rel_y: Vertical focal point in normalized coordinates.
-
-        Returns:
-            Block-aligned preview window.
-        """
-        full_w, full_h = src.width, src.height
-        target_w, target_h = int(full_w * percent), int(full_h * percent)
-
-        col_off = int(full_w * rel_x) - (target_w // 2)
-        row_off = int(full_h * rel_y) - (target_h // 2)
-
-        col_off = (max(0, col_off) // 256) * 256
-        row_off = (max(0, row_off) // 256) * 256
-
-        col_off = max(0, min(col_off, full_w - target_w))
-        row_off = max(0, min(row_off, full_h - target_h))
-
-        return Window(
-            col_off, row_off, min(target_w, full_w - col_off), min(target_h, full_h - row_off), )

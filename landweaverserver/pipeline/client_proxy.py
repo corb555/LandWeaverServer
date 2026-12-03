@@ -7,6 +7,7 @@ import threading
 from typing import Optional
 
 from landweaverserver.common.ipc_packets import Envelope, Op
+from landweaverserver.contract.protocol import (ClientMsgType, ErrorResponse, Severity)
 
 MAX_TOKEN_LEN = 1024
 
@@ -48,15 +49,12 @@ class ClientProxy:
                 os.remove(self.socket_path)
         except OSError as exc:
             raise RuntimeError(
-                f"Failed to remove existing socket file: {self.socket_path}"
-            ) from exc
+                f"Failed to remove existing socket file: {self.socket_path}") from exc
 
         self.running = True
 
-        rcv_thread = threading.Thread(
-            target=self._rcv_loop, name="Socket_Rcv", daemon=True, )
-        rsp_thread = threading.Thread(
-            target=self._rsp_loop, name="Socket_Rsp", daemon=True, )
+        rcv_thread = threading.Thread(target=self._rcv_loop, name="Socket_Rcv", daemon=True, )
+        rsp_thread = threading.Thread(target=self._rsp_loop, name="Socket_Rsp", daemon=True, )
 
         rcv_thread.start()
         rsp_thread.start()
@@ -115,18 +113,15 @@ class ClientProxy:
                                 break
 
                             if not line.endswith("\n"):
-                                print(
-                                    f"❌ [ClientProxy] Rejected oversized message "
-                                    f"(>{MAX_MSG_LEN} chars)."
-                                )
+                                print(f"❌ [ClientProxy] Rejected oversized message "
+                                      f"(>{MAX_MSG_LEN} chars).")
                                 break
                             try:
                                 data = json.loads(line)
                                 self._handle_incoming_line(data)
                             except Exception as exc:
                                 print(
-                                    f"❌ [ClientProxy] Malformed JSON. Disconnecting client. {exc}"
-                                    )
+                                    f"❌ [ClientProxy] Malformed JSON. Disconnecting client. {exc}")
                                 break
 
                 except (OSError, UnicodeDecodeError) as exc:
@@ -144,28 +139,52 @@ class ClientProxy:
         """Parse and validate one inbound NDJSON line."""
         # ---  LOGICAL VALIDATION (Cerberus) ---
         from cerberus import Validator
-        job_id = data.get("job_id", "")
-        v = Validator(self.request_schema)
+        if not isinstance(data, dict):
+            self.response_q.put(ErrorResponse(
+                request_id=None, severity=Severity.CANCEL,
+                message="Request must be a JSON object.").to_dict())
+            return
+
+        request_id = data.get("request_id", "")
+        msg_type = data.get("msg")
+        schemas = self.request_schema
+        # Accept a legacy single render schema as well as a message-type mapping.
+        if isinstance(schemas, dict) and "msg" in schemas:
+            schemas = {ClientMsgType.RENDER_REQUEST: schemas}
+        schema = schemas.get(msg_type)
+        if schema is None:
+            self.response_q.put(ErrorResponse(
+                request_id=None, severity=Severity.CANCEL,
+                message=f"Unsupported request type: {msg_type!r}").to_dict())
+            return
+        v = Validator(schema)
 
         if not v.validate(data):
             # Message is structurally valid but parameters are wrong.
             # We respond with an error so the Client can tell the user why.
             error_details = v.errors
-            print(f"⚠️ [CommandProxy] Parameter validation failed for '{job_id}' : {error_details}")
+            print(f"⚠️ [CommandProxy] Parameter validation failed for '{request_id}' : {error_details}")
 
-            self.response_q.put(
-                {
-                    "msg": "error", "job_id": job_id, "severity": 1,  # SEV_CANCEL
-                    "message": f"Invalid render parameters: {error_details}"
-                }
-            )
+            # A malformed RequestID cannot be echoed as a valid protocol ID.
+            # Keep the same rejection path and send a request-independent error.
+            try:
+                response = ErrorResponse(
+                    request_id=request_id, severity=Severity.CANCEL,
+                    message=f"Invalid request parameters: {error_details}",
+                )
+            except ValueError:
+                response = ErrorResponse(
+                    request_id=None, severity=Severity.CANCEL,
+                    message=f"Invalid request parameters: {error_details}",
+                )
+            self.response_q.put(response.to_dict())
             return
 
         # --- SUCCESS: DISPATCH TO ORCHESTRATOR ---
-        print(
-            f" [CommandProxy] Accepted Render Request: Job '{job_id}' ({data['params']['prefix']})"
-        )
-        self.status_q.put(Envelope(op=Op.JOB_REQUEST, payload=data))
+        op = (Op.REPORT_REQUEST if msg_type == ClientMsgType.REPORT_REQUEST
+              else Op.JOB_REQUEST)
+        print(f"[CommandProxy] Received {msg_type}: request_id={request_id}")
+        self.status_q.put(Envelope(op=op, payload=data))
 
     def _rsp_loop(self) -> None:
         """Send NDJSON responses with write timeouts."""
@@ -173,7 +192,8 @@ class ClientProxy:
             try:
                 #  Wait for data from the Orchestrator
                 payload = self.response_q.get(timeout=1.0)
-                if payload is None: break  # Poison pill
+                # Received Poison pill from Orchestrator. Break out of loop
+                if payload is None: break
             except Empty:
                 continue
 
@@ -184,8 +204,8 @@ class ClientProxy:
                 # ensure the underlying socket won't block forever
                 conn.settimeout(2.0)
 
-                msg = json.dumps(payload) + "\n"
-                conn.sendall(msg.encode("utf-8"))
+                json_msg = json.dumps(payload) + "\n"
+                conn.sendall(json_msg.encode("utf-8"))
 
             except (socket.timeout, BrokenPipeError, OSError) as exc:
                 # If the client is gone or their buffer is jammed, drop connection

@@ -3,14 +3,13 @@ import multiprocessing as mp
 import traceback
 from typing import Dict, List, Optional, Tuple
 
-import numpy as np
-
 from landweaverserver.common.ipc_packets import Envelope, Op
 from landweaverserver.pipeline.job_context import JobContextStore
 from landweaverserver.pipeline.job_loops import worker_loop, reader_loop, writer_loop
 from landweaverserver.pipeline.shared_memory import PoolSpec, SharedMemoryPool, SlotRegistry
 from landweaverserver.pipeline.system_config import SystemConfig
 from landweaverserver.render.noise_engine import NoiseEngine
+import numpy as np
 
 
 class PipelineRuntime:
@@ -53,29 +52,28 @@ class PipelineRuntime:
         self.stack.callback(self.ctx_store.cleanup)
 
         # Pre-allocate SHM Pools & Partition Registry
-        self._initialize_shm_pools(
-            input_slots=self.system_params.get("input_slots"),
-            num_renderers=self.system_params.get("renderer_count"),
-            num_readers=self.system_params.get("reader_count"),
-            buffer_factor=self.system_params.get("transit_buffer_factor"),
-            source_specs=self.source_specs
-        )
+        self._initialize_shm_pools(input_slots=self.system_params.get("input_slots"),
+                                   num_renderers=self.system_params.get("renderer_count"),
+                                   num_readers=self.system_params.get("reader_count"),
+                                   buffer_factor=self.system_params.get("transit_buffer_factor"),
+                                   source_specs=self.source_specs)
 
         shm_name = self.ctx_store.shm.name
 
-        self.reader_procs = [self.ctx_mp.Process(
-            target=reader_loop, args=(self.reader_q, self.status_q, shm_name, self.pool_map),
-            name=f"RasterRead_{i}", ) for i in range(self.system_params.get("reader_count"))]
+        self.reader_procs = [self.ctx_mp.Process(target=reader_loop,
+                                                 args=(self.reader_q, self.status_q, shm_name,
+                                                       self.pool_map), name=f"RasterRead_{i}", ) for
+                             i in range(self.system_params.get("reader_count"))]
 
-        self.worker_procs = [self.ctx_mp.Process(
-            target=worker_loop,
-            args=(self.worker_q, self.writer_q, self.status_q, shm_name, self.output_pool,
-                  self.pool_map,), name=f"RasterRender_{i}", ) for i in
-            range(self.system_params.get("renderer_count"))]
+        self.worker_procs = [self.ctx_mp.Process(target=worker_loop,
+                                                 args=(self.worker_q, self.writer_q, self.status_q,
+                                                       shm_name, self.output_pool, self.pool_map,),
+                                                 name=f"RasterRender_{i}", ) for i in
+                             range(self.system_params.get("renderer_count"))]
 
-        self.writer_proc = self.ctx_mp.Process(
-            target=writer_loop, args=(self.writer_q, self.status_q, shm_name, self.output_pool),
-            name="RasterWrite_1", )
+        self.writer_proc = self.ctx_mp.Process(target=writer_loop,
+                                               args=(self.writer_q, self.status_q, shm_name,
+                                                     self.output_pool), name="RasterWrite_1", )
 
         for proc in self.reader_procs + self.worker_procs + [self.writer_proc]:
             if proc is not None:
@@ -99,29 +97,26 @@ class PipelineRuntime:
         if self._stopped:
             return
 
-        print("\n[PipelineRuntime] Stop initiated...")
         self._stopped = True
 
         # 1. Global shutdown signal
         if self.ctx_store:
             try:
                 self.ctx_store.set_shutdown()
-                print("   - Global state set to SHUTDOWN")
             except Exception as exc:
                 print(f"   ⚠️ Failed to set shutdown state: {exc}")
 
         # 2. Poison pills
-        print("   - Dispatching shutdown envelopes to worker queues...")
         self._send_shutdown_envelopes()
 
         # 3. Graceful join with forceful fallback
-        print("   - Waiting for worker processes to exit...")
+        print("[PipelineRuntime] Waiting for worker processes to exit...", end="", flush=True)
         self._stop_process_group(self.reader_procs)
         self._stop_process_group(self.worker_procs)
         self._stop_process_group([self.writer_proc])
+        print(" ✅")
 
         # 4. Final resource reclamation
-        print("   - Reclaiming shared memory and IPC resources...")
         self.cleanup()
 
     def _send_shutdown_envelopes(self) -> None:
@@ -180,46 +175,38 @@ class PipelineRuntime:
 
         num_sources = len(source_specs)
 
-        dtype_map = {
-            "uint8": np.uint8, "float32": np.float32, "float64": np.float64, "int16": np.int16,
-        }
-
         for drv_key, spec_cfg in source_specs.items():
-            dtype_str = spec_cfg.dtype or "float32"
-            val_dtype = dtype_map.get(dtype_str)
+            val_dtype = spec_cfg.dtype
             if val_dtype is None:
-                raise ValueError(
-                    f"Unsupported dtype '{dtype_str}' for source '{drv_key}'."
-                )
+                val_dtype = np.dtype("float32")
 
-            spec = PoolSpec(
-                data_shape=(1, pool_h, pool_w), data_dtype=np.dtype(val_dtype),
-                mask_shape=(1, pool_h, pool_w), mask_dtype=np.dtype(np.float32), )
+            spec = PoolSpec(data_shape=(1, pool_h, pool_w), data_dtype=val_dtype,
+                            mask_shape=(1, pool_h, pool_w), mask_dtype=np.dtype(np.float32), )
 
             pool = SharedMemoryPool(spec, input_slots, prefix=f"tr_{drv_key}")
             self.stack.callback(pool.cleanup)
             self.pool_map[drv_key] = pool
 
         out_slots = int(max(16, int(num_renderers * buffer_factor)))
-        out_spec = PoolSpec(
-            data_shape=(3, 256, 256), data_dtype=np.dtype(np.uint8), mask_shape=(1, 256, 256),
-            mask_dtype=np.dtype(np.float32), )
+        out_spec = PoolSpec(data_shape=(3, 256, 256), data_dtype=np.dtype(np.uint8),
+                            mask_shape=(1, 256, 256), mask_dtype=np.dtype(np.float32), )
         self.output_pool = SharedMemoryPool(out_spec, slots=out_slots, prefix="tr_output")
         self.stack.callback(self.output_pool.cleanup)
 
-        static_count, transit_count = calculate_shm_partitions(
-            total_slots=input_slots, num_renderers=num_renderers, num_readers=num_readers,
-            num_sources=num_sources, buffer_factor=buffer_factor, )
+        static_count, transit_count = calculate_shm_partitions(total_slots=input_slots,
+                                                               num_renderers=num_renderers,
+                                                               num_readers=num_readers,
+                                                               num_sources=num_sources,
+                                                               buffer_factor=buffer_factor, )
 
-        self.registry = SlotRegistry(
-            pool_map=self.pool_map, context_id="boot", static_count=static_count, )
+        self.registry = SlotRegistry(pool_map=self.pool_map, context_id="boot",
+                                     static_count=static_count, )
 
         emit_memory_plan_report(
-            MemoryPlanReport(
-                input_slots=input_slots, num_renderers=num_renderers, num_readers=num_readers,
-                num_sources=num_sources, buffer_factor=buffer_factor, static_count=static_count,
-                transit_count=transit_count, out_slots=out_slots, )
-        )
+            MemoryPlanReport(input_slots=input_slots, num_renderers=num_renderers,
+                             num_readers=num_readers, num_sources=num_sources,
+                             buffer_factor=buffer_factor, static_count=static_count,
+                             transit_count=transit_count, out_slots=out_slots, ))
 
     def manage_noise_engine(self, noise_eng: 'NoiseEngine'):
         """
@@ -247,11 +234,9 @@ class PipelineRuntime:
         if self._cleaned:
             return
 
-        print("\n[PipelineRuntime] Cleaning up all resources...")
 
         # 1. Noise cleanup
         if self.noise_eng:
-            print("   - Unlinking active Noise Library segments...")
             try:
                 self.noise_eng.cleanup(unlink=True)
                 self.noise_eng = None
@@ -261,7 +246,6 @@ class PipelineRuntime:
 
         # 2. ExitStack resource unlink
         try:
-            print("   - Unlinking Source Pools and closing IPC...")
             self.stack.close()
         except Exception as exc:
             print(f"   ⚠️ Error during ExitStack closure: {exc}")
@@ -364,38 +348,26 @@ def emit_memory_plan_report(report: MemoryPlanReport) -> None:
         report: Precomputed shared-memory plan values.
     """
     print("\n[MemoryPlan] Partitioning:")
-    print(
-        f"   - Total Pool Size:  {report.input_slots:4} slots per source "
-        f"('config: input_slots')"
-    )
-    print(
-        f"   - Transit Pool:     {report.transit_count:4} slots "
-        f"(Load x transit_buffer_factor: {report.buffer_factor})"
-    )
-    print(
-        f"          - Load:      {report.load} "
-        f"({report.num_renderers} Renderers × {report.num_sources} Sources + "
-        f"{report.num_readers} Readers)"
-    )
-    print(
-        f"   - Static Cache:    {report.static_count:4} slots "
-        f"(Remaining slots for Cache)\n"
-    )
-    print(
-        f"   - Output Pool:     {report.out_slots:4} slots "
-        f"(Write-buffer for {report.num_renderers} Renderers x "
-        f"transit_buffer_factor)"
-    )
+    print(f"   - Total Pool Size:  {report.input_slots:4} slots per source "
+          f"('config: input_slots')")
+    print(f"   - Transit Pool:     {report.transit_count:4} slots "
+          f"(Load x transit_buffer_factor: {report.buffer_factor})")
+    print(f"          - Load:      {report.load} "
+          f"({report.num_renderers} Renderers × {report.num_sources} Sources + "
+          f"{report.num_readers} Readers)")
+    print(f"   - Static Cache:    {report.static_count:4} slots "
+          f"(Remaining slots for Cache)\n")
+    print(f"   - Output Pool:     {report.out_slots:4} slots "
+          f"(Write-buffer for {report.num_renderers} Renderers x "
+          f"transit_buffer_factor)")
 
     print("\n   💡 [Optimization Tips]:")
 
     if report.static_cache_ratio < STATIC_CACHE_WARN_RATIO:
         suggested_input_slots = report.transit_count + CACHE_PADDING_SLOTS
         print("   ⚠️  Warning: Static Cache is very small (<20%). Previews may be slow.")
-        print(
-            f"      To fix: Increase 'input_slots' in system.yml to at least "
-            f"{suggested_input_slots}."
-        )
+        print(f"      To fix: Increase 'input_slots' in system.yml to at least "
+              f"{suggested_input_slots}.")
     else:
         print("   ✅  Static Cache is healthy.")
 
@@ -405,11 +377,9 @@ def emit_memory_plan_report(report: MemoryPlanReport) -> None:
     else:
         print("   ✅  Transit Pool is healthy.")
 
-    print(
-        f"   - To change Transit Pool, adjust 'config: transit_buffer_factor' "
-        f"(Current: {report.buffer_factor})"
-    )
-    print("   - Source Count is sum of entries in source_specs")
+    print(f"   - To change Transit Pool, adjust 'config: transit_buffer_factor' "
+          f"(Current: {report.buffer_factor})")
+    print("   - Source Count is the number of entries in source_specs")
     print("-" * SEPARATOR_WIDTH + "\n")
 
 

@@ -41,12 +41,8 @@ class JobContextStore:
 
         total_needed = self.HEADER_SIZE + len(r_bin) + len(rndr_bin) + len(wtr_bin)
         if total_needed > self.size:
-            raise MemoryError(
-                f"Contexts ({total_needed:,} bytes) exceed SHM size ({self.size:,})."
-                f"rdr {len(r_bin):,} wtr {len(wtr_bin):,} rndr {len(rndr_bin):,}"
-            )
-
-        # print(f"HASH STEP 3 - update_context.  logic hash={rndr_ctx.resources.logic_hash}")
+            raise MemoryError(f"Contexts ({total_needed:,} bytes) exceed SHM size ({self.size:,})."
+                              f"rdr {len(r_bin):,} wtr {len(wtr_bin):,} rndr {len(rndr_bin):,}")
 
         # 2. Calculate Offsets (Skipping the Header space)
         r_start = self.HEADER_SIZE
@@ -82,10 +78,8 @@ class JobContextStore:
         if len_wtr is not None:  self.len_wtr_bin = len_wtr
 
         # Pack the header using the (potentially updated) internal state
-        header = struct.pack(
-            self.HEADER_FORMAT, job_id.encode('utf-8')[:64], self.len_r_bin, self.len_rndr_bin,
-            self.len_wtr_bin
-        )
+        header = struct.pack(self.HEADER_FORMAT, job_id.encode('utf-8')[:64], self.len_r_bin,
+                             self.len_rndr_bin, self.len_wtr_bin)
 
         # THE ATOMIC COMMIT
         # Overwriting the header slice in one operation signals workers
@@ -102,9 +96,8 @@ class JobContextStore:
         Reads the SHM header.
         If expected_job_id is provided, raises exception on mismatch.
         """
-        raw_id, r_len, w_len, wr_len = struct.unpack(
-            self.HEADER_FORMAT, self.shm.buf[:self.HEADER_SIZE]
-        )
+        raw_id, r_len, w_len, wr_len = struct.unpack(self.HEADER_FORMAT,
+                                                     self.shm.buf[:self.HEADER_SIZE])
         found_id = raw_id.decode('utf-8').strip('\x00')
 
         return found_id
@@ -119,15 +112,13 @@ class JobContextStore:
         Reads the SHM header.
         If expected_job_id is provided, raises exception on mismatch.
         """
-        raw_id, r_len, w_len, wr_len = struct.unpack(
-            self.HEADER_FORMAT, self.shm.buf[:self.HEADER_SIZE]
-        )
+        raw_id, r_len, w_len, wr_len = struct.unpack(self.HEADER_FORMAT,
+                                                     self.shm.buf[:self.HEADER_SIZE])
         found_id = raw_id.decode('utf-8').strip('\x00')
 
         if expected_job_id and found_id != expected_job_id:
             raise RuntimeError(
-                f"Job ID Mismatch in SHM. Requested: {expected_job_id}, Found: {found_id}"
-            )
+                f"Job ID Mismatch in SHM. Requested: {expected_job_id}, Found: {found_id}")
 
         return found_id, r_len, w_len, wr_len
 

@@ -32,11 +32,11 @@ otherwise flat color ramps.
 
 ### Attributes
 
-| Attribute          | Type        | Range      | Description                                                            |
-|:-------------------|:------------|:-----------|:-----------------------------------------------------------------------|
-| **`intensity`**    | `float`     | 0.0 — 50.0 | The "shove" in RGB space. 5-10 is subtle; 15-25 is heavy texturing.    |
-| **`shift_vector`** | `(R, G, B)` | -1.0 — 1.0 | The direction of the color shift. `1.0` adds color; `-1.0` removes it. |
-| **`noise_id`**     | `str`       | N/A        | Foreign key to the `NoiseProfile` you want to use.                     |
+| Attribute          | Type        | Range      | Description                                                               |
+|:-------------------|:------------|:-----------|:--------------------------------------------------------------------------|
+| **`intensity`**    | `float`     | 0.0 — 50.0 | The maximum shift in RGB space. 5-10 is subtle; 15-25 is heavy texturing. |
+| **`shift_vector`** | `(R, G, B)` | -1.0 — 1.0 | The direction of the color shift. `1.0` adds color; `-1.0` removes it.    |
+| **`noise_id`**     | `str`       | N/A        | the `NoiseProfile` you want to use. Multiplies by 0-1.0                   |
 
 ### Understanding the Shift Vector
 
@@ -45,6 +45,8 @@ otherwise flat color ramps.
   dark pits).
 * **Contrast:** Using a mix of positive and negative (e.g., `(-0.2, 1.0, -0.2)`) makes the primary color (Green) pop by
   darkening the other channels in the noise "valleys."
+
+The color always shifts based on the vector.  The noise_value at that pixel times the intensity determines the amount of shift.
 
 ---
 

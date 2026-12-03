@@ -1,7 +1,7 @@
 import re
 
 
-class ColorConfig():
+class ColorRamp:
     """
         Functionality for managing GDALDEM color text files,
         which are used to define color reliefs for elevation data. These files
@@ -151,16 +151,14 @@ class ColorConfig():
 
                 try:
                     # 2. Parse Data
-                    val = ColorConfig._parse_gdal_line(raw_line)
+                    val = ColorRamp._parse_gdal_line(raw_line)
                     if val:
                         data.append(val)
                 except ValueError as e:
                     # 3. Report Specific Error
-                    raise ValueError(
-                        f"Error parsing color file '{file_path}' on line {line_num}:\n"
-                        f"  Content: '{line.strip()}'\n"
-                        f"  Error: {e}"
-                    )
+                    raise ValueError(f"Error parsing color file '{file_path}' on line {line_num}:\n"
+                                     f"  Content: '{line.strip()}'\n"
+                                     f"  Error: {e}")
 
         if not data:
             raise ValueError(f"No valid color data found in {file_path}")
@@ -249,16 +247,14 @@ class ColorConfig():
             elevation = float(parts[0]) if '.' in parts[0] else int(parts[0])
             color_values = [int(value) for value in parts[1:]]
         except ValueError:
-            raise ValueError(
-                "Elevation must be an integer or float. Color values must be integers"
-            )
+            raise ValueError("Elevation must be an integer or float. Color values must be integers")
 
         # Validate that color values are within the 0-255 range
         if not all(0 <= value <= 255 for value in color_values):
             raise ValueError("Color values must be between 0 and 255")
 
         # Return a tuple with elevation and color values
-        return ColorConfig.format_gdal_line(elevation, *color_values)
+        return ColorRamp.format_gdal_line(elevation, *color_values)
 
     @staticmethod
     def format_gdal_line(elevation, r, g, b, a=None):

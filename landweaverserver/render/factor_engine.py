@@ -1,22 +1,23 @@
 from dataclasses import dataclass
-import traceback
 from types import SimpleNamespace
 from typing import Protocol, Callable, Mapping, Any, List
 
-import numpy as np
-from rasterio.windows import Window
-
+from landweaverserver.common.errors import JobError
 from landweaverserver.render.factor_library import FACTOR_REGISTRY
 from landweaverserver.render.render_config import RenderConfig
-from landweaverserver.render.theme_registry import ThemeRegistry
+from landweaverserver.render.theme_engine import ThemeEngine
 from landweaverserver.render.utils import print_once
+import numpy as np
+from rasterio.windows import Window
 
 
 # factor_engine.py
 
 class FactorContext(Protocol):
-    cfg: object
+    render_cfg: RenderConfig
 
+
+# TODO generate error if hillshade input is not uint8
 
 FactorFn = Callable[[dict, dict, str, FactorContext], np.ndarray]
 
@@ -29,23 +30,23 @@ class FactorRegistry:
     def get(self, factor_op: str) -> FactorFn:
         key = (factor_op or "").strip()
         if not key:
-            raise ValueError(" Factor Op is empty.")
+            raise JobError("Factor op is empty.")
         fn = self.fns.get(key)
         if fn is None:
             available = ", ".join(sorted(self.fns.keys()))
-            raise KeyError(
-                f"Unknown Factor Op '{factor_op}' in Factor Specs. Available: "
-                f"{available}"
+            raise JobError(
+                f"Unknown factor op '{factor_op}' in factor specs. "
+                f"Available: {available}"
             )
         return fn
 
 
 class FactorEngine:
     def __init__(
-            self, cfg: Any, themes: Any, noise_registry: Any, factor_specs: List[Any],
-            render_resources: Any, timer
+            self, render_cfg: RenderConfig, themes: Any, noise_registry: Any,
+            factor_specs: List[Any], render_resources: Any, timer
     ):
-        self.cfg = cfg
+        self.render_cfg = render_cfg
         self.themes = themes
         self.noise_registry = noise_registry
         self.specs = list(factor_specs)
@@ -59,19 +60,16 @@ class FactorEngine:
             if fn is None:
                 available = sorted(FACTOR_REGISTRY.keys())
 
-                raise KeyError(
-                    f"\n❌ Factor Engine Initialization Error:\n"
-                    f"   Factor '{spec.name}' requested an unknown Factor Op: '"
-                    f"{spec.op}'.\n"
-                    f"   Check your FACTOR_SPECS in settings.py or land weaver yml for typos.\n"
-                    f"   Available Factor Ops: {available}"
+                raise JobError(
+                    f"Factor '{spec.name}' requested unknown factor op '{spec.op}'. "
+                    f"Available factor ops: {available}"
                 )
 
             self._compiled.append((spec, fn))
 
-    def update_render_context(self, render_cfg: 'RenderConfig', themes: 'ThemeRegistry'):
+    def update_render_context(self, render_cfg: 'RenderConfig', themes: 'ThemeEngine'):
         """ re-binds the engine to the current job's state."""
-        self.cfg = render_cfg
+        self.render_cfg = render_cfg
         self.themes = themes
 
     def generate_factors(
@@ -88,11 +86,11 @@ class FactorEngine:
 
         # 3. PREPARE SHARED CONTEXT
         # pass the full cfg for global access
-        lib_ctx = SimpleNamespace(
-            cfg=self.cfg, themes=self.themes, noises=self.noise_registry, window=window,
-            data_2d=data_2d, masks_2d=masks_2d, factors=factors, target_shape=(target_h, target_w),
-            anchor_key=anchor_key, tmr=self.tmr
-        )
+        lib_ctx = SimpleNamespace(render_cfg=self.render_cfg, themes=self.themes,
+                                  noises=self.noise_registry, window=window, data_2d=data_2d,
+                                  masks_2d=masks_2d, factors=factors,
+                                  target_shape=(target_h, target_w), anchor_key=anchor_key,
+                                  tmr=self.tmr)
 
         for spec, fn in self._compiled:
             if spec.name not in required_factors:
@@ -101,7 +99,7 @@ class FactorEngine:
             lib_ctx.spec = spec
 
             try:
-                override_target = self.cfg.get_global("override_factor")
+                override_target = self.render_cfg.get_global("override_factor")
                 if override_target == spec.name:
                     # Override factor for debugging
                     res = np.ones((target_h, target_w, 1), dtype="float32")
@@ -110,7 +108,9 @@ class FactorEngine:
                     res = fn(data_2d, masks_2d, spec.name, lib_ctx)
 
                 if res is None:
-                    raise ValueError(f"Factor library function {spec.name} returned None")
+                    raise RuntimeError(
+                        f"Factor library function '{spec.name}' returned None."
+                    )
 
                 # STORAGE CONTRACT: Ensure 3D (H, W, 1)
                 if res.ndim == 2:
@@ -118,16 +118,20 @@ class FactorEngine:
 
                 # VALIDATION: Ensure alignment with master tile geometry
                 if res.shape != (target_h, target_w, 1):
-                    raise ValueError(
-                        f"Shape mismatch: Expected ({target_h}, {target_w}, 1), got {res.shape}"
+                    raise RuntimeError(
+                        f"Factor '{spec.name}' violated the storage contract: "
+                        f"expected ({target_h}, {target_w}, 1), got {res.shape}."
                     )
 
                 factors[spec.name] = res.astype("float32")
 
-            except Exception as e:
-                print(f"\n❌ Factor Engine Error: [{spec.name}]")
-                traceback.print_exc()
-                raise RuntimeError(f"Factor Engine failure on {spec.name}") from e
+            except JobError as exc:
+                # Add factor context while preserving the job-scoped classification.
+                raise JobError(f"Factor '{spec.name}': {exc}") from exc
+            except Exception:
+                # Unexpected programming/infrastructure failures must retain their
+                # original type so the pipeline routes them to the fatal path.
+                raise
 
         return factors
 

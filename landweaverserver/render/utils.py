@@ -11,7 +11,7 @@ def validate_path(path):
         raise FileNotFoundError(f"Path not found at: {path}")
 
     if path.is_dir():
-        raise IsADirectoryError(f"Path is a directory, not a file: {path}")
+        raise FileNotFoundError(f"Path is a directory, not a file: {path}")
 
     if not path.is_file():
         raise ValueError(f"Path is not a regular file: {path}")
@@ -162,20 +162,19 @@ class GenMarkdown:
 
 # Globally track seen message IDs
 _SEEN_MSGS = set()
+DEBUG = False
 
 
 def print_once(msg_id: str, *args, **kwargs):
     """Prints a message only the first time a specific msg_id is encountered."""
-    if msg_id not in _SEEN_MSGS:
+    if DEBUG and msg_id not in _SEEN_MSGS:
         print(*args, **kwargs)
         _SEEN_MSGS.add(msg_id)
 
 
 def stats_once(tag, a):
-    print_once(
-        tag, f"{tag} shape={a.shape} min={float(a.min()):.4f} max={float(a.max()):.4f} mean="
-             f"{float(a.mean()):.4f}"
-    )
+    print_once(tag, f"{tag} shape={a.shape} min={float(a.min()):.4f} max={float(a.max()):.4f} mean="
+                    f"{float(a.mean()):.4f}")
 
 
 def reset_print_once():
@@ -233,9 +232,7 @@ def compile_expression(expr_str: str) -> Any:
 
     for node in ast.walk(tree):
         if type(node) not in SAFE_NODE_TYPES:
-            raise ValueError(
-                f"Illegal expression component: {type(node).__name__}"
-            )
+            raise ValueError(f"Illegal expression component: {type(node).__name__}")
 
         if isinstance(node, ast.Attribute):
             raise ValueError("Attribute access is not allowed.")

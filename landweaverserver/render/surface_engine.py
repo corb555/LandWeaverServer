@@ -1,41 +1,69 @@
 import hashlib
+import logging
 from pathlib import Path
-import traceback
 from typing import Dict, Any, Optional, Iterable, Final, Callable
 
-import numpy as np
-from rasterio.windows import Window
-
+from landweaverserver.common.errors import JobError
 from landweaverserver.common.keys import RequiredResources, SurfaceKey, SourceKey
-from landweaverserver.render.color_config import ColorConfig
-from landweaverserver.render.color_ramp_hsv import get_ramp_from_yml
+from landweaverserver.render.color_ramp import ColorRamp
 from landweaverserver.render.noise_engine import NoiseEngine
 from landweaverserver.render.render_config import RenderConfig
 from landweaverserver.render.surface_library import SURFACE_PROVIDER_REGISTRY, MODIFIER_REGISTRY, \
     SurfaceContext
+import numpy as np
+from rasterio.windows import Window
 
 # surface_engine.py
 EXPECTED_BANDS = 3
 OPAQUE_ALPHA: Final[int] = 255
-
+LOGGER = logging.getLogger(__name__)
 
 def strip_alpha_or_fail(colors: np.ndarray, *, context: str) -> np.ndarray:
     """Normalize a ramp color table to RGB."""
     if colors.ndim != 2 or colors.shape[1] not in (3, 4):
-        raise ValueError(f"{context}: expected colors (N,3) or (N,4), got {colors.shape}.")
+        raise JobError(
+            f"{context}: expected colors shaped (N,3) or (N,4), got {colors.shape}."
+        )
+
+    rgb = colors[:, :3]
 
     if colors.shape[1] == 3:
-        return colors[:, :3]
+        return rgb
 
-    alpha_i = np.round(colors[:, 3]).astype("int64", copy=False)
+    alpha = colors[:, 3]
+
+    # ColorRamp may represent an RGB-only ramp as RGBA with alpha=None.
+    missing_alpha = np.array([value is None for value in alpha])
+
+    if np.all(missing_alpha):
+        return rgb
+
+    if np.any(missing_alpha):
+        bad_idx = np.where(missing_alpha)[0][0]
+        raise JobError(
+            f"{context}: missing alpha at row {bad_idx}. "
+            "Alpha must either be omitted for the entire ramp or specified for every row."
+        )
+
+    try:
+        alpha_i = np.round(np.asarray(alpha, dtype=float)).astype(
+            "int64",
+            copy=False,
+        )
+    except (TypeError, ValueError) as exc:
+        raise JobError(
+            f"{context}: alpha column contains a non-numeric value."
+        ) from exc
+
     if np.any(alpha_i != OPAQUE_ALPHA):
         bad_idx = np.where(alpha_i != OPAQUE_ALPHA)[0][0]
-        raise ValueError(
-            f"{context}: non-opaque alpha at row {bad_idx} (val={alpha_i[bad_idx]}). "
-            f"Surfaces must be RGB; move opacity into factors."
+        raise JobError(
+            f"{context}: non-opaque alpha at row {bad_idx} "
+            f"(value={alpha_i[bad_idx]}). Surfaces must be RGB; "
+            "move opacity into factors."
         )
-    return colors[:, :3]
 
+    return rgb
 
 class FastRamp:
     def __init__(self, x_coords: np.ndarray, colors: np.ndarray, lut_size: int = 1024):
@@ -76,7 +104,7 @@ class SurfaceEngine:
         # Runtime registry of surface generators (Ramps, Themes, etc.)
         # Logic: Input(2D Data) -> Output(3D RGB)
         self.surfaces: Dict[SurfaceKey, Callable[[np.ndarray], np.ndarray]] = {}
-        self.ramp_paths: Dict[str, Path] = {}
+        self.color_relief_paths: Dict[str, Path] = {}
         self._modifier_cache: Dict[str, np.ndarray] = {}
 
         # Load registry from settings
@@ -102,32 +130,33 @@ class SurfaceEngine:
         # Establish master geometry from the anchor
         anchor_data = data_2d.get(anchor_key)
         if anchor_data is None:
-            raise KeyError(f"Surface Engine: Anchor '{anchor_key}' not found in data_2d.")
+            raise RuntimeError(
+                f"SurfaceEngine upstream contract violation: anchor '{anchor_key}' "
+                "is missing from data_2d."
+            )
 
         target_h, target_w = anchor_data.shape[:2]
         self.target_shape = (target_h, target_w)
 
-        ctx = SurfaceContext(
-            cfg=self.cfg, noises=noises, window=window, surfaces=self.surfaces,
-            target_shape=self.target_shape
-        )
+        ctx = SurfaceContext(cfg=self.cfg, noises=noises, window=window, surfaces=self.surfaces,
+                             target_shape=self.target_shape)
 
         rendered_surfaces = {}
         for srf_key in surface_inputs:
             spec = self.spec_registry.get(srf_key)
             if spec is None:
                 available = list(self.spec_registry.keys())
-                raise KeyError(
-                    f"Surface Engine: Required surface '{srf_key}' not found in registry. "
-                    f"Check your SURFACE_SPECS definition. Available: {available}"
+                raise JobError(
+                    f"Required surface '{srf_key}' is not defined. "
+                    f"Available surfaces: {available}"
                 )
 
             provider_fn = SURFACE_PROVIDER_REGISTRY.get(spec.op)
             if not provider_fn:
                 available = list(SURFACE_PROVIDER_REGISTRY.keys())
-                raise ValueError(
-                    f"Unknown provider '{spec.op}' for surface {srf_key}. Available: "
-                    f"{available}"
+                raise JobError(
+                    f"Surface '{srf_key}' requests unknown provider '{spec.op}'. "
+                    f"Available providers: {available}"
                 )
 
             try:
@@ -142,103 +171,67 @@ class SurfaceEngine:
 
                 # Validation and storage
                 if block.shape != (target_h, target_w, 3):
-                    raise ValueError(f"Shape mismatch in {srf_key}")
+                    raise RuntimeError(
+                        f"Surface '{srf_key}' violated the storage contract: "
+                        f"expected ({target_h}, {target_w}, 3), got {block.shape}."
+                    )
 
                 rendered_surfaces[srf_key] = block
 
-            except Exception as e:
-                print(f"\n❌ Surface Engine Error: [{srf_key}]")
-                traceback.print_exc()
-
-                raise e
+            except JobError as exc:
+                # Add surface context while preserving the job-scoped classification.
+                raise JobError(f"Surface '{srf_key}': {exc}") from exc
+            except Exception:
+                # Unexpected programming/infrastructure failures retain their
+                # original type so the pipeline routes them to the fatal path.
+                raise
 
         return rendered_surfaces
 
     @staticmethod
-    def get_ramp_paths(cfg: 'RenderConfig', resources: 'RequiredResources') -> Dict[str, Path]:
-        """
-        RESOLVER: Dynamically maps surface names to  files by
-        inspecting the ramps_yml defined in the config.
+    def get_color_relief_paths(
+            cfg: "RenderConfig", resources: "RequiredResources", ) -> Dict[str, Path]:
+        """Resolve required ramp surfaces through their explicit file references.
+
+        There is no surface-name lookup and no primary-surface fallback.
+        File existence is verified before the job starts rendering tiles.
         """
         paths: Dict[str, Path] = {}
-
-        # 1. Load the secondary YAML (biome_ramps.yml)
-        # FileKey.RAMPS_YML usually maps to the string "ramps_yml"
-        ramps_cfg_path = cfg.path("ramps_yml")
-        if not ramps_cfg_path or not ramps_cfg_path.exists():
-            return {}  # Fallback or raise error
-
-        import yaml
-        with open(ramps_cfg_path, 'r') as f:
-            ramps_data = yaml.safe_load(f).get("RAMPS", {})
-
-        def resolve_to_physical_path(skey: str) -> Optional[Path]:
-            """Helper to find the .txt path for a given key."""
-            # Look up the key in the biome_ramps.yml data
-            entry = ramps_data.get(skey)
-            if not entry or entry.get("mode") != "file":
-                return None
-
-            # Get the filename (e.g., 'arid_base_color_ramp.txt')
-            filename = entry.get("file")
-            if not filename:
-                return None
-
-            # Use the directory of the ramps_yml to resolve the relative .txt path
-            return ramps_cfg_path.parent / filename
-
-        # 2. Resolve Primary Pivot (Fallback)
-        primary_path = resolve_to_physical_path(resources.primary_surface)
-
-        # 3. Resolve every required input
-        for skey in resources.surface_inputs:
-            spec = cfg.get_surface_spec(skey)
-            if spec is None or spec.op != "ramp":
+        for surface_key in sorted(resources.surface_inputs):
+            spec = cfg.get_surface_spec(surface_key)
+            if spec is None:
+                raise JobError(f"Required surface '{surface_key}' is not defined.")
+            if spec.op != "ramp":
                 continue
-
-            # Check for explicit entry in the ramps YAML
-            explicit_path = resolve_to_physical_path(skey)
-
-            # Inheritance logic
-            final_path = explicit_path if explicit_path else primary_path
-
-            if final_path:
-                paths[skey] = final_path
-
+            if not spec.color_ramp:
+                raise JobError(
+                    f"Surface '{surface_key}' uses 'ramp' but has no color_ramp reference."
+                )
+            paths[surface_key] = cfg.resolve_file(
+                spec.color_ramp,
+                used_by=f"surface '{surface_key}' color_ramp",
+                require_exists=True,
+            )
         return paths
 
-    def load_surface_ramps(self, resources: RequiredResources):
-        """
-        LOADER:  reads the resolved paths and bakes LUTs.
-        """
-        # 1. Get the Map (String -> Path)
-        ramp_map = self.get_ramp_paths(self.cfg, resources)
+    def load_surface_ramps(self, resources: RequiredResources) -> None:
+        """Load configured surface ramp files and build their lookup tables."""
+        ramp_map = self.get_color_relief_paths(self.cfg, resources, )
 
-        self.ramp_paths.clear()
+        self.color_relief_paths.clear()
         self.surfaces.clear()
 
-        # 2. Process every found ramp
-        for skey, path in ramp_map.items():
+        for surface_key, path in ramp_map.items():
             if not path.exists():
-                raise FileNotFoundError(f"Ramp file for '{skey}' not found at {path}")
-
-            z, c = ColorConfig.parse_ramp(str(path))
-            c_rgb = strip_alpha_or_fail(c, context=f"surface ramp {skey}")
-
-            # self.surfaces is now Dict[str, FastRamp]
-            self.surfaces[skey] = FastRamp(z, c_rgb)
-            self.ramp_paths[skey] = path
-
-        # 3. CRITICAL: Validation
-        # If a surface is a 'ramp' but didn't get a path, we MUST fail here.
-        for skey in resources.surface_inputs:
-            spec = self.cfg.get_surface_spec(skey)
-            if spec and spec.op == "ramp" and skey not in self.surfaces:
-                raise ValueError(
-                    f"Configuration Error: Surface '{skey}' is a ramp, but no file path "
-                    f"could be resolved. Add '{skey}: path/to/file.txt' to the 'files:' "
-                    f"section or define a primary pivot."
+                raise JobError(
+                    f"Ramp file for surface '{surface_key}' was not found at {path}."
                 )
+
+            elevations, colors = ColorRamp.parse_ramp(str(path))
+            colors_rgb = strip_alpha_or_fail(colors, context=f"surface ramp {surface_key}", )
+
+            self.surfaces[surface_key] = FastRamp(elevations, colors_rgb, )
+            self.color_relief_paths[surface_key] = path
 
     @staticmethod
     def get_ramp_hash(cfg: RenderConfig, resources: RequiredResources) -> str:
@@ -249,7 +242,7 @@ class SurfaceEngine:
         import hashlib
 
         # Call discovery module
-        ramp_map = SurfaceEngine.get_ramp_paths(cfg, resources)
+        ramp_map = SurfaceEngine.get_color_relief_paths(cfg, resources)
 
         # Collect paths and mtimes
         # We sort by key to ensure the hash is deterministic
@@ -261,79 +254,74 @@ class SurfaceEngine:
 
         return hashlib.md5("|".join(hash_parts).encode("utf-8")).hexdigest()
 
-    def _load_and_interpolate(self, skey, base_path, ramps_yml_path, out_dir):
-        """Helper to resolve a ramp file and build the optimized FastRamp."""
-        yaml_name = f"{skey}_color_ramp"
-        mode, ramp_path = self._resolve_ramp_file(
-            skey=skey, yaml_name=yaml_name, base_ramp_path=base_path, ramp_yml_path=ramps_yml_path,
-            output_dir=out_dir
-        )
-
-        if ramp_path is None or not ramp_path.exists():
-            raise FileNotFoundError(f"Ramp file {skey} not found at {ramp_path}")
-
-        # 1. Parse the ramp file (raw elevation points and RGB colors)
-        print(f"Load color ramp: key:'{skey}' {ramp_path}")
-        z, c = ColorConfig.parse_ramp(str(ramp_path))
-        c_rgb = strip_alpha_or_fail(c, context=f"surface ramp {skey}")
-
-        # 2. Initialize FastRamp (it will bake its own LUT internally)
-        self.surfaces[skey] = FastRamp(z, c_rgb)
-        self.ramp_paths[skey] = ramp_path
-
     def configure_surface(self, resources: RequiredResources, output_dir: Optional[str] = None):
-            """
-            Pre-calculates the execution plan for all surfaces and modifiers.
-            """
-            self.load_surface_ramps(resources)
-            self._modifier_cache.clear()
+        """
+        Pre-calculates the execution plan for all surfaces and modifiers.
+        """
+        self.load_surface_ramps(resources)
+        self._modifier_cache.clear()
 
-            # 1. Bake vectors for active profiles
-            # We assume self.cfg.modifiers now maps to profiles that include 'effect'
-            for p_id, profile in self.cfg.modifiers.items():
-                if profile.intensity > 0:
-                    self._modifier_cache[p_id] = np.array(
-                        profile.shift_vector, dtype="float32"
-                    ) * profile.intensity
+        # 1. Bake vectors for active profiles
+        # We assume self.cfg.modifiers now maps to profiles that include 'effect'
+        for p_id, profile in self.cfg.modifiers.items():
+            if profile.max_rgb_shift > 0:
+                self._modifier_cache[p_id] = np.array(profile.rgb_shift_vector,
+                                                      dtype="float32") * profile.max_rgb_shift
 
-            # 2. Build the Execution Plan for every surface
-            self._modifier_plans = {}
-            for s_key, spec in self.spec_registry.items():
-                plan = []
+        # 2. Build the Execution Plan for every surface
+        self._modifier_plans = {}
+        for s_key, spec in self.spec_registry.items():
+            plan = []
 
-                # SCHEMA V2: spec.modifiers is now a list of profile IDs (strings)
-                # Example: modifiers: ["forest_mod", "arid_mod"]
-                for p_id in spec.modifiers:
-                    # Handle both string references and potential dict overrides
-                    if isinstance(p_id, dict):
-                        profile_name = p_id.get("profile")
-                        noise_override = p_id.get("noise_id")
-                    else:
-                        profile_name = p_id
-                        noise_override = None
+            # SCHEMA V2: spec.modifiers is now a list of profile IDs (strings)
+            # Example: modifiers: ["forest_mod", "arid_mod"]
+            for p_id in spec.modifiers:
+                # Handle both string references and potential dict overrides
+                if isinstance(p_id, dict):
+                    profile_name = p_id.get("profile")
+                    noise_override = p_id.get("noise_id")
+                else:
+                    profile_name = p_id
+                    noise_override = None
 
-                    profile = self.cfg.modifiers.get(profile_name)
-                    baked_vec = self._modifier_cache.get(profile_name)
+                profile = self.cfg.modifiers.get(profile_name)
+                baked_vec = self._modifier_cache.get(profile_name)
 
-                    if profile and baked_vec is not None:
-                        modifier_op = profile.op
-                        mod_fn = MODIFIER_REGISTRY.get(modifier_op)
+                if profile is None:
+                    LOGGER.error(
+                        "Surface modifier omitted: surface=%r profile=%r "
+                        "reason=modifier profile not found",
+                        s_key, profile_name,
+                    )
+                    continue
+                if baked_vec is None and profile.max_rgb_shift > 0:
+                    LOGGER.error(
+                        "Surface modifier omitted: surface=%r profile=%r "
+                        "reason=nonzero RGB shift has no baked vector",
+                        s_key, profile_name,
+                    )
+                    continue
 
-                        if not mod_fn:
-                            print(f"⚠️ Warning: Unknown modifier op '{modifier_op}' in profile '{profile_name}'")
-                            continue
+                # Zero shift is an intentional no-op.
+                if profile.max_rgb_shift > 0 and baked_vec is not None:
+                    modifier_op = profile.op
+                    mod_fn = MODIFIER_REGISTRY.get(modifier_op)
 
-                        # Pre-resolve everything into the execution plan
-                        plan.append(
-                            (mod_fn,             # The algorithm (color_mottle, etc)
-                             profile,            # The profile data
-                             baked_vec,          # Pre-multiplied intensity/vector
-                             noise_override      # Optional noise override
-                             )
+                    if not mod_fn:
+                        raise JobError(
+                            f"Surface '{s_key}' modifier profile '{profile_name}' "
+                            f"references unknown modifier op '{modifier_op}'."
                         )
 
-                if plan:
-                    self._modifier_plans[s_key] = plan
+                    # Pre-resolve everything into the execution plan
+                    plan.append((mod_fn,  # The algorithm (color_mottle, etc)
+                                 profile,  # The profile data
+                                 baked_vec,  # Pre-multiplied intensity/vector
+                                 noise_override  # Optional noise override
+                                 ))
+
+            if plan:
+                self._modifier_plans[s_key] = plan
 
     def _apply_modifiers(
             self, srf_key: SurfaceKey, spec: Any, img_block: np.ndarray, noises: NoiseEngine,
@@ -349,47 +337,19 @@ class SurfaceEngine:
         # 2. Iterate the pre-resolved plan
         for mod_fn, profile, baked_vector, noise_id_override in plan:
             nid = noise_id_override or profile.noise_id
+            noise_provider = noises.get(nid)
 
-            noise_2d = noises.get(nid).window_noise(
-                window, row_off=offset, col_off=offset
-            )
+            if noise_provider is None:
+                profile_name = getattr(profile, "name", None) or "<unknown>"
+                raise JobError(
+                    f"Surface '{srf_key}' modifier '{profile_name}' references "
+                    f"unknown noise profile '{nid}'."
+                )
+
+            noise_2d = noise_provider.window_noise(window, row_off=offset, col_off=offset)
 
             # Library execution
             img_block = mod_fn(img_block, noise_2d[..., np.newaxis], profile, baked_vector)
 
         return img_block
 
-    def _resolve_ramp_file(
-            self, *, skey, yaml_name, base_ramp_path, ramp_yml_path, output_dir
-    ):
-        """Resolves path using ConfigMgr or derives a new one using ramps_yml."""
-        # Check ConfigMgr for an explicit file path provided by user
-        explicit_path = self.cfg.path(skey)
-
-        if explicit_path and explicit_path.exists():
-            return "file", explicit_path
-
-        # Otherwise, attempt to derive using the color_ramp_hsv logic
-        if ramp_yml_path is None:
-            raise ValueError(
-                f"Cannot derive ramp for '{skey}': ramps_yml path not provided."
-            )
-
-        out_path = output_dir / f"gen_{yaml_name}.txt"
-        if out_path and out_path.exists():
-            return "file", out_path
-        try:
-            mode, fname = get_ramp_from_yml(
-                ramp_name=yaml_name, ramps_yml_settings=str(ramp_yml_path),
-                base_ramp=str(base_ramp_path) if base_ramp_path else None, output_path=str(out_path)
-            )
-            return mode, Path(fname)
-        except Exception as e:
-            raise ValueError(f"Failed to derive ramp '{skey}': {e}")
-
-    def _default_ramp_output_dir(self) -> Path:
-        """Finds a safe place to dump derived text files."""
-        out_path = self.cfg.path("output")
-        if out_path:
-            return out_path.parent
-        return Path.cwd()

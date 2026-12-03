@@ -3,7 +3,7 @@ import numpy as np
 from dataclasses import dataclass
 from typing import Dict
 
-from landweaverserver.render.theme_registry import refine_signal
+from landweaverserver.render.theme_engine import refine_signal
 
 
 # --- 1. MOCKS & INFRASTRUCTURE ---

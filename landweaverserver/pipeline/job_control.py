@@ -1,29 +1,45 @@
 from dataclasses import dataclass, field
+from enum import StrEnum
 from pathlib import Path
 import time
 from typing import Optional, Tuple
 
-from rasterio.windows import Window
-
 from landweaverserver.common.keys import SourceKey, RequiredResources
 from landweaverserver.render.render_config import RenderConfig
+from rasterio.windows import Window
+
+
+class ManifestStatus(StrEnum):
+    """Initialization status of a job manifest, not pipeline execution state."""
+
+    FAILED = "FAILED"
+    READY = "READY"
 
 
 @dataclass(slots=True)
 class JobManifest:
+    """Render job description populated exclusively by JobResolver.
+
+    Unresolved fields are unavailable until ``manifest_status`` is READY.
+    Failure details remain in the existing exception-handling mechanism.
+    """
+
     job_id: str
-    render_cfg: "RenderConfig"
-    resources: "RequiredResources"
+    request_id: str
+    manifest_status: ManifestStatus = ManifestStatus.FAILED
+    render_cfg: "RenderConfig | None" = None
+    resources: "RequiredResources | None" = None
 
-    final_out_path: Path
-    temp_out_path: Path
+    reuse_output: bool | None = None
+    final_out_path: Path | None = None
+    temp_out_path: Path | None = None
 
-    profile: dict
-    region_id: str
-    envelope: Optional[Window]
-    write_offset: Tuple[int, int]
-    render_params: Tuple[float, float, float]
-    source_metadata: dict[SourceKey, dict[str, int]]
+    profile: dict | None = None
+    region_id: str | None = None
+    envelope: Optional[Window] = None
+    write_offset: Tuple[int, int] | None = None
+    render_params: Tuple[float, float, float] | None = None
+    source_metadata: dict[SourceKey, dict[str, int]] | None = None
 
 
 @dataclass(slots=True)

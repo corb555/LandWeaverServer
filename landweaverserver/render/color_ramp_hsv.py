@@ -44,11 +44,10 @@ def new_color_ramp(
     color_table = read_color_ramp(color_ramp_file)
 
     #  Apply HSV shifts to the color table.
-    adjusted_table = hsv_shift_colors(
-        color_table, saturation_multiplier=saturation_multiplier, shadow_adjust=shadow_adjust,
-        mid_adjust=mid_adjust, highlight_adjust=highlight_adjust, min_hue=min_hue, max_hue=max_hue,
-        target_hue=target_hue
-    )
+    adjusted_table = hsv_shift_colors(color_table, saturation_multiplier=saturation_multiplier,
+                                      shadow_adjust=shadow_adjust, mid_adjust=mid_adjust,
+                                      highlight_adjust=highlight_adjust, min_hue=min_hue,
+                                      max_hue=max_hue, target_hue=target_hue)
 
     #  Apply the elevation scaling.
     adjusted_table = adjust_elevation(adjusted_table, elev_adjust)
@@ -149,11 +148,10 @@ def hsv_shift_colors(
         h, s, v = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)
 
         # Apply the combined HSV adjustment logic
-        h, s, v = adjust_hsv(
-            h, s, v, saturation_multiplier=saturation_multiplier, shadow_adjust=shadow_adjust,
-            mid_adjust=mid_adjust, highlight_adjust=highlight_adjust, min_hue=min_hue,
-            max_hue=max_hue, target_hue=target_hue
-        )
+        h, s, v = adjust_hsv(h, s, v, saturation_multiplier=saturation_multiplier,
+                             shadow_adjust=shadow_adjust, mid_adjust=mid_adjust,
+                             highlight_adjust=highlight_adjust, min_hue=min_hue, max_hue=max_hue,
+                             target_hue=target_hue)
 
         # Convert back to RGB
         r_new, g_new, b_new = [clamp(c * 255.0) for c in colorsys.hsv_to_rgb(h, s, v)]
@@ -337,15 +335,14 @@ def get_ramp_from_yml(
         if not os.path.exists(base_ramp):
             raise FileNotFoundError(f"Base color ramp file not found: {base_ramp}\n{context}")
 
-        new_color_ramp(
-            color_ramp_file=base_ramp, output_path=output_path,
-            saturation_multiplier=float(yml_config["saturation"]),
-            shadow_adjust=float(yml_config["shadow-adjust"]),
-            mid_adjust=float(yml_config["mid-adjust"]),
-            highlight_adjust=float(yml_config["highlight-adjust"]),
-            min_hue=float(yml_config["min-hue"]), max_hue=float(yml_config["max-hue"]),
-            target_hue=float(yml_config["target-hue"]), elev_adjust=float(yml_config["elev-adjust"])
-        )
+        new_color_ramp(color_ramp_file=base_ramp, output_path=output_path,
+                       saturation_multiplier=float(yml_config["saturation"]),
+                       shadow_adjust=float(yml_config["shadow-adjust"]),
+                       mid_adjust=float(yml_config["mid-adjust"]),
+                       highlight_adjust=float(yml_config["highlight-adjust"]),
+                       min_hue=float(yml_config["min-hue"]), max_hue=float(yml_config["max-hue"]),
+                       target_hue=float(yml_config["target-hue"]),
+                       elev_adjust=float(yml_config["elev-adjust"]))
         return mode, output_path
     elif mode == "color":
         # get rgb_color and create file
@@ -355,8 +352,7 @@ def get_ramp_from_yml(
         # return filename
         if "file" not in yml_config:
             raise ValueError(
-                f"Yml config item {ramp_name} has mode 'file' but no file entry.\n{context}"
-            )
+                f"Yml config item {ramp_name} has mode 'file' but no file entry.\n{context}")
 
         return mode, yml_config["file"]
     else:
@@ -413,22 +409,18 @@ def read_yml_settings(ramps_config: str | Path, ramp_name: str) -> tuple[str, di
     # Access the 'RAMPS' root key
     config_root = (all_ramps or {}).get("RAMPS")
     if not isinstance(config_root, dict):
-        raise ValueError(
-            f"Ramp YAML must contain a mapping at root key 'RAMPS'. Got: "
-            f"{type(config_root).__name__}"
-        )
+        raise ValueError(f"Ramp YAML must contain a mapping at root key 'RAMPS'. Got: "
+                         f"{type(config_root).__name__}")
 
     if ramp_name not in config_root:
         available = ", ".join(config_root.keys())
         raise ValueError(
-            f"Ramp '{ramp_name}' not found in {ramps_config}.\n Available: {available}"
-        )
+            f"Ramp '{ramp_name}' not found in {ramps_config}.\n Available: {available}")
 
     ramp_item = config_root[ramp_name] or {}
     if not isinstance(ramp_item, dict):
         raise ValueError(
-            f"Ramp '{ramp_name}' config must be a mapping, got: {type(ramp_item).__name__}"
-        )
+            f"Ramp '{ramp_name}' config must be a mapping, got: {type(ramp_item).__name__}")
 
     # -------------------------
     # Modes supported: 1) "hsv" HSV definitions, 2) "color" solid-color definition, 3) "file"
@@ -485,16 +477,13 @@ def parse_gdal_line(line: str) -> tuple[bool, any]:
 
     if not 4 <= len(parts) <= 5:
         raise ValueError(
-            f"Invalid line format: expected 4 or 5 values, but got {len(parts)} in '{line}'"
-        )
+            f"Invalid line format: expected 4 or 5 values, but got {len(parts)} in '{line}'")
 
     try:
         elevation = float(parts[0]) if '.' in parts[0] else int(parts[0])
         color_values = [int(value) for value in parts[1:]]
     except (ValueError, IndexError):
-        raise ValueError(
-            "Elevation must be a number and color values must be integers."
-        )
+        raise ValueError("Elevation must be a number and color values must be integers.")
 
     if not all(0 <= value <= 255 for value in color_values):
         raise ValueError("Color values must be between 0 and 255.")
@@ -593,8 +582,7 @@ def parse_rgb(hex_color: str):
     if not _RGB_HEX_RE.fullmatch(s):
         raise ValueError(
             "hex_color must be a 6-digit RGB hex string like 'EDEFF0' (optionally prefixed '#'); "
-            f"got: {hex_color!r}"
-        )
+            f"got: {hex_color!r}")
 
     r = int(s[0:2], 16)
     g = int(s[2:4], 16)

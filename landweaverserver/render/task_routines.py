@@ -1,16 +1,13 @@
-from typing import Dict, Any, Tuple
-
-import numpy as np
-import rasterio
-from rasterio.windows import Window
-
-from landweaverserver.common.ipc_packets import RenderPacket, WriterPacket, BlockReadPacket, \
-    WindowRect
+from landweaverserver.common.ipc_packets import WriterPacket, BlockReadPacket, window_from_rect
 from landweaverserver.pipeline.worker_contexts import WorkerContext, WriterContext
 from landweaverserver.render.compositing_engine import CompositingEngine
 from landweaverserver.render.factor_engine import FactorEngine
 from landweaverserver.render.noise_engine import NoiseEngine
 from landweaverserver.render.surface_engine import SurfaceEngine
+import rasterio
+from rasterio.windows import Window
+
+DEBUG = False
 
 
 def read_task(packet: BlockReadPacket, io_manager, data_buffer, mask_buffer):
@@ -20,10 +17,8 @@ def read_task(packet: BlockReadPacket, io_manager, data_buffer, mask_buffer):
     window = window_from_rect(packet.window_rect)
 
     # Execute the direct-write read into the buffers provided by the caller
-    io_manager.read_into_buffer(
-        key=packet.source_id, window=window, halo=packet.halo, out_data=data_buffer,
-        out_mask=mask_buffer
-    )
+    io_manager.read_into_buffer(key=packet.source_id, window=window, halo=packet.halo,
+                                out_data=data_buffer, out_mask=mask_buffer)
 
 
 def write_task(*, packet: WriterPacket, ctx: WriterContext, out_pool) -> None:
@@ -35,8 +30,7 @@ def write_task(*, packet: WriterPacket, ctx: WriterContext, out_pool) -> None:
         local_window = rasterio.windows.Window(
             col_off=int(window.col_off) - int(ctx.write_offset_col),
             row_off=int(window.row_off) - int(ctx.write_offset_row), width=int(window.width),
-            height=int(window.height)
-        )
+            height=int(window.height))
 
         if packet.img_block is None:
             raise ValueError("Packet img is empty.")
@@ -50,53 +44,6 @@ def write_task(*, packet: WriterPacket, ctx: WriterContext, out_pool) -> None:
             out_pool.release(packet.out_ref.slot_id)
 
 
-def render_task(*, packet, ctx, workspace, out_pool, pool_map):
-    # EXTRACT DATA from SHM and set up the spatial compute window
-    data_2d, masks_2d, window, h, w = _prepare_compute_context(packet, ctx, pool_map)
-
-    # GENERATE FACTORS
-    raw_factors = workspace.factor_eng.generate_factors(
-        data_2d, masks_2d, window, ctx.anchor_key
-    )
-    factors_2d = {k: np.squeeze(f) for k, f in raw_factors.items()}
-
-    # GENERATE SURFACES
-    surface_blocks = workspace.surface_eng.generate_surfaces(
-        data_2d=data_2d, masks_2d=masks_2d, factors_2d=factors_2d, style_engine=ctx.themes,
-        surface_inputs=ctx.surface_inputs, noises=workspace.factor_eng.noise_registry,
-        window=window, anchor_key=ctx.anchor_key
-    )
-
-    # CROP RESULTS
-    anchor_ref = packet.block_map[ctx.anchor_key]
-    slices = anchor_ref.inner_slices or (slice(None), slice(None))
-    surfaces_in = _slice_collection(surface_blocks, slices)
-    factors_in = _slice_collection(factors_2d, slices)
-
-    # RUN COMPOSITING PIPELINE WITH FACTORS AND SURFACES
-    img_block = workspace.compositor.run_pipeline(surfaces_in, factors_in, ctx.pipeline)
-    img_block = img_block[:, :h, :w]
-
-    # RETURN RESULT
-    out_slot = out_pool.acquire()
-    try:
-        out_ref = out_pool.write(
-            out_slot, data=img_block, mask=np.ones((1, h, w), dtype=np.float32), inner_slices=None
-        )
-
-        return WriterPacket(
-            job_id=packet.job_id, tile_id=packet.tile_id, window_rect=packet.window_rect,
-            refs=packet.block_map, out_ref=out_ref, read_duration=packet.read_duration,
-            render_duration=0, img_block=img_block
-        )
-    except Exception as e:
-        # If we fail HERE, the Writer will never see this slot.
-        # We must release it ourselves before re-raising the error.
-        print(f"render out_pool err {e}")
-        out_pool.release(out_slot)
-        raise
-
-
 class RenderWorkspace:
     def __init__(self):
         self.factor_eng = None
@@ -107,8 +54,8 @@ class RenderWorkspace:
         self.current_style_hash = None
         self.current_topology_hash = None
 
-    def sync_to_context(self, ctx: WorkerContext):
-        res = ctx.resources
+    def sync_to_context(self, wkr_ctx: WorkerContext):
+        res = wkr_ctx.resources
         needs_style_sync = False
 
         # 1. TOPOLOGY CHANGED OR LOGIC CHANGED
@@ -118,12 +65,11 @@ class RenderWorkspace:
             #  identify the culprit
             tag = "TOPOLOGY" if res.topology_hash != self.current_topology_hash else "LOGIC"
 
-            noise_lib = NoiseEngine(ctx.render_cfg, ctx.render_cfg.noises)
+            noise_lib = NoiseEngine(wkr_ctx.render_cfg, wkr_ctx.render_cfg.noises)
             noise_lib.attach_providers_shm()
 
-            self.factor_eng = FactorEngine(
-                ctx.render_cfg, ctx.themes, noise_lib, ctx.render_cfg.factors, res, None
-            )
+            self.factor_eng = FactorEngine(wkr_ctx.render_cfg, wkr_ctx.themes, noise_lib,
+                                           wkr_ctx.render_cfg.factors, res, None)
 
             # Update local state to stop further triggers
             self.current_topology_hash = res.topology_hash
@@ -132,93 +78,31 @@ class RenderWorkspace:
 
         # 2. STYLE CHANGED
         if res.style_hash != self.current_style_hash:
-            self.surface_eng = SurfaceEngine(ctx.render_cfg)
+            self.surface_eng = SurfaceEngine(wkr_ctx.render_cfg)
             self.current_style_hash = res.style_hash
             needs_style_sync = True
 
         # 3. CONSOLIDATED SYNC
         if needs_style_sync:
-            self.setup_style_state(ctx)
+            self.setup_style_state(wkr_ctx)
 
-    def ZZ_rebuild_logic_stack(self, ctx):
-        """Creates fresh engines for a new logic state."""
-        noise_lib = NoiseEngine(ctx.render_cfg, ctx.render_cfg.noises)
-        noise_lib.attach_providers_shm()
-
-        self.factor_eng = FactorEngine(
-            ctx.render_cfg, ctx.themes, noise_lib, ctx.render_cfg.factors, ctx.resources, None
-        )
-
-    def ZZ_rebuild_style_stack(self, ctx):
-        """Pushes new settings into the existing engines."""
-        # A. Hydrate the Theme Registry instance from the context
-        ctx.themes.load_metadata(ctx.render_cfg)
-        ctx.themes.load_theme_style()
-
-        # B.  PUSH the new context into the Factor Engine
-        # This kills the 'Ghost' references.
-        if self.factor_eng:
-            self.factor_eng.update_render_context(ctx.render_cfg, ctx.themes)
-
-        # C. Rebuild Surface Engine (always fresh for style changes)
-        self.surface_eng = SurfaceEngine(ctx.render_cfg)
-        self.surface_eng.configure_surface(ctx.resources)
-
-    def setup_style_state(self, ctx: WorkerContext):
+    def setup_style_state(self, wkr_ctx: WorkerContext):
         """
         Synchronizes the persistent engines with the current job's context.
         """
         # 1. HYDRATE the specific Registry instance provided by the current job.
-        ctx.themes.load_metadata(ctx.render_cfg)
-        ctx.themes.load_theme_style()
+        wkr_ctx.themes.load_metadata(wkr_ctx.render_cfg)
+        wkr_ctx.themes.load_theme_style()
 
         # 2. PUSH the new worldview into the Factor Engine.
         if self.factor_eng:
             # Re-link the engine to the fresh unpickled registry and config.
-            self.factor_eng.update_render_context(ctx.render_cfg, ctx.themes)
+            self.factor_eng.update_render_context(wkr_ctx.render_cfg, wkr_ctx.themes)
 
         # 3. SYNC the Surface Engine.
         # Ensure the ramp synthesis logic is using the current job's resource paths.
         if self.surface_eng:
-            self.surface_eng.configure_surface(ctx.resources)
-
-
-def _prepare_compute_context(packet: RenderPacket, ctx: WorkerContext, pool_map):
-    """
-    Rehydrates shared memory and calculates the expanded spatial context.
-
-    Returns:
-        tuple: (data_2d, masks_2d, compute_window, target_h, target_w)
-    """
-    # 1. Determine the target output dimensions
-    inner_window = window_from_rect(packet.window_rect)
-    h, w = int(inner_window.height), int(inner_window.width)
-
-    # 2. Map shared memory buffers into local process views (3D)
-    raw_blocks = {k: pool_map[k].view(ref) for k, ref in packet.block_map.items()}
-
-    # 3. FIREWALL: Squeeze to strictly 2D working planes
-    data_2d = {k: np.squeeze(blk.data[0]) for k, blk in raw_blocks.items()}
-    masks_2d = {k: np.squeeze(blk.mask[0]) for k, blk in raw_blocks.items()}
-
-    # 4. Coordinate Calculation (Halo / Padding logic)
-    anchor_blk_ref = packet.block_map[ctx.anchor_key]
-    r_pad = anchor_blk_ref.inner_slices[0].start if anchor_blk_ref.inner_slices else 0
-    c_pad = anchor_blk_ref.inner_slices[1].start if anchor_blk_ref.inner_slices else 0
-
-    # Define the expanded spatial window used for noise sampling
-    comp_h, comp_w = data_2d[ctx.anchor_key].shape[:2]
-    compute_window = rasterio.windows.Window(
-        col_off=inner_window.col_off - c_pad, row_off=inner_window.row_off - r_pad, width=comp_w,
-        height=comp_h
-    )
-
-    return data_2d, masks_2d, compute_window, h, w
-
-
-def _slice_collection(collection: Dict[Any, np.ndarray], slices: Tuple[slice, slice]):
-    sy, sx = slices
-    return {k: v[sy, sx, ...] for k, v in collection.items()}
+            self.surface_eng.configure_surface(wkr_ctx.resources)
 
 
 def print_statistics(stats: dict, proc_start: float, launch_elapsed: float, registry_meta: dict):
@@ -256,8 +140,7 @@ def print_statistics(stats: dict, proc_start: float, launch_elapsed: float, regi
     print(f"  Hits:          {registry_meta['hits']} ({hit_ratio:2.1f}%)")
     print(f"  Misses:        {registry_meta['misses']}")
     print(
-        f"  SHM Saturation: Static {registry_meta['static_used']}/{registry_meta['static_total']}"
-    )
+        f"  SHM Saturation: Static {registry_meta['static_used']}/{registry_meta['static_total']}")
 
     # Suggested Action for Cache
     if hit_ratio < 20 and not registry_meta["is_cold"]:
@@ -275,10 +158,8 @@ def print_statistics(stats: dict, proc_start: float, launch_elapsed: float, regi
 
     print(f"{'Reading':<12} | {stats['read']:9.2f}s | {avg_read:9.3f}s | {read_status}")
     print(f"{'Rendering':<12} | {stats['render']:9.2f}s | {avg_render:9.3f}s | {render_status}")
-    print(
-        f"{'Writing':<12} | {stats['write']:9.2f}s | {avg_write:9.3f}s | "
-        f"{'Idle' if stats['idle'] > stats['write'] else 'Busy'}"
-    )
+    print(f"{'Writing':<12} | {stats['write']:9.2f}s | {avg_write:9.3f}s | "
+          f"{'Idle' if stats['idle'] > stats['write'] else 'Busy'}")
 
     print("-" * 60)
 
@@ -295,8 +176,3 @@ def print_statistics(stats: dict, proc_start: float, launch_elapsed: float, regi
         print("\nACTION: pipeline is well-balanced.")
 
     print("=" * 60 + "\n")
-
-
-def window_from_rect(r: WindowRect) -> Window:
-    col, row, w, h = r
-    return Window(col, row, w, h)

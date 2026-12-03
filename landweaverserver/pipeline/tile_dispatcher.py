@@ -2,15 +2,14 @@ from dataclasses import dataclass
 from queue import Empty
 from typing import Iterable, Dict, List, Callable, Optional, TypeAlias, Tuple
 
-import rasterio
-from rasterio.windows import Window
-
 from landweaverserver.common.ipc_packets import (RenderPacket, SourceBlockRef, BlockReadPacket,
                                                  WindowRect, Envelope, Op)
 from landweaverserver.common.keys import SourceKey
 from landweaverserver.pipeline.io_manager import get_read_geometry
 from landweaverserver.pipeline.job_control import JobManifest
 from landweaverserver.pipeline.pipeline_runtime import PipelineRuntime
+import rasterio
+from rasterio.windows import Window
 
 EnvelopeHandler: TypeAlias = Callable[[Envelope], None]
 
@@ -178,21 +177,22 @@ class TileDispatcher:
             # Acquire or reuse a slot for this source/window pair.
             slot_id, is_cached = self.runtime.registry.get_or_allocate(source_id, window)
 
-            halo = manifest.render_cfg.get_halo_for_source(source_id)
+            source_spec = manifest.render_cfg.get_spec(source_id)
+            halo = source_spec.halo_px if source_spec is not None else 64
             meta = manifest.source_metadata[source_id]
             geom = get_read_geometry(window, halo, meta["width"], meta["height"])
 
-            block_table[source_id] = SourceBlockRef(
-                slot_id=slot_id, data_h_w=geom.full_h_w, inner_slices=geom.inner_slices, )
+            block_table[source_id] = SourceBlockRef(slot_id=slot_id, data_h_w=geom.full_h_w,
+                                                    inner_slices=geom.inner_slices, )
 
             # Cache hit: no reader work needed for this source.
             if is_cached:
                 continue
 
             pending_block_count += 1
-            block_req = BlockReadPacket(
-                job_id=job_id, source_id=source_id, tile_id=tile_id, target_slot_id=slot_id,
-                window_rect=self.rect_from_window(window), halo=halo, )
+            block_req = BlockReadPacket(job_id=job_id, source_id=source_id, tile_id=tile_id,
+                                        target_slot_id=slot_id,
+                                        window_rect=self.rect_from_window(window), halo=halo, )
             read_requests.append(Envelope(op=Op.LOAD_BLOCK, payload=block_req))
 
         # Register the tile before returning any work so later block completions
@@ -205,13 +205,13 @@ class TileDispatcher:
         # Fast path: all required source blocks were already cached, so the tile
         # is render-ready immediately.
         if pending_block_count == 0:
-            return DispatchResult(
-                tile_id=tile_id, read_packets=[], render_packet=RenderPacket(
-                    job_id=job_id, tile_id=tile_id, window_rect=self.rect_from_window(window),
-                    block_map=block_table, read_duration=0.0, ), )
+            return DispatchResult(tile_id=tile_id, read_packets=[],
+                                  render_packet=RenderPacket(job_id=job_id, tile_id=tile_id,
+                                                             window_rect=self.rect_from_window(
+                                                                 window), block_map=block_table,
+                                                             read_duration=0.0, ), )
 
-        return DispatchResult(
-            tile_id=tile_id, read_packets=read_requests, render_packet=None, )
+        return DispatchResult(tile_id=tile_id, read_packets=read_requests, render_packet=None, )
 
     def get_cached_tile_render_packet(
             self, job_id: str, tile_id: int, ) -> Optional[RenderPacket]:
@@ -234,9 +234,9 @@ class TileDispatcher:
         if tile["pending_blocks"] != 0:
             return None
 
-        return RenderPacket(
-            job_id=job_id, tile_id=tile_id, window_rect=self.rect_from_window(tile["window"]),
-            block_map=tile["block_map"], read_duration=tile["read_duration"], )
+        return RenderPacket(job_id=job_id, tile_id=tile_id,
+                            window_rect=self.rect_from_window(tile["window"]),
+                            block_map=tile["block_map"], read_duration=tile["read_duration"], )
 
     def on_source_block_loaded(
             self, job_id: str, tile_id: int, read_duration: float = 0.0, ) -> Optional[
@@ -271,16 +271,14 @@ class TileDispatcher:
         tile["pending_blocks"] -= 1
 
         if tile["pending_blocks"] < 0:
-            raise ValueError(
-                f"Tile {tile_id} pending_blocks underflow for job '{job_id}'"
-            )
+            raise ValueError(f"Tile {tile_id} pending_blocks underflow for job '{job_id}'")
 
         if tile["pending_blocks"] != 0:
             return None
 
-        return RenderPacket(
-            job_id=job_id, tile_id=tile_id, window_rect=self.rect_from_window(tile["window"]),
-            block_map=tile["block_map"], read_duration=0, )
+        return RenderPacket(job_id=job_id, tile_id=tile_id,
+                            window_rect=self.rect_from_window(tile["window"]),
+                            block_map=tile["block_map"], read_duration=0, )
 
     def on_tile_written(self, tile_id: int) -> bool:
         """Release all source-block slot references for a completed tile.

@@ -55,10 +55,8 @@ def sync_ctx_for_packet(
     try:
         if int(active_job_id) < 0:
             if ctx is not None:
-                print(
-                    f"🛑 [{err_prefix}] SHM State {active_job_id} detected. Closing local "
-                    f"resources."
-                )
+                print(f"🛑 [{err_prefix}] SHM State {active_job_id} detected. Closing local "
+                      f"resources.")
                 ctx.close_local_resources()
             return None
     except (ValueError, TypeError):

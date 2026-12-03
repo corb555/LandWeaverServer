@@ -55,6 +55,7 @@ class SurfaceSpec:
     source: Optional[Any] = None
     required_factors: Tuple[str, ...] = field(default_factory=tuple)
     input_factor: Optional[str] = None
+    color_ramp: Optional[str] = None
     modifiers: Optional[List] = None
 
 
@@ -92,6 +93,9 @@ class _BlendSpec:
     bias: float = 0.0
     # some other Parameters
     params: Dict[str, Any] = field(default_factory=dict)
+    system_params: Dict[str, Any] = field(default_factory=dict)
+    name: str = ""
+    source_index: int = -1
 
 
 @dataclass(frozen=True, slots=True)
@@ -110,15 +114,15 @@ class SurfaceModifierSpec:
     Parameters for applying noise-driven color mottle/perturbation to a surface.
 
     Attributes:
-        intensity: Overall strength of the color shift (0.0 to 255.0).
-        shift_vector: RGB weights defining the direction of the hue shift.
+        max_rgb_shift: Overall strength of the color shift (0.0 to 255.0).
+        rgb_shift_vector: RGB weights defining the direction of the hue shift.
             e.g., (1.0, 0.8, -0.5) pushes peaks toward orange/yellow
             and valleys toward blue/cool.
         noise_id: The ID of the noise profile in NoiseRegistry to use
             for the mottle pattern (e.g., "biome" or "fine_mottle").
     """
-    intensity: float
-    shift_vector: Tuple[float, float, float]
+    max_rgb_shift: float
+    rgb_shift_vector: Tuple[float, float, float]
     noise_id: str
     desc: str = ""
     op: str = ""
@@ -156,10 +160,8 @@ class RequiredResources:
         Returns a copy of the resources with updated content hashes.
         Uses dataclasses.replace to handle the object update cleanly.
         """
-        return replace(
-            self, geography_hash=geography_hash, logic_hash=hashes["logic"],
-            style_hash=hashes["style"], topology_hash=hashes["topology"]
-        )
+        return replace(self, geography_hash=geography_hash, logic_hash=hashes["logic"],
+                       style_hash=hashes["style"], topology_hash=hashes["topology"])
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,4 +171,3 @@ class ResolvedManifest:
     factor_details: List[FactorSpec]
     surface_details: List[SurfaceSpec]
     pipeline: List[_BlendSpec]
-

@@ -1,4 +1,4 @@
-# Client–Daemon Messaging Requirements
+# Client–Daemon Messaging Requirements - V 1.0
 
 ## Purpose
 
@@ -108,11 +108,12 @@ The request shall include a `params` object containing the operational settings 
 
 Required params entries:
 
+* `config_file`
+* `region`
+* `render_fraction`
+* `preview_center_vertical`
+* `preview_center_vertical`
 * `output_suffix`
-* `prefix`
-* `percent`
-* `row`
-* `col`
 
 
 Example:
@@ -122,10 +123,11 @@ Example:
   "msg": "render_request",
   "job_id": 12,
   "params": {
-    "percent": 0.2,
-    "row": 0.1,
-    "col": 0.9,
-    "prefix": "Sedona",
+    "config_file": "render.yml",
+    "render_fraction": 0.2,
+    "preview_center_vertical": 0.1,
+    "preview_center_vertical": 0.9,
+    "region": "Sedona",
     "output_suffix": "_biome"
   }
 }
@@ -173,9 +175,10 @@ The Daemon shall send an `error` message for errors during the render.
 The error message shall include a human-readable description and a severity.
 
 Severity: 
-SEV_FATAL = 0  # Fatal Daemon error.  Daemon shutting down. (This may not make it to client!)
-SEV_CANCEL = 1  # Job Cancellation. Error text is sent to client.
-SEV_WARNING = 2  # Job continues. Warning text is sent to the client
+FATAL  # Fatal Daemon error.  Daemon shutting down. (This may not make it to client!)
+CANCEL   # Job Cancellation. Error text is sent to client.
+WARNING  # Job continues. Warning text is sent to the client
+REBUILD  # Server is exiting and needs to rebuild shmem or other key structure
 
 Example:
 
@@ -262,7 +265,7 @@ An error response is sent only when the message is structurally valid but one or
     "percent": 0.2,
     "row": 0.1,
     "col": 0.9,
-    "prefix": "Sedona"
+    "region": "Sedona"
   }
 }
 ```

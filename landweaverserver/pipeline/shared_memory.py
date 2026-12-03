@@ -4,11 +4,10 @@ from multiprocessing import shared_memory, Queue
 from typing import Optional, Tuple, Dict
 import uuid
 
-import numpy as np
-from rasterio.windows import Window
-
 from landweaverserver.common.ipc_packets import SourceBlockRef, WKR_TIMEOUT
 from landweaverserver.common.keys import SourceKey
+import numpy as np
+from rasterio.windows import Window
 
 # shared_memory
 Slice2D = Tuple[slice, slice]
@@ -44,9 +43,9 @@ class BlockPool:
         data = self._data[slot_id]
         mask = self._mask[slot_id]
 
-        return SourceBlockView(
-            slot_id=slot_id, data=data, mask=mask, data_h_w=(data.shape[1], data.shape[2]),
-            mask_h_w=(mask.shape[1], mask.shape[2]), inner_slices=None, )
+        return SourceBlockView(slot_id=slot_id, data=data, mask=mask,
+                               data_h_w=(data.shape[1], data.shape[2]),
+                               mask_h_w=(mask.shape[1], mask.shape[2]), inner_slices=None, )
 
     def acquire(self) -> int:
         if not self._free:
@@ -79,17 +78,15 @@ class BlockPool:
         self._data[slot_id, :vb, :vh, :vw] = v_data
         self._mask[slot_id, :mb, :mh, :mw] = v_mask
 
-        return SourceBlockRef(
-            slot_id=slot_id, data_h_w=(vh, vw), inner_slices=inner_slices
-        )
+        return SourceBlockRef(slot_id=slot_id, data_h_w=(vh, vw), inner_slices=inner_slices)
 
     def view(self, ref: 'SourceBlockRef') -> SourceBlockView:
         data = self._data[ref.slot_id, :, :ref.data_h_w[0], :ref.data_h_w[1]]
         mask = self._mask[ref.slot_id, :, :ref.data_h_w[0], :ref.data_h_w[1]]
 
-        return SourceBlockView(
-            slot_id=ref.slot_id, data=data, mask=mask, data_h_w=ref.data_h_w,
-            mask_h_w=(mask.shape[-2], mask.shape[-1]), inner_slices=ref.inner_slices, )
+        return SourceBlockView(slot_id=ref.slot_id, data=data, mask=mask, data_h_w=ref.data_h_w,
+                               mask_h_w=(mask.shape[-2], mask.shape[-1]),
+                               inner_slices=ref.inner_slices, )
 
 
 def _standardize_shape(shape: tuple) -> tuple:
@@ -144,18 +141,16 @@ class SharedMemoryPool:
         if self._d_buf_local is None:
             # Re-attach to the SHM handle (which was pickled/unpickled)
             # and wrap it in a fresh numpy array for this process.
-            self._d_buf_local = np.ndarray(
-                self._d_shape, dtype=self.spec.data_dtype, buffer=self._d_shm.buf
-            )
+            self._d_buf_local = np.ndarray(self._d_shape, dtype=self.spec.data_dtype,
+                                           buffer=self._d_shm.buf)
         return self._d_buf_local
 
     @property
     def mask_buf(self) -> np.ndarray:
         """Process-safe access to the Validity buffer."""
         if self._m_buf_local is None:
-            self._m_buf_local = np.ndarray(
-                self._m_shape, dtype=self.spec.mask_dtype, buffer=self._m_shm.buf
-            )
+            self._m_buf_local = np.ndarray(self._m_shape, dtype=self.spec.mask_dtype,
+                                           buffer=self._m_shm.buf)
         return self._m_buf_local
 
     def write_at_slot(self, slot_id: int, data: np.ndarray, mask: np.ndarray):
@@ -184,17 +179,16 @@ class SharedMemoryPool:
         self.data_buf[slot_id, :db, :dh, :dw] = d_in
         self.mask_buf[slot_id, :mb, :mh, :mw] = m_in
 
-        return SourceBlockRef(
-            slot_id=slot_id, data_h_w=(dh, dw), inner_slices=kwargs.get('inner_slices')
-        )
+        return SourceBlockRef(slot_id=slot_id, data_h_w=(dh, dw),
+                              inner_slices=kwargs.get('inner_slices'))
 
     def view(self, ref: SourceBlockRef) -> SourceBlockView:
         h, w = ref.data_h_w
         data = self.data_buf[ref.slot_id, :, :h, :w]
         mask = self.mask_buf[ref.slot_id, :, :h, :w]
-        return SourceBlockView(
-            slot_id=ref.slot_id, data=data, mask=mask, data_h_w=(h, w),
-            mask_h_w=(mask.shape[-2], mask.shape[-1]), inner_slices=ref.inner_slices, )
+        return SourceBlockView(slot_id=ref.slot_id, data=data, mask=mask, data_h_w=(h, w),
+                               mask_h_w=(mask.shape[-2], mask.shape[-1]),
+                               inner_slices=ref.inner_slices, )
 
     @staticmethod
     def _create_shm(name, size):
@@ -320,12 +314,11 @@ class SlotRegistry:
 
             return slot_id, False
         except:
-            raise RuntimeError(
-                f"Pool Exhausted for '{key}'. The Transit slots reached capacity "
-                f"({self.transit_hwm[key]} / {self.transit_max} slots). "
-                f"To fix this, increase 'transit_buffer_factor' in land weaver settings yml, "
-                f"or decrease the number of concurrent render processes."
-            )
+            raise RuntimeError(f"Pool Exhausted for '{key}'. The Transit slots reached capacity "
+                               f"({self.transit_hwm[key]} / {self.transit_max} slots). "
+                               f"To fix this, increase 'transit_buffer_factor' in land weaver "
+                               f"settings yml, "
+                               f"or decrease the number of concurrent render processes.")
 
     def release(self, key: SourceKey, slot_id: int):
         if self.ref_counts[key][slot_id] <= 0:

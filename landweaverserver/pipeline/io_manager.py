@@ -3,15 +3,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Any, List, Dict, Tuple
 
-import numpy as np
-# io_manager.py
-import rasterio
-from rasterio.windows import Window
-
 from landweaverserver.common.ipc_packets import SourceBlockRef, WKR_TIMEOUT
 from landweaverserver.common.keys import SourceKey, SourceRndrSpec
 from landweaverserver.pipeline.job_control import JobManifest
 from landweaverserver.pipeline.shared_memory import SlotRegistry
+import numpy as np
+# io_manager.py
+import rasterio
+from rasterio.windows import Window
 
 
 # io_manager.py
@@ -50,9 +49,8 @@ class IOSystem:
 
         try:
             # We use a context manager for IOManager to safely probe the sources
-            with IOManager(
-                    manifest.render_cfg, manifest.resources.sources, manifest.resources.anchor_key
-            ) as io:
+            with IOManager(manifest.render_cfg, manifest.resources.sources,
+                           manifest.resources.anchor_key) as io:
                 for dkey in manifest.resources.sources:
                     # Get or allocate from registry (handled by Dispatcher, but used here for ID)
                     slot_id, _ = registry.get_or_allocate(dkey, window)
@@ -62,9 +60,8 @@ class IOSystem:
 
                     geom = io.get_geometry_metadata(dkey, window, max_halo)
 
-                    refs[dkey] = SourceBlockRef(
-                        slot_id=slot_id, data_h_w=geom.full_h_w, inner_slices=geom.inner_slices
-                    )
+                    refs[dkey] = SourceBlockRef(slot_id=slot_id, data_h_w=geom.full_h_w,
+                                                inner_slices=geom.inner_slices)
         except Exception as e:
             raise FileNotFoundError(f"Dkey: {dkey} {e}")
 
@@ -111,8 +108,8 @@ def _expand_window_for_halo(
     w, h = int(window.width), int(window.height)
 
     if halo_px <= 0:
-        return WindowRead(
-            read_window=window, inner_slices=(slice(None), slice(None)), full_h_w=(h, w), )
+        return WindowRead(read_window=window, inner_slices=(slice(None), slice(None)),
+                          full_h_w=(h, w), )
 
     left = max(0, col_off - halo_px)
     top = max(0, row_off - halo_px)
@@ -127,10 +124,9 @@ def _expand_window_for_halo(
     inner_col0 = col_off - left
     inner_col1 = inner_col0 + w
 
-    return WindowRead(
-        read_window=read_w,
-        inner_slices=(slice(inner_row0, inner_row1), slice(inner_col0, inner_col1)),
-        full_h_w=full_h_w, )
+    return WindowRead(read_window=read_w,
+                      inner_slices=(slice(inner_row0, inner_row1), slice(inner_col0, inner_col1)),
+                      full_h_w=full_h_w, )
 
 
 class IOManager:
@@ -148,18 +144,48 @@ class IOManager:
         self._stack = ExitStack()  # print(f"IOManager paths to open={self.source_paths}")
 
     def __enter__(self):
-        # 3. Iterate over the PATHS dictionary
-        for dkey, path in self.source_paths.items():
+        """Open and validate configured georeferenced raster sources."""
+        common_raster_suffixes = {".tif", ".tiff", ".img", ".vrt", ".jp2", ".nc", ".hdf", ".h5",
+                                  ".grib", ".grb", ".asc", }
+
+        for source_name, path in self.source_paths.items():
+            if path is None:
+                raise IOError(f"Raster source '{source_name}' has no configured path. "
+                              f"Check the YAML 'sources' section.")
+
+            source_path = Path(path)
+
+            if not source_path.exists():
+                raise IOError(f"Raster source '{source_name}' does not exist: '{path}'")
+
+            if not source_path.is_file():
+                raise IOError(f"Raster source '{source_name}' is not a file: '{path}'")
+
             try:
-                # 4. Open and store in the handles dictionary (self.sources)
-                self.sources[dkey] = self._stack.enter_context(rasterio.open(path))
-            except Exception as e:
-                if path is None:
-                    raise IOError(
-                        f"Error: source '{dkey}' path is None. Check YAML 'sources' section."
-                    )
+                source = self._stack.enter_context(rasterio.open(source_path))
+            except Exception as exc:
+                print(f"raster err in {self.source_paths}")
+                import traceback
+                traceback.print_exc()
+                message = (f"Source '{source_name}' could not be opened as a raster: "
+                           f"'{path}'.")
+
+                suffix = source_path.suffix.lower()
+                if suffix and suffix not in common_raster_suffixes:
+                    message += (f" File extension '{suffix}' is not a typical georeferenced "
+                                f"raster format.")
                 else:
-                    raise IOError(f"Error for '{dkey}' path: '{path}'. {str(e)}")
+                    message += (" The file may be corrupt, unreadable, or use an unsupported "
+                                "raster format.")
+
+                raise IOError(message) from exc
+
+            if source.crs is None:
+                raise IOError(f"Raster source '{source_name}' is not georeferenced: "
+                              f"no CRS is defined for '{path}'.")
+
+            self.sources[source_name] = source
+
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
@@ -180,17 +206,15 @@ class IOManager:
         # We slice out_data[0, :h, :w] to ensure the destination
         # matches the read_window EXACTLY.
         fill = src.nodata if src.nodata is not None else 0
-        src.read(
-            1, window=geom.read_window, boundless=True, fill_value=fill, out=out_data[0, :h, :w]
-        )
+        src.read(1, window=geom.read_window, boundless=True, fill_value=fill,
+                 out=out_data[0, :h, :w])
 
         # 3. Direct Mask Read/Generation
         if src.count in (2, 4):
             # Read Alpha channel directly into the SHM mask slice
-            src.read(
-                src.count, window=geom.read_window, boundless=True, fill_value=0,
-                out=out_mask[0, :h, :w]  # <--- Slice here too
-            )
+            src.read(src.count, window=geom.read_window, boundless=True, fill_value=0,
+                     out=out_mask[0, :h, :w]  # <--- Slice here too
+                     )
             # Rescale 0-255 to 0.0-1.0 in-place (only on the valid slice)
             out_mask[0, :h, :w] /= 255.0
         else:
@@ -210,9 +234,8 @@ class IOManager:
         # This will now work because self.sources was populated in __enter__
         if self.anchor_key not in self.sources:
             available = list(self.sources.keys())
-            raise KeyError(
-                f"Anchor '{self.anchor_key}' not found in open sources. Available: {available}"
-            )
+            raise ValueError(
+                f"Anchor '{self.anchor_key}' not found in open sources. Available: {available}")
         return self.sources[self.anchor_key]
 
     def read_source_block_ref(
@@ -223,9 +246,7 @@ class IOManager:
         drv_rndr_spec: SourceRndrSpec = self.render_cfg.get_spec(key)
         halo = halo_override if halo_override is not None else drv_rndr_spec.halo_px
 
-        win_read = _expand_window_for_halo(
-            window, halo_px=halo, width=src.width, height=src.height
-        )
+        win_read = _expand_window_for_halo(window, halo_px=halo, width=src.width, height=src.height)
 
         # 2. DISK I/O (Data)
         fill = src.nodata if src.nodata is not None else 0
@@ -243,9 +264,8 @@ class IOManager:
         # Determine valid pixels using Alpha bands (2nd or 4th band) or NoData values
         if src.count in (2, 4):
             # Extract standard Alpha channel
-            alpha_raw = src.read(
-                src.count, window=win_read.read_window, boundless=True, fill_value=0
-            )
+            alpha_raw = src.read(src.count, window=win_read.read_window, boundless=True,
+                                 fill_value=0)
             mask = (alpha_raw.astype("float32", copy=False) / 255.0)[np.newaxis, ...]
         else:
             # Default to solid mask (1.0)
@@ -262,19 +282,17 @@ class IOManager:
             slot_id = pool.acquire(timeout=WKR_TIMEOUT)
         except Exception:
             # This captures queue.Empty if using a multiprocessing.Queue internally
-            raise RuntimeError(
-                f"SHM Pool Exhausted for source '{key}'. "
-            )
+            raise RuntimeError(f"SHM Pool Exhausted for source '{key}'. ")
 
         try:
             # Commit the 2D local arrays into the 4D Shared Memory buffer
             # Return the lightweight reference for the worker processes
-            return pool.write(
-                slot_id=slot_id, data=data, mask=mask, inner_slices=win_read.inner_slices,
-                # Metadata used for debugging/padding
-                pad_data=(float(fill) if drv_rndr_spec.dtype != np.uint8 else int(fill)),
-                pad_mask=0.0
-            )
+            return pool.write(slot_id=slot_id, data=data, mask=mask,
+                              inner_slices=win_read.inner_slices,
+                              # Metadata used for debugging/padding
+                              pad_data=(
+                                  float(fill) if drv_rndr_spec.dtype != np.uint8 else int(fill)),
+                              pad_mask=0.0)
         except Exception:
             # Restore slot availability if the write operation fails
             pool.release(slot_id)
@@ -288,9 +306,8 @@ class IOManager:
 def get_read_geometry(window: Window, halo_px: int, src_w: int, src_h: int) -> WindowRead:
     """Pure math to determine what to read and how to crop it."""
     if halo_px <= 0:
-        return WindowRead(
-            window, (slice(None), slice(None)), (int(window.height), int(window.width))
-        )
+        return WindowRead(window, (slice(None), slice(None)),
+                          (int(window.height), int(window.width)))
 
     col_off, row_off = int(window.col_off), int(window.row_off)
     w, h = int(window.width), int(window.height)
@@ -307,8 +324,6 @@ def get_read_geometry(window: Window, halo_px: int, src_w: int, src_h: int) -> W
     inner_col0 = col_off - left
     inner_col1 = inner_col0 + w
 
-    return WindowRead(
-        read_window=read_w,
-        inner_slices=(slice(inner_row0, inner_row1), slice(inner_col0, inner_col1)),
-        full_h_w=(int(read_w.height), int(read_w.width))
-    )
+    return WindowRead(read_window=read_w,
+                      inner_slices=(slice(inner_row0, inner_row1), slice(inner_col0, inner_col1)),
+                      full_h_w=(int(read_w.height), int(read_w.width)))

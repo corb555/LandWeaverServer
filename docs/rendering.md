@@ -1,13 +1,13 @@
 
-# Land Weaver Usage
+# LandWeaver 
 
 ## Overview
 
-Land Weaver is a GIS-based rendering system for turning georeferenced raster inputs into a 
+LandWeaver is a GIS-based rendering system for turning georeferenced raster inputs into a 
 polished map surface.
 
-The system combines multiple GIS layers—such as elevation, 
-slope, precipitation, forest cover, lithology, water proximity, and categorical land-cover rasters—into
+The system can use multiple GIS layers—such as elevation, 
+slope, precipitation, forest cover, lithology, water proximity, and categorical land-cover rasters—in
 a staged rendering workflow. This makes it possible to build complex outputs that look more like a finished 
 terrain or landscape rendering than a simple raster.
 
@@ -25,26 +25,22 @@ At a high level, a render works like this:
 1.  **Sources**: The  input georeferenced rasters (DEM, Slope, Land Cover).
 2.  **Factors**: A Factor is a normalized control layer, usually in the range `0.0` to `1.0`, that tells the renderer where and 
 how strongly an effect should be applied. Factors are created by applying mathematical Functions to raw sources. For example, a Digital Elevation raster with values from `100m` to `4000m` can be transformed into a smooth `0–1` signal representing altitude.
-3.  **Surfaces**: A surface is a render-ready visual layer, such as terrain color, vegetation color, snow, or rock overlay. A surface 
-is a render-ready visual layer created from a raster source, usually using a color ramp, theme styling, or texture modifiers.
-4.  **Blend Operations**: These are the operations that combine Surfaces and Factors. For example, a `light_green_meadow` 
+3.  **Surfaces**: A surface is a render-ready visual layer, such as terrain color, vegetation color, snow, or rock overlay. It is created from a raster source, 
+usually using a color ramp, theme styling, or texture modifiers.
+4.  **Blend Operations**: These  operations combine Surfaces and Factors. For example, a `light_green_meadow` 
 surface and a `dark_green_forest` surface are blended using a `tree_canopy` factor, where 1.0 draws the forest and 0.0 draws the meadow.
-5.  **Pipeline**: Defines the ordered sequence of execution. It dictates how the system layers these operations one after another to 
-build the final  image.
+5.  **Pipeline**: The pipeline defines which of the above operations to run and their parameters.
 
 
 ```mermaid
 flowchart LR
     Sources[Sources]
-    Functions[Functions]
     Factors[Factors]
     Surfaces[Surfaces]
     BlendOps[Blend Ops]
     Output[Output]
 
-    Sources --> Functions
-    Functions --> Factors
-
+    Sources --> Factors
     Sources --> Surfaces
 
     Factors --> BlendOps
@@ -66,7 +62,6 @@ These usually include georeferenced raster inputs such as:
 * precipitation
 * forest canopy
 * lithology
-* water proximity
 * categorical theme raster
 
 ---
@@ -101,6 +96,7 @@ Typical factor roles include:
 * transition zone
 * distance gradient
 * terrain constraint
+* an individual theme category mask
 
 Examples:
 
@@ -157,7 +153,7 @@ item usually references:
 Because the pipeline is ordered, each step builds on the previous ones. 
 
 ---
-## Additional rendering components
+## Additional  components
 
 ### Theme
 
@@ -184,11 +180,6 @@ A **buffer** is an intermediate working image used during rendering.
 Buffers store the results of blend steps so they can be reused later in the pipeline. The default buffer is  named `canvas`. 
 Additional buffers can be created for more complex renders and later merged into the `canvas` buffer.
 
----
-
-Since the user interacts primarily through a GUI Editor, the documentation should focus on the **Panels** and **Settings** they see on their screen. This frames noise as a tool for "Naturalization" that they can dial in using specific controls.
-
-Here is the refined guide for the **Procedural Noise** system.
 
 ---
 
@@ -242,6 +233,45 @@ simulate patterns like flowing water, wind-swept sand, or sedimentary rock layer
 
 # DETAILS
 
+
+## Surface Ops 
+
+| Surface Op   | Purpose                                                                                                              | Typical use |
+|-------------------|----------------------------------------------------------------------------------------------------------------------|---|
+| `ramp`            | Uses a continuous raster value, most often elevation, to sample a color ramp and create a render-ready visual layer. | Elevation-based terrain coloring, snow coloring by elevation, broad terrain base layers |
+| `theme`           | Uses a categorical theme raster and its class styling to create a visual overlay.                                    | Water, glacier, rock, volcanic, or playa overlays from a theme raster |
+
+## Factor Ops
+
+| Factor Op        | Purpose                                                                          | Typical  use                                                                    |
+|-----------------------|----------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
+| `raw_source`          | Passes a source raster through unchanged                                         | Raw elevation in meters, raw slope, raw theme IDs.                                 |
+| `mapped_signal`       | Translates a specific range of raw input values into the 0.0–1.0  range          | Moisture gradients, vegetation density, lithology influence, normalized elevation. |
+| `theme_composite`     | Combines multiple thematic classes into one composite alpha mask.                | Water + rock + glacier overlays from a category raster.                            |
+| `protected_shaping`   | Converts a grayscale raster into a safer brightness-modulation                   | Hillshade or texture modulation without crushing map colors.                       |
+|                       | factor that protects shadows and highlights.                                     |                                                                                    |
+| `specular_highlights` | Creates small bright glints from noise, optionally limited by a mask.            | Sparkle on water, glacier, or wet surfaces.                                        |
+| `noise_overlay`       | Creates a texture-like multiply factor from a noise profile.                     | Surface mottling, mineral texture, canopy variation, water variation.              |
+| `proximity_power`     | Converts a proximity or distance raster into a smooth distance-based gradient.   | Bathymetric darkening, shoreline fades, interior distance effects.                 |
+| `categorical_mask`    | Creates a binary mask for one named category in a thematic raster.               | Water mask, glacier mask, volcanic mask, playa mask.                               |
+| `edge_fade`           | Creates a soft transition within a named category using proximity.               | Shoreline fade, tree-line thinning, marsh or playa margins.                        |
+| `constrained_signal`  | Builds a natural-looking boundary using a primary signal,                        | Snowlines, tree-lines, alpine bands, terrain-limited vegetation zones.             |
+|                       | optional noise jitter, and a physical constraint.                                |                                                                                    |
+| `raster_calculator`   | Evaluates a validated custom math expression using declared sources and factors. | Custom raster logic, one-off masks, terrain rules, prototype factors.              |
+
+## Blend Ops 
+
+| Operation                 | Purpose                                                              | Typical use                                        |
+|---------------------------|----------------------------------------------------------------------|----------------------------------------------------|
+| `create_buffer`           | Create or initialize a working buffer from a surface or solid color. | Start the canvas or create a diagnostic background |
+| `blend_surfaces`           | Blend two surfaces using a factor.                                   | Transition between two terrain styles              |
+| `blend_surface_to_buffer`  | Blend one surface into an existing buffer using a factor.            | Add vegetation, snow, or a local treatment         |
+| `blend_buffers`            | Blend one buffer into another using a factor.                        | Merge two intermediate render results              |
+| `multiply_op`             | Multiply a buffer by a modulation layer.                             | Hillshade, texture, darkening                      |
+| `alpha_over_op`           | Overlay one layer on top of another with transparency.               | Thematic overlays such as water, rock, glacier     |
+| `add_specular_highlights` | Add bright reflective glints.                                        | Water sparkle, wet highlights, icy shimmer         |
+| `apply_zonal_gradient`    | Apply internal color variation within a zone.                        | Lake depth effect, shoreline fade, wetland tinting |
+
 ## Factors
 
 **Factors** convert source rasters and supporting data into reusable **render signals**.
@@ -256,93 +286,1051 @@ a thematic class mask, or a more natural-looking terrain boundary.
 ## Factor Ops 
 
 ## raw_source
-Prepares a source raster without change for pipeline use.  Note, you cannot directly use a source raster without going through at
+Prepares a source raster without change for pipeline use.  You cannot directly use a source raster without going through at
 at least one factor.
 
 ## mapped_signal
 
-Converts a source raster into a usable **0–1 influence mask** for blending, masking, or surface transitions.
+`mapped_signal` converts one raster source into a normalized 2D influence signal and can optionally refine that signal with blur, noise modulation, contrast shaping, strength scaling, and zero preservation.
 
-This is the general-purpose factor for turning continuous GIS layers into render-ready signals. Typical uses include:
+It is intended for continuous raster inputs such as precipitation, canopy, elevation-derived metrics, probability surfaces, density surfaces, or other numeric data that should become a normalized **0–1 factor signal**.
 
-- turning precipitation into an **arid-to-humid blend mask**
-- turning forest density into a **vegetation coverage mask**
-- turning lithology into a **rock color influence mask**
-- turning elevation into a **normalized terrain gradient**
+At a high level:
 
-In most cases, this is the factor to use when you want a raster to act like a smooth control layer rather than as raw values.
+```text
+source raster
+    ↓
+select one band
+    ↓
+map zero_at → 0 and full_at → 1
+    ↓
+optional refine_signal()
+    ├─ blur
+    ├─ noise modulation
+    ├─ contrast
+    ├─ preserve-zero gate
+    └─ strength
+    ↓
+apply source validity mask
+    ↓
+final mapped signal
+```
 
-### Examples
+---
 
-- Use a precipitation raster to control where the render shifts from dry terrain to lush terrain.
-- Use a forest or canopy raster to control where vegetation colors should appear.
-- Use a lithology raster to softly introduce red rock, volcanic, or mineral surface treatments.
-
-### Sample
+## Basic Example
 
 ```yaml
 factors:
-  precip:
+  precipitation:
     op: mapped_signal
-    sources: [precip]
-    noise_id: biome
-    params:
-      start: 200
-      full: 500
-      noise_amp: 0.3
-      contrast: 2.5
-    desc: Moisture gradient for biome blending.
+    sources: [precipitation]
+
+    zero_at: 100
+    full_at: 1200
 ```
 
-### When to use it
+Conceptually:
 
-Use `mapped_signal` when you want a raster to become a **soft blend mask** or **continuous influence surface**.
+```text
+source value <= zero_at  → 0.0
+source value >= full_at  → 1.0
+values between them      → linearly mapped between 0 and 1
+```
 
-Use `raw_source` instead when you need the original values unchanged.
+For example, with:
 
+```yaml
+zero_at: 100
+full_at: 1100
+```
 
+a source value near `600` would produce a signal near `0.5`.
+
+The exact endpoint behavior is implemented by `normalize_step()`.
+
+---
+
+# Source Contract
+
+`mapped_signal` uses the **first configured source**:
+
+```python
+source_key = next(iter(lib_ctx.spec.sources))
+```
+
+A mapped signal therefore operates on one raster source.
+
+Example:
+
+```yaml
+sources: [annual_precipitation]
+```
+
+If the source is unavailable, rendering fails with a `JobError`.
+
+---
+
+# Input Shape
+
+The source may be either:
+
+```text
+2D: (height, width)
+```
+
+or:
+
+```text
+3D: (height, width, bands)
+```
+
+A 3D source requires selecting exactly one band.
+
+After band selection, the operation requires a strict 2D plane.
+
+Any other shape is treated as an upstream contract violation.
+
+---
+
+# Required Parameters
+
+## `zero_at`
+
+**Required:** yes  
+**Type:** numeric  
+**Default:** none  
+**Minimum:** no explicit minimum enforced  
+**Maximum:** no explicit maximum enforced
+
+Defines the source value that maps to the bottom of the normalized signal.
+
+Conceptually:
+
+```text
+zero_at → 0.0
+```
+
+Example:
+
+```yaml
+zero_at: 200
+```
+
+Values near or below `200` become little or no signal.
+
+### Choosing `zero_at`
+
+Choose the source value where the phenomenon should begin having meaningful influence.
+
+Examples:
+
+```text
+precipitation:
+    zero_at = arid baseline
+
+tree canopy:
+    zero_at = effectively treeless
+
+slope:
+    zero_at = flat terrain threshold
+```
+
+`zero_at` is expressed in the **native units of the source raster**.
+
+---
+
+## `full_at`
+
+**Required:** yes  
+**Type:** numeric  
+**Default:** none  
+**Minimum:** no explicit minimum enforced  
+**Maximum:** no explicit maximum enforced
+
+Defines the source value that maps to full normalized signal.
+
+Conceptually:
+
+```text
+full_at → 1.0
+```
+
+Example:
+
+```yaml
+full_at: 1200
+```
+
+Values near or above `1200` become full signal.
+
+### Choosing `full_at`
+
+Choose the source value beyond which additional source intensity should no longer meaningfully increase the factor.
+
+The range:
+
+```text
+zero_at → full_at
+```
+
+controls the sensitivity of the mapped signal.
+
+A narrow range produces a rapid transition.
+
+A broad range produces a gradual transition.
+
+### Important
+
+The code shown does not itself enforce:
+
+```text
+full_at > zero_at
+```
+
+or reject equal values. Those semantics depend on `normalize_step()`.
+
+For normal monotonic mapping, configure `full_at` greater than `zero_at`.
+
+---
+
+# Band Selection
+
+## `band`
+
+**Required:** no  
+**Type:** integer  
+**Default:** `1`  
+**Minimum:** `1`  
+**Maximum:** number of bands in the source raster
+
+Selects one band when the source raster is multi-band.
+
+Example:
+
+```yaml
+band: 2
+```
+
+Band numbering is **1-based**, matching normal GIS/GDAL conventions.
+
+Internally:
+
+```text
+band 1 → array index 0
+band 2 → array index 1
+...
+```
+
+If the requested band is less than 1 or greater than the source band's count, rendering fails.
+
+For an already-2D source, `band` is ignored.
+
+---
+
+# Refinement
+
+Refinement is globally controlled by:
+
+```yaml
+refine_signal: true
+```
+
+in the render configuration.
+
+When it is disabled, `mapped_signal` performs only:
+
+```text
+band selection
+→ normalization
+→ validity-mask gating
+```
+
+When enabled, the normalized signal is passed through `refine_signal()`.
+
+The refinement stack executes in this order:
+
+```text
+1. clip to 0–1
+2. blur
+3. noise modulation
+4. contrast
+5. preserve-zero gate
+6. strength
+7. final clip to 0–1
+```
+
+The order matters. Each stage operates on the result of the previous stage.
+
+---
+
+# Refinement Parameters
+
+## `blur_px`
+
+**Required:** no  
+**Type:** float  
+**Default:** `0.0`  
+**Minimum effective value:** `0.0`  
+**Maximum:** no explicit maximum enforced  
+**Units:** pixels
+
+Applies Gaussian-style smoothing to the normalized signal.
+
+```yaml
+blur_px: 3.0
+```
+
+A value of:
+
+```text
+0.0
+```
+
+disables blur.
+
+Larger values create broader and softer transitions.
+
+Typical conceptual behavior:
+
+```text
+0       no smoothing
+1–3     small local softening
+4–10    broad transition
+10+     very broad regional smoothing
+```
+
+Those ranges are usage guidance, not validation limits.
+
+### Effect
+
+Blur can spread non-zero influence outside the original non-zero source region.
+
+If that is undesirable, use:
+
+```yaml
+preserve_zero: true
+```
+
+See **Preserve Zero** below.
+
+---
+
+## `noise_strength`
+
+**Required:** no  
+**Type:** float  
+**Default:** `0.0`  
+**Minimum effective value:** `0.0`  
+**Maximum:** no explicit maximum enforced  
+**Recommended range:** `0.0–1.0`
+
+Controls how strongly the selected noise field reduces the signal.
+
+Noise is applied only when:
+
+```text
+noise_strength > 0
+```
+
+and:
+
+```text
+noise_id != "none"
+```
+
+The implementation does **not** add noise above the current signal.
+
+Instead it varies the signal between:
+
+```text
+signal × (1 - effective_noise_strength)
+```
+
+and:
+
+```text
+signal
+```
+
+Therefore noise modulation primarily creates downward variation.
+
+Example:
+
+```yaml
+noise_strength: 0.3
+noise_id: forest
+```
+
+With a full signal of `1.0`, an effective strength of `0.3` allows the noise field to vary the result approximately between:
+
+```text
+0.7 and 1.0
+```
+
+before later refinement stages.
+
+### Range Notes
+
+No explicit upper bound is enforced in the shown code.
+
+Values above `1.0` can push the calculated lower bound below zero before later clipping, so `0–1` is the natural operating range unless a deliberately extreme effect is desired.
+
+---
+
+## `noise_id`
+
+**Required:** no  
+**Type:** string  
+**Default:** `"none"`
+
+Identifies the noise provider used for modulation.
+
+Example:
+
+```yaml
+noise_id: forest
+```
+
+Noise is disabled when:
+
+```yaml
+noise_id: none
+```
+
+or when:
+
+```yaml
+noise_strength: 0
+```
+
+The named provider is retrieved from:
+
+```python
+ctx.noises
+```
+
+and must return a 2D noise plane for the current rendering window.
+
+The expected practical noise range is normally:
+
+```text
+0.0–1.0
+```
+
+because the noise value is used directly as an interpolation fraction.
+
+The code shown does not explicitly clip the noise provider's result before use, so noise providers should honor their expected normalized contract.
+
+---
+
+## `noise_atten_power`
+
+**Required:** no  
+**Type:** float  
+**Default:** `0.0`  
+**Minimum:** no explicit minimum enforced  
+**Maximum:** no explicit maximum enforced  
+**Recommended:** `>= 0`
+
+Controls how noise strength changes as the underlying signal becomes weaker.
+
+The effective noise strength is:
+
+```text
+noise_strength × signal ^ noise_atten_power
+```
+
+### `0.0`
+
+```yaml
+noise_atten_power: 0.0
+```
+
+produces approximately constant noise strength anywhere the calculation is active:
+
+```text
+signal^0 = 1
+```
+
+so:
+
+```text
+effective strength ≈ noise_strength
+```
+
+### Positive values
+
+```yaml
+noise_atten_power: 1.0
+```
+
+causes noise to weaken with the signal.
+
+For example:
+
+```text
+signal = 1.0 → 100% configured noise strength
+signal = 0.5 → 50%
+signal = 0.1 → 10%
+```
+
+With:
+
+```yaml
+noise_atten_power: 2.0
+```
+
+attenuation is stronger:
+
+```text
+signal = 0.5 → 25%
+signal = 0.1 → 1%
+```
+
+This is useful when a factor has soft or vignetted edges and the edge should remain smooth rather than becoming noisy.
+
+### Negative values
+
+The code does not explicitly reject negative values, but they are generally undesirable because:
+
+```text
+signal ^ negative_power
+```
+
+grows rapidly near zero and can become numerically problematic.
+
+Use non-negative values.
+
+---
+
+## `contrast`
+
+**Required:** no  
+**Type:** float  
+**Default:** `1.0`  
+**Minimum:** no explicit minimum enforced  
+**Maximum:** no explicit maximum enforced  
+**Natural operating range:** `>= 0`
+
+Adjusts the signal around the midpoint `0.5`.
+
+Formula:
+
+```text
+(signal - 0.5) × contrast + 0.5
+```
+
+followed by clipping to:
+
+```text
+0.0–1.0
+```
+
+### `contrast: 1.0`
+
+No change.
+
+### Greater than `1.0`
+
+Increases separation around the midpoint.
+
+```yaml
+contrast: 1.5
+```
+
+pushes low values lower and high values higher.
+
+This makes transitions more decisive.
+
+### Between `0` and `1`
+
+Compresses values toward `0.5`.
+
+```yaml
+contrast: 0.7
+```
+
+reduces contrast and makes the signal more moderate.
+
+### `contrast: 0`
+
+Collapses the signal to:
+
+```text
+0.5
+```
+
+before strength and optional preserve-zero behavior.
+
+### Negative values
+
+Not explicitly prohibited, but they invert the relationship around `0.5` and are unlikely to represent normal signal refinement.
+
+---
+
+## `strength`
+
+**Required:** no  
+**Type:** float  
+**Default:** `1.0`  
+**Minimum:** no explicit minimum enforced  
+**Maximum:** no explicit maximum enforced  
+**Recommended range:** `0.0–1.0`
+
+Applies final global scaling:
+
+```text
+signal × strength
+```
+
+and then clips the result to:
+
+```text
+0.0–1.0
+```
+
+### Examples
+
+```yaml
+strength: 1.0
+```
+
+keeps the full refined range.
+
+```yaml
+strength: 0.7
+```
+
+limits a full signal to approximately:
+
+```text
+0.7
+```
+
+```yaml
+strength: 0.0
+```
+
+produces zero everywhere.
+
+Values above `1.0` are accepted by the shown code, but the final result is clipped to `1.0`, so they simply saturate high values sooner.
+
+Negative values ultimately clip to `0`.
+
+For predictable behavior, use:
+
+```text
+0.0–1.0
+```
+
+---
+
+## `preserve_zero`
+
+**Required:** no  
+**Type:** boolean  
+**Default:** `false`
+
+Prevents refinement from creating signal where the original normalized input was zero.
+
+When enabled:
+
+```python
+signal = signal * original_mask
+```
+
+after blur, noise, and contrast.
+
+Example:
+
+```yaml
+preserve_zero: true
+```
+
+### Why this matters
+
+Blur can spread influence across a hard zero boundary.
+
+Suppose the normalized source is:
+
+```text
+0 0 0 1 1 1
+```
+
+Blur may create something conceptually like:
+
+```text
+0.00 0.05 0.25 0.75 0.95 1.00
+```
+
+With `preserve_zero: true`, pixels that were originally exactly zero are gated back to zero.
+
+This is useful when zero has a strong semantic meaning such as:
+
+```text
+no canopy
+outside modeled phenomenon
+unsupported source region
+no geological influence
+```
+
+### Important behavior
+
+`preserve_zero` is not simply a binary mask.
+
+The original normalized signal is multiplied back into the refined result. Therefore intermediate original values also attenuate the refined signal.
+
+For example, an original normalized value of:
+
+```text
+0.25
+```
+
+will multiply the refined signal by `0.25`.
+
+That makes this a strong preservation gate, not merely a "restore exact zero pixels" operation.
+
+---
+
+# Validity Mask and `default_fill`
+
+After normalization and optional refinement, `mapped_signal` applies the source validity mask.
+
+The source mask is retrieved from:
+
+```python
+masks_2d[source_key]
+```
+
+and must be 2D.
+
+The final operation is:
+
+```python
+result = lerp(default_fill, refined_signal, valid_mask)
+```
+
+Conceptually:
+
+```text
+valid_mask = 1 → refined signal
+valid_mask = 0 → default_fill
+values between → interpolation
+```
+
+This allows validity masks to behave as either hard masks or soft gates.
+
+---
+
+## `default_fill`
+
+**Required:** no  
+**Type:** float  
+**Default:** `0.0`  
+**Minimum:** no explicit minimum enforced  
+**Maximum:** no explicit maximum enforced  
+**Recommended range for normalized signals:** `0.0–1.0`
+
+Defines the output value used where the source is invalid or masked out.
+
+Default:
+
+```yaml
+default_fill: 0.0
+```
+
+means invalid source pixels contribute no signal.
+
+Other values can establish a baseline.
+
+Example:
+
+```yaml
+default_fill: 0.2
+```
+
+means fully masked pixels receive a signal of `0.2`.
+
+### Important
+
+Unlike `refine_signal()`, the result of the final `lerp()` is not clipped again in the shown implementation.
+
+Therefore values outside:
+
+```text
+0.0–1.0
+```
+
+can produce output outside the normal signal range.
+
+For normal factors, keep `default_fill` within `0–1`.
+
+---
+
+# Parameter Summary
+
+| Parameter | Required | Default | Practical / Enforced Range | Purpose |
+|---|---:|---:|---|---|
+| `zero_at` | yes | — | No explicit min/max | Source value mapped to signal `0` |
+| `full_at` | yes | — | No explicit min/max | Source value mapped to signal `1` |
+| `band` | no | `1` | `1..source_band_count` enforced | Select source band |
+| `blur_px` | no | `0.0` | Effective `>= 0`; no upper bound | Smooth signal in pixel space |
+| `noise_strength` | no | `0.0` | Recommended `0..1`; no explicit upper bound | Amount of downward noise modulation |
+| `noise_id` | no | `"none"` | Registered noise ID | Noise provider |
+| `noise_atten_power` | no | `0.0` | Recommended `>= 0` | Reduce noise near weak signal edges |
+| `contrast` | no | `1.0` | Usually `>= 0`; no explicit upper bound | Shape signal around `0.5` |
+| `strength` | no | `1.0` | Recommended `0..1`; final result clipped | Scale final refined signal |
+| `preserve_zero` | no | `false` | boolean | Reapply original normalized signal as gate |
+| `default_fill` | no | `0.0` | Recommended `0..1` | Value outside source validity mask |
+
+---
+
+# Execution Order in Detail
+
+## 1. Fetch Source
+
+The source named by the first `sources` entry is loaded.
+
+Failure to find it aborts rendering.
+
+## 2. Select Band
+
+If the raster is multi-band, the selected band is extracted.
+
+The result must be strictly 2D:
+
+```text
+(H, W)
+```
+
+## 3. Normalize
+
+The source is mapped with:
+
+```python
+normalize_step(raw_plane, zero_at, full_at)
+```
+
+to create the base influence signal.
+
+## 4. Refine Signal
+
+Only when global:
+
+```yaml
+refine_signal: true
+```
+
+is enabled.
+
+The refinement stack is:
+
+```text
+clip
+→ blur
+→ noise
+→ contrast
+→ preserve_zero
+→ strength
+→ clip
+```
+
+## 5. Apply Source Validity
+
+The source validity mask determines how much of the refined signal is used:
+
+```text
+default_fill ←→ refined_signal
+```
+
+using linear interpolation.
+
+---
+
+# Example: Precipitation Signal
+
+```yaml
+factors:
+  humid:
+    op: mapped_signal
+    sources: [precipitation]
+
+    zero_at: 150
+    full_at: 1400
+
+    blur_px: 3.0
+    noise_id: fine_mottle
+    noise_strength: 0.15
+    noise_atten_power: 1.0
+
+    contrast: 1.1
+    strength: 1.0
+    preserve_zero: false
+    default_fill: 0.0
+```
+
+Interpretation:
+
+```text
+150 mm or less       → approximately 0
+1400 mm or more      → approximately 1
+between              → continuous linear signal
+blur                 → softens regional transitions
+noise                → introduces small natural variation
+noise attenuation    → keeps weak edges smooth
+contrast             → slightly strengthens wet/dry separation
+strength             → retains full factor amplitude
+invalid pixels       → 0
+```
+
+---
+
+# Example: Canopy Signal With Zero Preservation
+
+```yaml
+factors:
+  forest:
+    op: mapped_signal
+    sources: [tree_canopy]
+
+    zero_at: 5
+    full_at: 80
+
+    blur_px: 2.0
+    noise_id: forest
+    noise_strength: 0.25
+    noise_atten_power: 1.5
+
+    contrast: 1.0
+    strength: 0.9
+    preserve_zero: true
+```
+
+Here, blur and noise can shape the supported canopy signal, but `preserve_zero` strongly suppresses influence where the original normalized canopy signal was zero.
+
+---
+
+# Design Notes
+
+## `mapped_signal` is normalization, not classification
+
+It does not divide the source into categories.
+
+Instead it converts numeric source magnitude into a continuous influence field:
+
+```text
+0.0 ←────────────→ 1.0
+```
+
+This makes it appropriate for interpolation, blending, factor weighting, and other continuous rendering operations.
+
+## Source units remain external
+
+`mapped_signal` has no knowledge of source units such as:
+
+```text
+millimeters
+meters
+percent canopy
+degrees
+population
+probability
+```
+
+`zero_at` and `full_at` are interpreted in whatever units the source raster already uses.
+
+## Refinement is intentionally generic
+
+Blur, noise, contrast, and strength operate only on the normalized signal.
+
+They do not understand the semantic meaning of the source.
+
+That allows the same mechanism to be used for very different environmental and cartographic factors.
+
+---
+
+# Recommended Configuration Strategy
+
+Start with only:
+
+```yaml
+zero_at:
+full_at:
+```
+
+and inspect the resulting signal.
+
+Then add refinement one feature at a time:
+
+```text
+1. zero_at / full_at
+2. blur_px
+3. noise_id + noise_strength
+4. noise_atten_power
+5. contrast
+6. strength
+7. preserve_zero if needed
+```
+
+This makes it much easier to understand which operation is producing a visual change.
+
+For most factors, the two most important parameters remain:
+
+```text
+zero_at
+full_at
+```
+
+Everything else shapes the signal produced by that fundamental mapping.
 ## theme_composite
 
 Builds one combined **alpha mask** from one or more thematic categories in a categorical raster.
 
-This is used when you have a theme or classification raster and want selected classes—such as water, rock, glacier, volcanic, or playa—to contribute to a single overlay mask. The function evaluates the 
+This is used when you have a theme or classification raster and want selected classes—such as water, rock, glacier, 
+volcanic, or playa—to contribute to a single overlay mask. The function evaluates the 
 active category settings and merges them into one composite transparency layer. 
 
 ### What it is good for
 
-Use `theme_composite` when you want to overlay one or more thematic classes on top of the main terrain rendering with smooth or organic edges.
+Use `theme_composite` when you want to overlay one or more thematic classes on top of the main terrain rendering. You
+can also optionally smooth edges or apply other effects.  This has to be done within a theme because it has to handle
+overlapping edges between thematic classes caused by the effects.
 
 Typical uses include:
 
-- drawing water, rock, and glacier classes over a base terrain
+- Extracting and drawing water, rock, and glacier classes from a category raster over a base terrain
 - softening the edges of class boundaries so they do not look pixelated
 - applying one combined overlay even when several categories are active
 
 ### Examples
 
-- Combine water, glacier, and bare rock classes from a themed land-cover raster into one overlay mask.
-- Build a single transparency layer for several special categories rather than managing each one separately in the pipeline.
-
 ### Sample
 
 ```yaml
-factors:
-  theme_overlay_alpha:
-    op: theme_composite
-    sources: [theme]
-    params:
+theme_factors:  
       water:
         enabled: true
-        blur_px: 5.0
-        max_opacity: 0.6
+        blur_px: 3.0
+        noise_amp: 0.2
+        contrast: 1.0
+        max_opacity: 1.0
+        noise_id: fine_mottle
+        max_rgb_shift: 10.0
+        rgb_shift_vector: [0.3, 0.3, 0.4]
+        shift_noise_id: forest
+
       rock:
         enabled: true
-        blur_px: 5.0
+        blur_px: 2.0
+        noise_amp: 0.3
+        contrast: 0.8
         max_opacity: 1.0
-      glacier:
-        enabled: true
-        blur_px: 0.0
-        max_opacity: 1.0
+        noise_id: forest
+        shift_noise_id: fine_mottle      
+        max_rgb_shift: 10.0        
+        rgb_shift_vector: [1.0, 0.4, 0.2] 
+
 ```
 
 ### When to use it
@@ -351,28 +1339,67 @@ Use `theme_composite` when you want a **smoothed, combined overlay mask** from a
 
 Use `categorical_mask` when you only need **one named class** as a simple binary mask.
 
+## `protected_shaping`
 
-## protected_shaping
+Turns a grayscale signal into a **safe multiplicative shaping factor** for shading and texturing.
 
-Turns a grayscale raster into a **safe multiply factor** for shading or texturing, while protecting the darkest shadows and brightest highlights.
+It is intended for inputs such as hillshade, terrain lighting, or texture rasters where higher values represent stronger signal intensity. `protected_shaping` normalizes that signal, applies optional gamma and strength adjustment, and protects the darkest and brightest regions from becoming excessively destructive when multiplied into the rendered image.
 
-This is useful when you want to apply hillshade or another tonal layer without crushing the image into pure black or washing it out into pure white. 
-In map terms, it lets you add relief and texture while preserving readable color. 
+In map terms, it lets you add relief, texture, and tonal variation while preserving the underlying palette and keeping important color differences readable.
+
+### Input expectations
+
+The source raster should represent a **positive intensity signal**, not a signed adjustment around a neutral midpoint.
+
+For a typical 8-bit source with:
+
+```yaml
+input_scale: 255.0
+```
+
+LandWeaver interprets the source as:
+
+* `0` — minimum signal intensity
+* `255` — maximum signal intensity
+* `128` — an intermediate intensity, **not a neutral value**
+
+The source is normalized to `0.0–1.0` before shaping.
+
+For illumination sources such as hillshade or terrain lighting:
+
+* `255` means fully illuminated and produces no darkening before strength/protection adjustments.
+* Lower values progressively darken the destination.
+* `0` represents the deepest source shadow.
+
+Source generators should produce the underlying grayscale signal only. They should **not** pre-apply LandWeaver gamma, strength, shadow protection, or highlight protection; those behaviors belong to `protected_shaping`.
 
 ### What it is good for
 
-Use `protected_shaping` when you want to convert a grayscale input into a controlled light/dark modulation layer.
+Use `protected_shaping` when you want to convert a grayscale source into controlled light/dark modulation.
 
 Typical uses include:
 
-- making hillshade affect the terrain more gently
-- adding texture or tonal variation without destroying the underlying colors
-- preserving detail in deep shadow and bright highlight areas
+* applying hillshade without crushing terrain colors into black;
+* adding terrain lighting while preserving palette variation;
+* adding texture or tonal variation without overwhelming the underlying image;
+* preserving readable detail in deep shadows and bright highlights.
+
+### How shaping works
+
+After normalization, `protected_shaping` applies:
+
+1. **Gamma** — adjusts the tonal distribution of the source signal.
+2. **Shadow protection** — limits the influence of very dark source values.
+3. **Highlight protection** — limits shaping near the brightest source values.
+4. **Strength** — controls how far the resulting factor moves away from the neutral multiplicative value of `1.0`.
+
+The resulting factor is intended for use with a compositing operation such as `multiply`.
 
 ### Examples
 
-- Use a hillshade raster to give terrain more depth without making valleys too dark.
-- Use a texture raster to add relief while keeping snow, bright rock, or water from being over-darkened.
+* Use an 8-bit hillshade where `255` represents full illumination to give terrain more depth without making valleys excessively dark.
+* Use a terrain-lighting raster to emphasize geographic form while preserving the LandWeaver palette underneath.
+* Use a grayscale texture raster to add surface variation without destroying bright snow, rock, water, or other strongly colored features.
 
 ### Sample
 
@@ -395,7 +1422,9 @@ factors:
 
 ### When to use it
 
-Use `protected_shaping` when a raster will be used as a **brightness modifier** and you want a more cartographic result than a raw multiply.
+Use `protected_shaping` when a grayscale raster will act as a **brightness modifier** and you want a more controlled, cartographic result than applying the raw signal directly.
+
+Do not use it for sources that encode `128` or `0.5` as a neutral midpoint unless they are first converted to the positive intensity convention expected by this operation.
 
 
 ## specular_highlights
@@ -445,7 +1474,8 @@ Use `noise_overlay` when you want **broad texture modulation** instead.
 
 Creates a multiply-ready texture factor from a named noise profile, optionally limited by a mask.
 
-This function produces controlled fine or medium-scale variation that can be used to break up flat areas, add mottling, or create a more natural-looking surface. The result is centered 
+This function produces controlled fine or medium-scale variation that can be used to break up flat areas, add 
+mottling, or create a more natural-looking surface. The result is centered 
 around **1.0**, which makes it suitable for multiply-style blend. 
 
 ### What it is good for
@@ -487,7 +1517,8 @@ Use `specular_highlights` when you want **isolated bright points** instead of ov
 
 Converts a proximity raster into a **distance-based gradient**, optionally limited by a mask.
 
-This is useful when you already have a distance or proximity raster and want to convert it into a smooth fade from the edge or from the center of a feature. The 
+This is useful when you already have a distance or proximity raster and want to convert it into a smooth fade from 
+the edge or from the center of a feature. The 
 result can be used for darkening, tinting, soft transitions, or zonal effects. 
 
 ### What it is good for
@@ -521,7 +1552,8 @@ factors:
 
 ### When to use it
 
-Use `proximity_power` when your source raster already stores **distance from a feature** and you want to turn that into a smooth 0–1 gradient.
+Use `proximity_power` when your source raster already stores **distance from a feature** and you want to turn that 
+into a smooth 0–1 gradient.
 
 
 ## categorical_mask
@@ -570,12 +1602,14 @@ Use `theme_composite` when you want **multiple thematic classes blended together
 
 Creates a smooth transition inside a named category using a proximity raster.
 
-This is useful when you want a feature to fade gradually rather than having a hard binary edge. It is commonly used for shorelines, tree-lines, wetland edges, 
+This is useful when you want a feature to fade gradually rather than having a hard binary edge. It is commonly used for 
+shorelines, tree-lines, wetland edges, 
 or any place where a categorical boundary should taper inward. 
 
 ### What it is good for
 
-Use `edge_fade` when you want a named class to be strongest near one part of the feature and weaker near its edge or interior, depending on how the proximity raster was built.
+Use `edge_fade` when you want a named class to be strongest near one part of the feature and weaker near its edge or 
+interior, depending on how the proximity raster was built.
 
 Typical uses include:
 
@@ -675,7 +1709,8 @@ Use `mapped_signal` when you only need a straightforward continuous mask without
 
 ## raster_calculator
 
-The `raster_calculator`  allows you to write custom raster math directly using a restricted, validated math syntax. It is designed for advanced cases where you want a custom mask or influence surface without adding a new Python function. 
+The `raster_calculator`  allows you to write custom raster math directly using a restricted, validated math syntax. 
+It is designed for advanced cases where you want a custom mask or influence surface without adding a new Python function. 
 
 ### What it is good for
 
@@ -733,7 +1768,7 @@ factors:
 | `sqrt(x)`                 | Square root.                              |
 | `exp(x)` / `log(x)`       | Exponential and natural logarithm.        |
 | `where(cond, a, b)`       | Conditional raster logic.                 |
-| `lerp(a, b, t)`           | Linear interpolation.                     |
+| `blend(a, b, t)`           | Linear interpolation.                     |
 | `clamp(x, lo, hi)`        | Readable alias for `clip`.                |
 | `smoothstep(e0, e1, x)`   | Smooth 0–1 transition between two values. |
 
@@ -758,9 +1793,11 @@ factors:
 
 ### When to use it
 
-Use `raster_calculator` when the built-in factors are close, but you need a **custom combination rule** for a specific render.
+Use `raster_calculator` when the built-in factors are close, but you need a **custom combination rule** for a 
+specific render.
 
-Use a dedicated built-in factor when the logic already exists, because built-in factors are usually easier to read and document.
+Use a dedicated built-in factor when the logic already exists, because built-in factors are usually easier to 
+read and document.
 
 ## Blend Operations
 
@@ -777,11 +1814,12 @@ In addition, rather than use a surface, you can create directly create a single 
     params:
       color: [0, 0, 0]  
  ```
-### lerp_surfaces
+### blend_surfaces
 
 Blends two **surfaces** together using a **factor** as the control mask.
 
-Use this when you have two different visual treatments and want the render to transition smoothly between them. A factor value near `0` favors the first surface, and a value near `1` favors the second.
+Use this when you have two different visual treatments and want the render to transition smoothly between them. 
+A factor value near `0` favors the first surface, and a value near `1` favors the second.
 
 Typical uses include:
 
@@ -791,7 +1829,7 @@ Typical uses include:
 
 ---
 
-### lerp_surface_to_buffer
+### blend_surface_to_buffer
 
 Blends one **surface** into an existing **buffer** using a **factor** as the control mask.
 
@@ -805,7 +1843,7 @@ Typical uses include:
 
 ---
 
-### lerp_buffers
+### blend_buffers
 
 Blends one **buffer** into another using a **factor** as the control mask.
 
@@ -823,7 +1861,8 @@ Typical uses include:
 
 Multiplies a **buffer** by a factor or modulation layer to darken, shade, or texture the image.
 
-Use this when you want to apply hillshade, tonal variation, or other multiplicative effects. Multiplication usually makes the image darker unless the factor is near `1.0`.
+Use this when you want to apply hillshade, tonal variation, or other multiplicative effects. Multiplication
+usually makes the image darker unless the factor is near `1.0`.
 
 Typical uses include:
 
@@ -837,7 +1876,8 @@ Typical uses include:
 
 Draws one visual layer over another using alpha blend.
 
-Use this when you want an overlay to sit on top of the existing image, while respecting transparency. This is commonly used for thematic overlays and special feature layers.
+Use this when you want an overlay to sit on top of the existing image, while respecting transparency. This is commonly 
+used for thematic overlays and special feature layers.
 
 Typical uses include:
 
@@ -851,7 +1891,8 @@ Typical uses include:
 
 Adds bright highlight glints to the current render.
 
-Use this when you want small reflective highlights rather than broad shading. This is most useful for surfaces that should catch light, such as water, wet ground, or ice.
+Use this when you want small reflective highlights rather than broad shading. This is most useful for surfaces that 
+should catch light, such as water, wet ground, or ice.
 
 Typical uses include:
 
@@ -865,7 +1906,8 @@ Typical uses include:
 
 Applies a color gradient inside a specific zone, usually controlled by a factor and limited by a mask.
 
-Use this when you want the color inside a feature to vary from edge to center or by distance. This is useful for depth-style effects or subtle internal variation.
+Use this when you want the color inside a feature to vary from edge to center or by distance. This is useful for 
+depth-style effects or subtle internal variation.
 
 Typical uses include:
 
@@ -879,7 +1921,8 @@ Surfaces are created using `ops` as follows.
 
 ### Ramp Surface Op
 
-A **ramp surface** uses a continuous raster value—most often elevation—to sample a color ramp and create a render-ready visual layer.
+A **ramp surface** uses a continuous raster value, most often elevation, to sample a color ramp and create a render-ready 
+visual layer.
 
 Use ramp surfaces when the appearance should vary smoothly across a continuous geographic variable.
 
@@ -899,43 +1942,3 @@ Use theme surfaces when the appearance depends on named classes rather than cont
 Typical uses include:
 
 - land-cover or thematic category rendering such as USGS LANDFIRE
-
-# Reference Guide
-
-## Surface Ops 
-
-| Surface Op   | Purpose                                                                                                              | Typical use |
-|-------------------|----------------------------------------------------------------------------------------------------------------------|---|
-| `ramp`            | Uses a continuous raster value, most often elevation, to sample a color ramp and create a render-ready visual layer. | Elevation-based terrain coloring, snow coloring by elevation, broad terrain base layers |
-| `theme`           | Uses a categorical theme raster and its class styling to create a visual overlay.                                    | Water, glacier, rock, volcanic, or playa overlays from a theme raster |
-
-## Factor Ops
-
-| Factor Op        | Purpose                                                                          | Typical  use                                                                    |
-|-----------------------|----------------------------------------------------------------------------------|------------------------------------------------------------------------------------|
-| `raw_source`          | Passes a source raster through unchanged                                         | Raw elevation in meters, raw slope, raw theme IDs.                                 |
-| `mapped_signal`       | Translates a specific range of raw input values into the 0.0–1.0  range          | Moisture gradients, vegetation density, lithology influence, normalized elevation. |
-| `theme_composite`     | Combines multiple thematic classes into one composite alpha mask.                | Water + rock + glacier overlays from a category raster.                            |
-| `protected_shaping`   | Converts a grayscale raster into a safer brightness-modulation                   | Hillshade or texture modulation without crushing map colors.                       |
-|                       | factor that protects shadows and highlights.                                     |                                                                                    |
-| `specular_highlights` | Creates small bright glints from noise, optionally limited by a mask.            | Sparkle on water, glacier, or wet surfaces.                                        |
-| `noise_overlay`       | Creates a texture-like multiply factor from a noise profile.                     | Surface mottling, mineral texture, canopy variation, water variation.              |
-| `proximity_power`     | Converts a proximity or distance raster into a smooth distance-based gradient.   | Bathymetric darkening, shoreline fades, interior distance effects.                 |
-| `categorical_mask`    | Creates a binary mask for one named category in a thematic raster.               | Water mask, glacier mask, volcanic mask, playa mask.                               |
-| `edge_fade`           | Creates a soft transition within a named category using proximity.               | Shoreline fade, tree-line thinning, marsh or playa margins.                        |
-| `constrained_signal`  | Builds a natural-looking boundary using a primary signal,                        | Snowlines, tree-lines, alpine bands, terrain-limited vegetation zones.             |
-|                       | optional noise jitter, and a physical constraint.                                |                                                                                    |
-| `raster_calculator`   | Evaluates a validated custom math expression using declared sources and factors. | Custom raster logic, one-off masks, terrain rules, prototype factors.              |
-
-## Blend Ops 
-
-| Operation                 | Purpose                                                              | Typical use                                        |
-|---------------------------|----------------------------------------------------------------------|----------------------------------------------------|
-| `create_buffer`           | Create or initialize a working buffer from a surface or solid color. | Start the canvas or create a diagnostic background |
-| `lerp_surfaces`           | Blend two surfaces using a factor.                                   | Transition between two terrain styles              |
-| `lerp_surface_to_buffer`  | Blend one surface into an existing buffer using a factor.            | Add vegetation, snow, or a local treatment         |
-| `lerp_buffers`            | Blend one buffer into another using a factor.                        | Merge two intermediate render results              |
-| `multiply_op`             | Multiply a buffer by a modulation layer.                             | Hillshade, texture, darkening                      |
-| `alpha_over_op`           | Overlay one layer on top of another with transparency.               | Thematic overlays such as water, rock, glacier     |
-| `add_specular_highlights` | Add bright reflective glints.                                        | Water sparkle, wet highlights, icy shimmer         |
-| `apply_zonal_gradient`    | Apply internal color variation within a zone.                        | Lake depth effect, shoreline fade, wetland tinting |

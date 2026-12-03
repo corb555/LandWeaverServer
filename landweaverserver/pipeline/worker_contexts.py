@@ -46,9 +46,8 @@ class ReaderContext(WorkerContextBase):
 
         # 2. Instantiate the IOManager
         # We use the config and paths that WERE pickled
-        self._io = IOManager(
-            render_cfg=self.render_cfg, sources=self.source_paths, anchor_key=self.anchor_key
-        )
+        self._io = IOManager(render_cfg=self.render_cfg, sources=self.source_paths,
+                             anchor_key=self.anchor_key)
 
         # 3.  open the Rasterio handles
         # This makes the IOManager 'Live' in this specific process

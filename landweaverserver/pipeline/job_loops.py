@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -8,35 +7,18 @@ import signal
 import traceback
 from typing import Any, Optional, TypeVar
 
-import setproctitle
-
-from landweaverserver.common.ipc_packets import (
-    BlockLoadedPacket,
-    Envelope,
-    JobDonePacket,
-    Op,
-    TileWrittenPacket,
-    WriterPacket,
-    send_cancel_error,
-    send_fatal_error,
-)
+from landweaverserver.common.errors import JobError
+from landweaverserver.common.ipc_packets import (BlockLoadedPacket, Envelope, JobDonePacket, Op,
+                                                 TileWrittenPacket, WriterPacket, send_cancel_error,
+                                                 send_fatal_error, )
 from landweaverserver.pipeline.job_context import JobContextStore
-from landweaverserver.pipeline.worker_context_base import (
-    close_worker_ctx,
-    sync_ctx_for_packet,
-)
-from landweaverserver.pipeline.worker_contexts import (
-    ReaderContext,
-    WorkerContext,
-    WriterContext,
-)
-from landweaverserver.render.task_routines import (
-    RenderWorkspace,
-    read_task,
-    render_task,
-    write_task,
-)
-
+from landweaverserver.pipeline.worker_context_base import (close_worker_ctx, sync_ctx_for_packet, )
+from landweaverserver.pipeline.worker_contexts import (ReaderContext, WorkerContext,
+                                                       WriterContext, )
+from landweaverserver.render.task_routines import (RenderWorkspace, read_task,
+                                                   write_task, )
+from landweaverserver.render.render_task import render_task
+import setproctitle
 
 PROFILE = False
 
@@ -87,10 +69,7 @@ def _disable_profiler(profiler: Optional[cProfile.Profile]) -> None:
 
 
 def write_profile(
-    profiler: Optional[cProfile.Profile],
-    worker_id: str,
-    job_id: str,
-) -> None:
+        profiler: Optional[cProfile.Profile], worker_id: str, job_id: str, ) -> None:
     """Persist profile output for a worker.
 
     Args:
@@ -106,13 +85,9 @@ def write_profile(
 
 
 def _sync_packet_context(
-    *,
-    ctx: Optional[T_CONTEXT],
-    packet: Any,
-    shm_store: JobContextStore,
-    load_ctx: Callable[[str, JobContextStore], T_CONTEXT],
-    err_prefix: str,
-) -> Optional[T_CONTEXT]:
+        *, ctx: Optional[T_CONTEXT], packet: Any, shm_store: JobContextStore,
+        load_ctx: Callable[[str, JobContextStore], T_CONTEXT], err_prefix: str, ) -> Optional[
+    T_CONTEXT]:
     """Synchronize local worker context to the packet job.
 
     This wrapper centralizes the common stale-packet / job-context refresh
@@ -129,38 +104,32 @@ def _sync_packet_context(
         Updated context, or ``None`` when the packet is stale and should be
         ignored.
     """
-    return sync_ctx_for_packet(
-        ctx=ctx,
-        packet_job_id=packet.job_id,
-        shm_store=shm_store,
-        load_ctx=load_ctx,
-        err_prefix=err_prefix,
-    )
+    return sync_ctx_for_packet(ctx=ctx, packet_job_id=packet.job_id, shm_store=shm_store,
+                               load_ctx=load_ctx, err_prefix=err_prefix, )
 
 
 def _route_stage_error(
-    *,
-    status_q,
-    packet: Any,
-    section: str,
-    exc: Exception,
-    cancel_exceptions: tuple[type[BaseException], ...],
-) -> bool:
-    """Route a stage exception to cancel or fatal handling.
+        *, status_q, packet: Any, section: str, exc: Exception, ) -> bool:
+    """Route a stage exception according to the shared job-error contract.
+
+    ``JobError`` represents an expected failure scoped to the current job. It
+    cancels that job while allowing the worker process to remain alive.
+
+    Any other exception is unexpected and therefore treated as fatal. The
+    worker reports the failure and terminates so the Orchestrator can begin the
+    daemon shutdown path.
 
     Args:
         status_q: Status queue used to emit error envelopes.
         packet: Packet associated with the failure.
         section: Human-readable stage/section label.
         exc: Raised exception.
-        cancel_exceptions: Exceptions treated as recoverable job-scoped
-            failures.
 
     Returns:
-        ``True`` if the worker loop should continue, ``False`` if the worker
-        should terminate.
+        ``True`` for a job-scoped error when the worker loop should continue;
+        ``False`` for an unexpected fatal error when the worker should terminate.
     """
-    if isinstance(exc, cancel_exceptions):
+    if isinstance(exc, JobError):
         send_cancel_error(
             status_q=status_q,
             packet=packet,
@@ -169,6 +138,11 @@ def _route_stage_error(
         )
         return True
 
+    print(
+        f"\n❌ [{section}] Programming or infrastructure error while processing "
+        f"job {getattr(packet, 'job_id', '<unknown>')}: "
+        f"{type(exc).__name__}: {exc}"
+    )
     traceback.print_exc()
     send_fatal_error(
         status_q=status_q,
@@ -225,18 +199,14 @@ def reader_loop(reader_q, status_q, shm_name: str, pool_map) -> None:
             case Op.JOB_CANCEL:
                 # Reader has no active cleanup action for cancel; stale packets
                 # are rejected through job-id synchronization.
+                print("[READER] received cancel request. No action needed.")
                 continue
 
             case Op.LOAD_BLOCK:
                 _enable_profiler(profiler)
                 try:
-                    ctx = _sync_packet_context(
-                        ctx=ctx,
-                        packet=packet,
-                        shm_store=shm_store,
-                        load_ctx=load_reader_job_ctx,
-                        err_prefix=section,
-                    )
+                    ctx = _sync_packet_context(ctx=ctx, packet=packet, shm_store=shm_store,
+                                               load_ctx=load_reader_job_ctx, err_prefix=section, )
                     if ctx is None:
                         continue
 
@@ -250,24 +220,17 @@ def reader_loop(reader_q, status_q, shm_name: str, pool_map) -> None:
 
                     duration = read_task(packet, ctx.io, data_view, mask_view)
 
-                    status_q.put(
-                        Envelope(
-                            op=Op.BLOCK_LOADED,
-                            payload=BlockLoadedPacket(
-                                job_id=packet.job_id,
-                                tile_id=packet.tile_id,
-                                source_id=packet.source_id,
-                                read_duration=duration,
-                            ),
-                        )
-                    )
+                    status_q.put(Envelope(op=Op.BLOCK_LOADED,
+                                          payload=BlockLoadedPacket(job_id=packet.job_id,
+                                                                    tile_id=packet.tile_id,
+                                                                    source_id=packet.source_id,
+                                                                    read_duration=duration, ), ))
                 except Exception as exc:
                     should_continue = _route_stage_error(
                         status_q=status_q,
                         packet=packet,
                         section=section,
                         exc=exc,
-                        cancel_exceptions=(ValueError, FileNotFoundError, OSError),
                     )
                     if not should_continue:
                         break
@@ -280,6 +243,7 @@ def reader_loop(reader_q, status_q, shm_name: str, pool_map) -> None:
 
     close_worker_ctx(ctx)
     write_profile(profiler, shm_name, dbg_job_id)
+
 
 def worker_loop(worker_q, writer_q, status_q, shm_name: str, out_pool, pool_map) -> None:
     """Renderer worker main loop.
@@ -320,18 +284,14 @@ def worker_loop(worker_q, writer_q, status_q, shm_name: str, out_pool, pool_map)
             case Op.JOB_CANCEL:
                 # Worker does not own cancel policy. It returns to the queue and
                 # stale packets are rejected through the active job context.
+                print(f"[WORKER] received cancel request. No action needed.")
                 continue
 
             case Op.RENDER_TILE:
                 _enable_profiler(profiler)
                 try:
-                    ctx = _sync_packet_context(
-                        ctx=ctx,
-                        packet=packet,
-                        shm_store=shm_store,
-                        load_ctx=load_worker_job_ctx,
-                        err_prefix=section,
-                    )
+                    ctx = _sync_packet_context(ctx=ctx, packet=packet, shm_store=shm_store,
+                                               load_ctx=load_worker_job_ctx, err_prefix=section, )
                     if ctx is None:
                         continue
 
@@ -341,13 +301,8 @@ def worker_loop(worker_q, writer_q, status_q, shm_name: str, out_pool, pool_map)
                     # changed.
                     workspace.sync_to_context(ctx)
 
-                    result = render_task(
-                        packet=packet,
-                        ctx=ctx,
-                        workspace=workspace,
-                        out_pool=out_pool,
-                        pool_map=pool_map,
-                    )
+                    result = render_task(packet=packet, ctx=ctx, workspace=workspace,
+                                         out_pool=out_pool, pool_map=pool_map, )
                     writer_q.put(Envelope(op=Op.WRITE_TILE, payload=result))
 
                 except Exception as exc:
@@ -356,7 +311,6 @@ def worker_loop(worker_q, writer_q, status_q, shm_name: str, out_pool, pool_map)
                         packet=packet,
                         section="RENDER",
                         exc=exc,
-                        cancel_exceptions=(ValueError, OSError, KeyError),
                     )
                     if not should_continue:
                         break
@@ -408,43 +362,89 @@ def writer_loop(write_q, status_q, shm_name: str, out_pool) -> None:
                         ctx.output_path.unlink()
                 break
 
-            case Op.JOB_CANCEL | Op.JOB_DONE:
+            case Op.JOB_CANCEL:
                 done_packet: JobDonePacket = packet
-                is_cancel = envelope.op == Op.JOB_CANCEL
+                job_id = done_packet.job_id
 
-                if ctx is not None and ctx.matches_job_id(done_packet.job_id):
-                    ctx.close_local_resources()
+                print(f"[Writer] Received JOB_CANCEL for job '{job_id}'.")
 
-                    if is_cancel:
+                if ctx is not None:
+                    if ctx.matches_job_id(job_id):
+                        print(f"[Writer] Cancelling active job '{job_id}'.")
+
+                        ctx.close_local_resources()
+
                         try:
                             if ctx.output_path.exists():
                                 ctx.output_path.unlink()
                         except Exception as exc:
-                            print(f"⚠️ [Writer] Failed to delete cancelled file: {exc}")
+                            print(
+                                f"⚠️ [Writer] Failed to delete cancelled output "
+                                f"for job '{job_id}': {exc}"
+                            )
 
-                        status_q.put(
-                            Envelope(op=Op.WRITER_ABORTED, payload=done_packet.job_id)
-                        )
+                        ctx = None
                     else:
-                        status_q.put(
-                            Envelope(op=Op.TILES_FINALIZED, payload=done_packet.job_id)
+                        # Do not disturb a context belonging to another job.
+                        print(
+                            f"⚠️ [Writer] JOB_CANCEL for job '{job_id}', but active "
+                            f"writer context belongs to another job. Leaving it unchanged."
                         )
+                else:
+                    # Valid case: rendering may have failed before the writer ever
+                    # received a WRITE_TILE and therefore before it acquired a context.
+                    print(
+                        f"[Writer] No active context for cancelled job '{job_id}'; "
+                        "nothing to close."
+                    )
 
-                    ctx = None
+                # Cancellation is complete from the writer's point of view whether or
+                # not it ever acquired a context for this job.
+                print(f"[Writer] Sending WR_ABORT_COMPLETE for job '{job_id}'.")
+                status_q.put(
+                    Envelope(
+                        op=Op.WR_ABORT_COMPLETE,
+                        payload=job_id,
+                    )
+                )
+                continue
 
+            case Op.JOB_DONE:
+                done_packet: JobDonePacket = packet
+                job_id = done_packet.job_id
+
+                print(f"[Writer] Received JOB_DONE for job '{job_id}'.")
+
+                if ctx is None:
+                    raise RuntimeError(
+                        f"[Writer] JOB_DONE received for job '{job_id}', "
+                        "but no writer context is active."
+                    )
+
+                if not ctx.matches_job_id(job_id):
+                    raise RuntimeError(
+                        f"[Writer] JOB_DONE received for job '{job_id}', "
+                        "but the active writer context belongs to a different job."
+                    )
+
+                ctx.close_local_resources()
+                ctx = None
+
+                print(f"[Writer] Sending TILES_FINALIZED for job '{job_id}'.")
+                status_q.put(
+                    Envelope(
+                        op=Op.TILES_FINALIZED,
+                        payload=job_id,
+                    )
+                )
                 continue
 
             case Op.WRITE_TILE:
                 _enable_profiler(profiler)
                 try:
                     tile_packet: WriterPacket = packet
-                    ctx = _sync_packet_context(
-                        ctx=ctx,
-                        packet=tile_packet,
-                        shm_store=shm_store,
-                        load_ctx=load_writer_job_ctx,
-                        err_prefix=section,
-                    )
+                    ctx = _sync_packet_context(ctx=ctx, packet=tile_packet, shm_store=shm_store,
+                                               load_ctx=load_writer_job_ctx, err_prefix=section, )
                     if ctx is None:
                         continue
 
@@ -452,15 +452,10 @@ def writer_loop(write_q, status_q, shm_name: str, out_pool) -> None:
 
                     write_task(packet=tile_packet, ctx=ctx, out_pool=out_pool)
 
-                    status_q.put(
-                        Envelope(
-                            op=Op.TILE_WRITTEN,
-                            payload=TileWrittenPacket(
-                                job_id=tile_packet.job_id,
-                                tile_id=tile_packet.tile_id,
-                            ),
-                        )
-                    )
+                    status_q.put(Envelope(op=Op.TILE_WRITTEN,
+                                          payload=TileWrittenPacket(job_id=tile_packet.job_id,
+                                                                    tile_id=tile_packet.tile_id,
+                                                                    ), ))
 
                 except Exception as exc:
                     should_continue = _route_stage_error(
@@ -468,7 +463,6 @@ def writer_loop(write_q, status_q, shm_name: str, out_pool) -> None:
                         packet=packet,
                         section=section,
                         exc=exc,
-                        cancel_exceptions=(ValueError, FileNotFoundError, OSError),
                     )
                     if not should_continue:
                         break
@@ -482,12 +476,8 @@ def writer_loop(write_q, status_q, shm_name: str, out_pool) -> None:
 
 
 def _load_job_ctx(
-    job_id: str,
-    shm_store: JobContextStore,
-    *,
-    role: str,
-    loader: Callable[[str], T_CONTEXT],
-) -> T_CONTEXT:
+        job_id: str, shm_store: JobContextStore, *, role: str,
+        loader: Callable[[str], T_CONTEXT], ) -> T_CONTEXT:
     """Load a job-specific context from shared job storage.
 
     Args:
@@ -506,8 +496,7 @@ def _load_job_ctx(
         return loader(job_id)
     except Exception as exc:
         raise RuntimeError(
-            f"[{role}] Failed to load job context for job '{job_id}': {exc}"
-        ) from exc
+            f"[{role}] Failed to load job context for job '{job_id}': {exc}") from exc
 
 
 def load_reader_job_ctx(job_id: str, shm_store: JobContextStore) -> ReaderContext:
@@ -520,12 +509,7 @@ def load_reader_job_ctx(job_id: str, shm_store: JobContextStore) -> ReaderContex
     Returns:
         Reader context for the requested job.
     """
-    return _load_job_ctx(
-        job_id,
-        shm_store,
-        role="READER",
-        loader=shm_store.get_reader_context,
-    )
+    return _load_job_ctx(job_id, shm_store, role="READER", loader=shm_store.get_reader_context, )
 
 
 def load_worker_job_ctx(job_id: str, shm_store: JobContextStore) -> WorkerContext:
@@ -538,12 +522,7 @@ def load_worker_job_ctx(job_id: str, shm_store: JobContextStore) -> WorkerContex
     Returns:
         Worker context for the requested job.
     """
-    return _load_job_ctx(
-        job_id,
-        shm_store,
-        role="WORKER",
-        loader=shm_store.get_worker_context,
-    )
+    return _load_job_ctx(job_id, shm_store, role="WORKER", loader=shm_store.get_worker_context, )
 
 
 def load_writer_job_ctx(job_id: str, shm_store: JobContextStore) -> WriterContext:
@@ -556,10 +535,4 @@ def load_writer_job_ctx(job_id: str, shm_store: JobContextStore) -> WriterContex
     Returns:
         Writer context for the requested job.
     """
-    return _load_job_ctx(
-        job_id,
-        shm_store,
-        role="WRITER",
-        loader=shm_store.get_writer_context,
-    )
-
+    return _load_job_ctx(job_id, shm_store, role="WRITER", loader=shm_store.get_writer_context, )
