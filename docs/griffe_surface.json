@@ -1,0 +1,1423 @@
+{
+  "surface_library": {
+    "analysis": "static",
+    "docstring": {
+      "endlineno": 17,
+      "lineno": 1,
+      "parsed": [
+        {
+          "kind": "text",
+          "value": "Create RGB map surfaces from raster themes and continuous factors.\n\nSurfaces supply the colors used to build the final rendered map. Choose a\n``theme`` surface to color discrete geographic categories, such as water,\nvegetation, or rock, using their theme styles. Choose a ``ramp`` surface\nto translate a continuous factor, such as elevation or precipitation,\ninto colors along a configured ramp.\n\nA ``color_mottle`` modifier can add noise-driven RGB variation to a\nsurface, breaking up broad, uniform color regions without changing the\nunderlying geographic classifications."
+        },
+        {
+          "kind": "admonition",
+          "title": "Technical",
+          "value": {
+            "annotation": "technical",
+            "description": "Surface providers are registered by operation name and produce RGB\ntiles. The modifier operates on a supplied image in place. The engine\nobtains color ramps, noise signals, and style resources upstream."
+          }
+        }
+      ],
+      "value": "Create RGB map surfaces from raster themes and continuous factors.\n\nSurfaces supply the colors used to build the final rendered map. Choose a\n``theme`` surface to color discrete geographic categories, such as water,\nvegetation, or rock, using their theme styles. Choose a ``ramp`` surface\nto translate a continuous factor, such as elevation or precipitation,\ninto colors along a configured ramp.\n\nA ``color_mottle`` modifier can add noise-driven RGB variation to a\nsurface, breaking up broad, uniform color regions without changing the\nunderlying geographic classifications.\n\nTechnical:\n    Surface providers are registered by operation name and produce RGB\n    tiles. The modifier operates on a supplied image in place. The engine\n    obtains color ramps, noise signals, and style resources upstream."
+    },
+    "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+    "git_info": {
+      "commit_hash": "54babd63fe550ddec8c5d480b6186b4a99e0ef5e",
+      "remote_url": "https://github.com/corb555/ThematicRender",
+      "repository": "/Users/mike/Documents/PyCharm/LandWeaverServer",
+      "service": "github"
+    },
+    "imports": {
+      "Any": "typing.Any",
+      "Callable": "typing.Callable",
+      "Dict": "typing.Dict",
+      "JobError": "landweaverserver.common.errors.JobError",
+      "Tuple": "typing.Tuple",
+      "Window": "rasterio.windows.Window",
+      "dataclass": "dataclasses.dataclass",
+      "interp1d": "scipy.interpolate.interp1d",
+      "np": "numpy",
+      "wraps": "functools.wraps"
+    },
+    "is_class_private": false,
+    "is_deprecated": false,
+    "is_exported": false,
+    "is_imported": false,
+    "is_private": false,
+    "is_public": true,
+    "is_special": false,
+    "is_wildcard_exposed": false,
+    "kind": "module",
+    "members": {
+      "Any": {
+        "analysis": "static",
+        "endlineno": 21,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 21,
+        "name": "Any",
+        "path": "surface_library.Any",
+        "runtime": true,
+        "target_path": "typing.Any"
+      },
+      "Callable": {
+        "analysis": "static",
+        "endlineno": 21,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 21,
+        "name": "Callable",
+        "path": "surface_library.Callable",
+        "runtime": true,
+        "target_path": "typing.Callable"
+      },
+      "Dict": {
+        "analysis": "static",
+        "endlineno": 21,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 21,
+        "name": "Dict",
+        "path": "surface_library.Dict",
+        "runtime": true,
+        "target_path": "typing.Dict"
+      },
+      "JobError": {
+        "analysis": "static",
+        "endlineno": 23,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 23,
+        "name": "JobError",
+        "path": "surface_library.JobError",
+        "runtime": true,
+        "target_path": "landweaverserver.common.errors.JobError"
+      },
+      "MODIFIER_REGISTRY": {
+        "analysis": "static",
+        "annotation": {
+          "cls": "ExprSubscript",
+          "left": {
+            "cls": "ExprName",
+            "member": null,
+            "name": "Dict"
+          },
+          "slice": {
+            "cls": "ExprTuple",
+            "elements": [
+              {
+                "cls": "ExprName",
+                "member": null,
+                "name": "str"
+              },
+              {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Callable"
+              }
+            ],
+            "implicit": true
+          }
+        },
+        "endlineno": 31,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 31,
+        "name": "MODIFIER_REGISTRY",
+        "path": "surface_library.MODIFIER_REGISTRY",
+        "relative_filepath": "landweaverserver/render/surface_library.py",
+        "relative_package_filepath": "render/surface_library.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L31-L31",
+        "value": {
+          "cls": "ExprDict",
+          "keys": [],
+          "values": []
+        }
+      },
+      "SURFACE_PROVIDER_REGISTRY": {
+        "analysis": "static",
+        "annotation": {
+          "cls": "ExprSubscript",
+          "left": {
+            "cls": "ExprName",
+            "member": null,
+            "name": "Dict"
+          },
+          "slice": {
+            "cls": "ExprTuple",
+            "elements": [
+              {
+                "cls": "ExprName",
+                "member": null,
+                "name": "str"
+              },
+              {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Callable"
+              }
+            ],
+            "implicit": true
+          }
+        },
+        "endlineno": 30,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 30,
+        "name": "SURFACE_PROVIDER_REGISTRY",
+        "path": "surface_library.SURFACE_PROVIDER_REGISTRY",
+        "relative_filepath": "landweaverserver/render/surface_library.py",
+        "relative_package_filepath": "render/surface_library.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L30-L30",
+        "value": {
+          "cls": "ExprDict",
+          "keys": [],
+          "values": []
+        }
+      },
+      "SurfaceContext": {
+        "analysis": "static",
+        "bases": [],
+        "decorators": [
+          {
+            "endlineno": 34,
+            "lineno": 34,
+            "value": {
+              "arguments": [
+                {
+                  "cls": "ExprKeyword",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "dataclass"
+                  },
+                  "name": "frozen",
+                  "value": "True"
+                },
+                {
+                  "cls": "ExprKeyword",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "dataclass"
+                  },
+                  "name": "slots",
+                  "value": "True"
+                }
+              ],
+              "cls": "ExprCall",
+              "function": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "dataclass"
+              }
+            }
+          }
+        ],
+        "docstring": {
+          "endlineno": 49,
+          "lineno": 36,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Provide the resources shared by surface operations for one render tile."
+            },
+            {
+              "kind": "admonition",
+              "title": "Technical",
+              "value": {
+                "annotation": "technical",
+                "description": "The context carries configuration, shared-memory noise providers,\nsource-window coordinates, prepared color-ramp interpolators, and the\ntile's output shape."
+              }
+            },
+            {
+              "kind": "attributes",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "Any"
+                  },
+                  "description": "Current render configuration.",
+                  "name": "cfg"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "Any"
+                  },
+                  "description": "Noise providers attached to shared memory.",
+                  "name": "noises"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "Window"
+                  },
+                  "description": "Source-window coordinates for the tile.",
+                  "name": "window"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "Dict"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "Any"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "interp1d"
+                        }
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "Precomputed color-ramp interpolators indexed by surface key.",
+                  "name": "surfaces"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "Tuple"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "int"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "int"
+                        }
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "Tile height and width, in pixels.",
+                  "name": "target_shape"
+                }
+              ]
+            }
+          ],
+          "value": "Provide the resources shared by surface operations for one render tile.\n\nTechnical:\n    The context carries configuration, shared-memory noise providers,\n    source-window coordinates, prepared color-ramp interpolators, and the\n    tile's output shape.\n\nAttributes:\n    cfg: Current render configuration.\n    noises: Noise providers attached to shared memory.\n    window: Source-window coordinates for the tile.\n    surfaces: Precomputed color-ramp interpolators indexed by surface key.\n    target_shape: Tile height and width, in pixels."
+        },
+        "endlineno": 54,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "class",
+        "labels": [
+          "dataclass"
+        ],
+        "lineno": 34,
+        "members": {
+          "__init__": {
+            "decorators": [],
+            "endlineno": 0,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": true,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 0,
+            "name": "__init__",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "Any"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "cfg"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "Any"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "noises"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "Window"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "window"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "Dict"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "Any"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "interp1d"
+                      }
+                    ],
+                    "implicit": true
+                  }
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "surfaces"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "Tuple"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "int"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "int"
+                      }
+                    ],
+                    "implicit": true
+                  }
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "target_shape"
+              }
+            ],
+            "path": "surface_library.SurfaceContext.__init__",
+            "relative_filepath": "landweaverserver/render/surface_library.py",
+            "relative_package_filepath": "render/surface_library.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L0-L0"
+          },
+          "cfg": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "Any"
+            },
+            "endlineno": 50,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 50,
+            "name": "cfg",
+            "path": "surface_library.SurfaceContext.cfg",
+            "relative_filepath": "landweaverserver/render/surface_library.py",
+            "relative_package_filepath": "render/surface_library.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L50-L50"
+          },
+          "noises": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "Any"
+            },
+            "endlineno": 51,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 51,
+            "name": "noises",
+            "path": "surface_library.SurfaceContext.noises",
+            "relative_filepath": "landweaverserver/render/surface_library.py",
+            "relative_package_filepath": "render/surface_library.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L51-L51"
+          },
+          "surfaces": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Dict"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "Any"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "interp1d"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 53,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 53,
+            "name": "surfaces",
+            "path": "surface_library.SurfaceContext.surfaces",
+            "relative_filepath": "landweaverserver/render/surface_library.py",
+            "relative_package_filepath": "render/surface_library.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L53-L53"
+          },
+          "target_shape": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Tuple"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 54,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 54,
+            "name": "target_shape",
+            "path": "surface_library.SurfaceContext.target_shape",
+            "relative_filepath": "landweaverserver/render/surface_library.py",
+            "relative_package_filepath": "render/surface_library.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L54-L54"
+          },
+          "window": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "Window"
+            },
+            "endlineno": 52,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 52,
+            "name": "window",
+            "path": "surface_library.SurfaceContext.window",
+            "relative_filepath": "landweaverserver/render/surface_library.py",
+            "relative_package_filepath": "render/surface_library.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L52-L52"
+          }
+        },
+        "name": "SurfaceContext",
+        "path": "surface_library.SurfaceContext",
+        "relative_filepath": "landweaverserver/render/surface_library.py",
+        "relative_package_filepath": "render/surface_library.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L34-L54"
+      },
+      "Tuple": {
+        "analysis": "static",
+        "endlineno": 21,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 21,
+        "name": "Tuple",
+        "path": "surface_library.Tuple",
+        "runtime": true,
+        "target_path": "typing.Tuple"
+      },
+      "Window": {
+        "analysis": "static",
+        "endlineno": 26,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 26,
+        "name": "Window",
+        "path": "surface_library.Window",
+        "runtime": true,
+        "target_path": "rasterio.windows.Window"
+      },
+      "_mottle_color": {
+        "analysis": "static",
+        "decorators": [
+          {
+            "endlineno": 212,
+            "lineno": 212,
+            "value": {
+              "arguments": [
+                "'color_mottle'"
+              ],
+              "cls": "ExprCall",
+              "function": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "register_modifier"
+              }
+            }
+          }
+        ],
+        "docstring": {
+          "endlineno": 250,
+          "lineno": 214,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Add subtle, irregular color variation to a rendered surface.\n\nThe ``color_mottle`` modifier uses a noise profile to vary RGB colors\nspatially, helping large areas such as vegetation, rock, or soil look less\nflat. The noise sets the pattern; the RGB shift vector sets its color\ndirection, and the maximum shift controls its strength. Use restrained\nshifts to preserve the underlying palette while adding natural texture."
+            },
+            {
+              "kind": "admonition",
+              "title": "Configuration",
+              "value": {
+                "annotation": "configuration",
+                "description": "shift_noise_id:\n    Noise profile controlling the size and distribution of mottled\n    patches. Choose a profile that matches the desired texture scale.\n\nrgb_shift_vector:\n    Relative red, green, and blue shift directions. Positive values\n    increase a channel; negative values decrease it. Keep the shifts\n    balanced to avoid unwanted color casts.\n\nmax_rgb_shift:\n    Maximum strength of the noise-driven color shift. Small values\n    create subtle texture; larger values produce stronger mottling."
+              }
+            },
+            {
+              "kind": "admonition",
+              "title": "Technical",
+              "value": {
+                "annotation": "technical",
+                "description": "The caller prepares the noise signal and the scaled ``baked_vector``.\nThis function adds their per-channel product directly to ``img_block``\nin place; it does not interpret the YAML fields itself."
+              }
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": null,
+                  "description": "RGB image array with shape ``(H, W, 3)``; modified in place.",
+                  "name": "img_block"
+                },
+                {
+                  "annotation": null,
+                  "description": "Noise signal with shape ``(H, W, 1)``.",
+                  "name": "noise_signal"
+                },
+                {
+                  "annotation": null,
+                  "description": "Modifier profile passed by the caller; unused here.",
+                  "name": "profile"
+                },
+                {
+                  "annotation": null,
+                  "description": "Three precomputed RGB channel shifts. Each shift is\nmultiplied by the noise value at each pixel.",
+                  "name": "baked_vector"
+                }
+              ]
+            },
+            {
+              "kind": "returns",
+              "value": [
+                {
+                  "annotation": null,
+                  "description": "The same RGB image array, modified in place.",
+                  "name": ""
+                }
+              ]
+            }
+          ],
+          "value": "Add subtle, irregular color variation to a rendered surface.\n\nThe ``color_mottle`` modifier uses a noise profile to vary RGB colors\nspatially, helping large areas such as vegetation, rock, or soil look less\nflat. The noise sets the pattern; the RGB shift vector sets its color\ndirection, and the maximum shift controls its strength. Use restrained\nshifts to preserve the underlying palette while adding natural texture.\n\nConfiguration:\n    shift_noise_id:\n        Noise profile controlling the size and distribution of mottled\n        patches. Choose a profile that matches the desired texture scale.\n\n    rgb_shift_vector:\n        Relative red, green, and blue shift directions. Positive values\n        increase a channel; negative values decrease it. Keep the shifts\n        balanced to avoid unwanted color casts.\n\n    max_rgb_shift:\n        Maximum strength of the noise-driven color shift. Small values\n        create subtle texture; larger values produce stronger mottling.\n\nTechnical:\n    The caller prepares the noise signal and the scaled ``baked_vector``.\n    This function adds their per-channel product directly to ``img_block``\n    in place; it does not interpret the YAML fields itself.\n\nArgs:\n    img_block: RGB image array with shape ``(H, W, 3)``; modified in place.\n    noise_signal: Noise signal with shape ``(H, W, 1)``.\n    profile: Modifier profile passed by the caller; unused here.\n    baked_vector: Three precomputed RGB channel shifts. Each shift is\n        multiplied by the noise value at each pixel.\n\nReturns:\n    The same RGB image array, modified in place."
+        },
+        "endlineno": 260,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 212,
+        "name": "_mottle_color",
+        "parameters": [
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "img_block"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "noise_signal"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "profile"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "baked_vector"
+          }
+        ],
+        "path": "surface_library._mottle_color",
+        "relative_filepath": "landweaverserver/render/surface_library.py",
+        "relative_package_filepath": "render/surface_library.py",
+        "returns": null,
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L212-L260"
+      },
+      "_ramp_operator": {
+        "analysis": "static",
+        "decorators": [
+          {
+            "endlineno": 138,
+            "lineno": 138,
+            "value": {
+              "arguments": [
+                "'ramp'"
+              ],
+              "cls": "ExprCall",
+              "function": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "surface_op"
+              }
+            }
+          }
+        ],
+        "docstring": {
+          "endlineno": 170,
+          "lineno": 140,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Color a continuous geographic factor with a color ramp.\n\nA ``ramp`` surface converts factor values into colors along a selected\nramp. Use it for smoothly varying data such as elevation, rainfall, or\nterrain indices. The input factor controls each pixel's position along\nthe ramp, creating gradual color transitions instead of discrete classes."
+            },
+            {
+              "kind": "admonition",
+              "title": "Configuration",
+              "value": {
+                "annotation": "configuration",
+                "description": "input_factor:\n    Factor whose values determine colors along the ramp. Select a\n    factor with a value range appropriate to the chosen ramp.\n\ncolor_ramp:\n    Logical key of the color ramp declared under ``files``. Choose\n    the ramp that produces the desired colors across factor values."
+              }
+            },
+            {
+              "kind": "admonition",
+              "title": "Technical",
+              "value": {
+                "annotation": "technical",
+                "description": "Uses the surface's precomputed color-ramp interpolator. Missing\nfactors or interpolators raise ``JobError``."
+              }
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "_ramp_operator",
+                    "name": "SurfaceContext"
+                  },
+                  "description": "Shared context holding precomputed color-ramp interpolators.",
+                  "name": "ctx"
+                },
+                {
+                  "annotation": null,
+                  "description": "Surface specification containing ``input_factor`` and ``key``.",
+                  "name": "spec"
+                },
+                {
+                  "annotation": null,
+                  "description": "Source rasters (not read directly here).",
+                  "name": "data_2d"
+                },
+                {
+                  "annotation": null,
+                  "description": "Source masks (not read directly here).",
+                  "name": "masks_2d"
+                },
+                {
+                  "annotation": null,
+                  "description": "Computed factor arrays indexed by factor name.",
+                  "name": "factors_2d"
+                },
+                {
+                  "annotation": null,
+                  "description": "Theme-style engine (not read directly here).",
+                  "name": "style_engine"
+                }
+              ]
+            },
+            {
+              "kind": "returns",
+              "value": [
+                {
+                  "annotation": null,
+                  "description": "NumPy array containing interpolated colors for the input factor.",
+                  "name": ""
+                }
+              ]
+            }
+          ],
+          "value": "Color a continuous geographic factor with a color ramp.\n\nA ``ramp`` surface converts factor values into colors along a selected\nramp. Use it for smoothly varying data such as elevation, rainfall, or\nterrain indices. The input factor controls each pixel's position along\nthe ramp, creating gradual color transitions instead of discrete classes.\n\nConfiguration:\n    input_factor:\n        Factor whose values determine colors along the ramp. Select a\n        factor with a value range appropriate to the chosen ramp.\n\n    color_ramp:\n        Logical key of the color ramp declared under ``files``. Choose\n        the ramp that produces the desired colors across factor values.\n\nTechnical:\n    Uses the surface's precomputed color-ramp interpolator. Missing\n    factors or interpolators raise ``JobError``.\n\nArgs:\n    ctx: Shared context holding precomputed color-ramp interpolators.\n    spec: Surface specification containing ``input_factor`` and ``key``.\n    data_2d: Source rasters (not read directly here).\n    masks_2d: Source masks (not read directly here).\n    factors_2d: Computed factor arrays indexed by factor name.\n    style_engine: Theme-style engine (not read directly here).\n\nReturns:\n    NumPy array containing interpolated colors for the input factor."
+        },
+        "endlineno": 190,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 138,
+        "name": "_ramp_operator",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_ramp_operator",
+              "name": "SurfaceContext"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "ctx"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "spec"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "data_2d"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "masks_2d"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "factors_2d"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "style_engine"
+          }
+        ],
+        "path": "surface_library._ramp_operator",
+        "relative_filepath": "landweaverserver/render/surface_library.py",
+        "relative_package_filepath": "render/surface_library.py",
+        "returns": null,
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L138-L190"
+      },
+      "_theme_operator": {
+        "analysis": "static",
+        "decorators": [
+          {
+            "endlineno": 94,
+            "lineno": 94,
+            "value": {
+              "arguments": [
+                "'theme'"
+              ],
+              "cls": "ExprCall",
+              "function": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "surface_op"
+              }
+            }
+          }
+        ],
+        "docstring": {
+          "endlineno": 122,
+          "lineno": 96,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Color categorical geographic features using the theme palette.\n\nA ``theme`` surface translates category IDs in a source raster into their\nconfigured colors. Use it for classified data such as vegetation types,\ngeology, or land cover, where each category needs a distinct appearance.\nUnlike a continuous color ramp, category colors come from the theme styles."
+            },
+            {
+              "kind": "admonition",
+              "title": "Configuration",
+              "value": {
+                "annotation": "configuration",
+                "description": "source:\n    Categorical raster containing the theme IDs to color. Choose the\n    source that matches the configured theme's category mapping."
+              }
+            },
+            {
+              "kind": "admonition",
+              "title": "Technical",
+              "value": {
+                "annotation": "technical",
+                "description": "Category colors are resolved by the style engine using a tile context.\nThe operation raises ``JobError`` when the specified source is missing."
+              }
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "_theme_operator",
+                    "name": "SurfaceContext"
+                  },
+                  "description": "Shared surface context for the current tile.",
+                  "name": "ctx"
+                },
+                {
+                  "annotation": null,
+                  "description": "Surface specification containing ``source`` and ``key``.",
+                  "name": "spec"
+                },
+                {
+                  "annotation": null,
+                  "description": "Source rasters indexed by source name.",
+                  "name": "data_2d"
+                },
+                {
+                  "annotation": null,
+                  "description": "Source validity masks (not read directly here).",
+                  "name": "masks_2d"
+                },
+                {
+                  "annotation": null,
+                  "description": "Computed factors (not read directly here).",
+                  "name": "factors_2d"
+                },
+                {
+                  "annotation": null,
+                  "description": "Theme-style engine that resolves category colors.",
+                  "name": "style_engine"
+                }
+              ]
+            },
+            {
+              "kind": "returns",
+              "value": [
+                {
+                  "annotation": null,
+                  "description": "NumPy array containing the rendered color surface for this tile.",
+                  "name": ""
+                }
+              ]
+            }
+          ],
+          "value": "Color categorical geographic features using the theme palette.\n\nA ``theme`` surface translates category IDs in a source raster into their\nconfigured colors. Use it for classified data such as vegetation types,\ngeology, or land cover, where each category needs a distinct appearance.\nUnlike a continuous color ramp, category colors come from the theme styles.\n\nConfiguration:\n    source:\n        Categorical raster containing the theme IDs to color. Choose the\n        source that matches the configured theme's category mapping.\n\nTechnical:\n    Category colors are resolved by the style engine using a tile context.\n    The operation raises ``JobError`` when the specified source is missing.\n\nArgs:\n    ctx: Shared surface context for the current tile.\n    spec: Surface specification containing ``source`` and ``key``.\n    data_2d: Source rasters indexed by source name.\n    masks_2d: Source validity masks (not read directly here).\n    factors_2d: Computed factors (not read directly here).\n    style_engine: Theme-style engine that resolves category colors.\n\nReturns:\n    NumPy array containing the rendered color surface for this tile."
+        },
+        "endlineno": 135,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 94,
+        "name": "_theme_operator",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_theme_operator",
+              "name": "SurfaceContext"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "ctx"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "spec"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "data_2d"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "masks_2d"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "factors_2d"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "style_engine"
+          }
+        ],
+        "path": "surface_library._theme_operator",
+        "relative_filepath": "landweaverserver/render/surface_library.py",
+        "relative_package_filepath": "render/surface_library.py",
+        "returns": null,
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L94-L135"
+      },
+      "dataclass": {
+        "analysis": "static",
+        "endlineno": 19,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 19,
+        "name": "dataclass",
+        "path": "surface_library.dataclass",
+        "runtime": true,
+        "target_path": "dataclasses.dataclass"
+      },
+      "interp1d": {
+        "analysis": "static",
+        "endlineno": 27,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 27,
+        "name": "interp1d",
+        "path": "surface_library.interp1d",
+        "runtime": true,
+        "target_path": "scipy.interpolate.interp1d"
+      },
+      "np": {
+        "analysis": "static",
+        "endlineno": 25,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 25,
+        "name": "np",
+        "path": "surface_library.np",
+        "runtime": true,
+        "target_path": "numpy"
+      },
+      "register_modifier": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 204,
+          "lineno": 194,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Register a named color modifier for use by rendering operations."
+            },
+            {
+              "kind": "admonition",
+              "title": "Technical",
+              "value": {
+                "annotation": "technical",
+                "description": "Stores the decorated function in the modifier registry."
+              }
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "register_modifier",
+                    "name": "str"
+                  },
+                  "description": "Name used to locate the modifier in the registry.",
+                  "name": "mod_id"
+                }
+              ]
+            },
+            {
+              "kind": "returns",
+              "value": [
+                {
+                  "annotation": null,
+                  "description": "A decorator that registers the supplied modifier function.",
+                  "name": ""
+                }
+              ]
+            }
+          ],
+          "value": "Register a named color modifier for use by rendering operations.\n\nTechnical:\n    Stores the decorated function in the modifier registry.\n\nArgs:\n    mod_id: Name used to locate the modifier in the registry.\n\nReturns:\n    A decorator that registers the supplied modifier function."
+        },
+        "endlineno": 209,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "function",
+        "lineno": 193,
+        "name": "register_modifier",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "register_modifier",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "mod_id"
+          }
+        ],
+        "path": "surface_library.register_modifier",
+        "relative_filepath": "landweaverserver/render/surface_library.py",
+        "relative_package_filepath": "render/surface_library.py",
+        "returns": null,
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L193-L209"
+      },
+      "surface_op": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 71,
+          "lineno": 58,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Register a renderer for a named surface operation."
+            },
+            {
+              "kind": "admonition",
+              "title": "Technical",
+              "value": {
+                "annotation": "technical",
+                "description": "The decorated provider receives six arguments. Missing results become\nall-zero RGB tiles; two-dimensional results are expanded to three\nchannels. Outputs are converted to ``float32``."
+              }
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "surface_op",
+                    "name": "str"
+                  },
+                  "description": "Operation name used by the surface registry and YAML\n``surfaces.<name>.op`` field.",
+                  "name": "surface_op_name"
+                }
+              ]
+            },
+            {
+              "kind": "returns",
+              "value": [
+                {
+                  "annotation": null,
+                  "description": "A decorator that registers the provider and normalizes its output.",
+                  "name": ""
+                }
+              ]
+            }
+          ],
+          "value": "Register a renderer for a named surface operation.\n\nTechnical:\n    The decorated provider receives six arguments. Missing results become\n    all-zero RGB tiles; two-dimensional results are expanded to three\n    channels. Outputs are converted to ``float32``.\n\nArgs:\n    surface_op_name: Operation name used by the surface registry and YAML\n        ``surfaces.<name>.op`` field.\n\nReturns:\n    A decorator that registers the provider and normalizes its output."
+        },
+        "endlineno": 91,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/surface_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "function",
+        "lineno": 57,
+        "name": "surface_op",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "surface_op",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "surface_op_name"
+          }
+        ],
+        "path": "surface_library.surface_op",
+        "relative_filepath": "landweaverserver/render/surface_library.py",
+        "relative_package_filepath": "render/surface_library.py",
+        "returns": null,
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/surface_library.py#L57-L91"
+      },
+      "wraps": {
+        "analysis": "static",
+        "endlineno": 20,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 20,
+        "name": "wraps",
+        "path": "surface_library.wraps",
+        "runtime": true,
+        "target_path": "functools.wraps"
+      }
+    },
+    "name": "surface_library",
+    "path": "surface_library",
+    "relative_filepath": "landweaverserver/render/surface_library.py",
+    "relative_package_filepath": "render/surface_library.py",
+    "runtime": true
+  }
+}

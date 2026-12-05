@@ -1,0 +1,100 @@
+
+1) Run #1 - Baseline
+
+Name		Calls	Time	Own Time
+_call_linear	1716	29427	25111
+<built-in method scipy.ndimage._nd_image.correlate1d>	2190	10191	10191
+window_noise	3040	8219	7904
+_mottle_color	1430	7087	5768
+_evaluate	1716	34138	4710
+_clip	11114	4285	4266
+get_theme_surface	286	4526	3600
+<method 'searchsorted' of 'numpy.ndarray' objects>	1716	3287	3287
+generate_surface_blocks	286	59819	2631
+<method 'astype' of 'numpy.ndarray' objects>	21929	2369	2369
+wrapper	2002	44257	2104
+refine_signal	1095	14088	1970
+<method 'sort' of 'numpy.ndarray' objects>	572	1925	1925
+protected_shaping	286	1660	1393
+_apply_modifiers	1430	12923	1344
+lerp_surface_to_buffer	858	885	882
+_mapped_signal	858	13221	806
+lerp_surfaces	572	793	791
+
+2) Run #2 - sync_to_context() only called once per job
+
+Name		Calls	Time	Own Time
+_call_linear	1722	30039	25605
+<built-in method scipy.ndimage._nd_image.correlate1d>	2188	10667	10667
+window_noise	3043	8476	8139
+_mottle_color	1435	7248	5892
+_clip	11149	4470	4451
+_evaluate	1722	34486	4446
+get_theme_surface	287	5010	4045
+<method 'searchsorted' of 'numpy.ndarray' objects>	1722	3403	3403
+generate_surface_blocks	287	60824	2538
+<method 'astype' of 'numpy.ndarray' objects>	21953	2398	2398
+<method 'sort' of 'numpy.ndarray' objects>	574	2066	2066
+refine_signal	1094	14779	2002
+wrapper	2009	45277	1964
+protected_shaping	287	1680	1399
+_apply_modifiers	1435	13002	1242
+lerp_surface_to_buffer	861	940	937
+lerp_surfaces	574	793	791
+
+3) Run #3 - Ramp optimized
+
+Name		Calls	Time	Own Time
+<built-in method scipy.ndimage._nd_image.correlate1d>	2180	8369	8369
+window_noise	3038	5233	4983
+_mottle_color	1435	5582	4439
+_clip	9428	2899	2883
+get_theme_surface	287	3597	2876
+<method 'take' of 'numpy.ndarray' objects>	1728	1729	1729
+<method 'sort' of 'numpy.ndarray' objects>	574	1454	1454
+<method 'astype' of 'numpy.ndarray' objects>	21934	1292	1292
+refine_signal	1090	10803	1045
+protected_shaping	287	1252	1039
+generate_surface_blocks	287	17952	750
+__call__	1722	2876	701
+lerp_surface_to_buffer	861	686	684
+_apply_modifiers	1435	8656	608
+lerp_surfaces	574	576	575
+
+4) Run #4
+
+_mottle_color	1430	4176	3293
+get_theme_surface	286	3096	2742
+_clip	9413	2621	2607
+<built-in method scipy.ndimage._nd_image.correlate1d>	2186	2604	2604
+<built-in method scipy.ndimage._nd_image.zoom_shift>	572	2419	2419
+<method 'take' of 'numpy.ndarray' objects>	1722	1825	1825
+<method 'sort' of 'numpy.ndarray' objects>	572	1460	1460
+<method 'astype' of 'numpy.ndarray' objects>	9782	1304	1304
+protected_shaping	286	1134	933
+__call__	1716	2962	738
+refine_signal	1093	5347	634
+lerp_surface_to_buffer	858	626	623
+lerp_surfaces	572	543	541
+
+render_task	286	26357	257
+generate_factors	286	11396	377
+generate_surface_blocks	286	12270	138
+
+_mottle_color	1435	4049	3185
+get_theme_surface	287	2952	2616
+_clip	9425	2549	2536
+<built-in method scipy.ndimage._nd_image.correlate1d>	2174	2484	2484
+<method 'take' of 'numpy.ndarray' objects>	1728	1765	1765
+<method 'sort' of 'numpy.ndarray' objects>	574	1398	1398
+<method 'astype' of 'numpy.ndarray' objects>	9765	1285	1285
+protected_shaping	287	1144	944
+__call__	1722	2976	805
+lerp_surface_to_buffer	861	636	634
+refine_signal	1087	2798	619
+lerp_surfaces	574	535	533
+alpha_over_op	287	391	390
+generate_factors	287	8862	321
+_mapped_signal	861	2534	310
+constrained_signal	287	1909	279
+render_task	287	23418	278

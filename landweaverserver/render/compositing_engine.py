@@ -1,7 +1,7 @@
 from typing import Dict, List, Any, Optional
 
 from landweaverserver.common.errors import JobError
-from landweaverserver.common.keys import SurfaceKey, _BlendSpec
+from landweaverserver.common.keys import SurfaceKey, BlendSpec
 from landweaverserver.render.compositing_library import COMPOSITING_REGISTRY
 import numpy as np
 from landweaverserver.render.utils import print_once
@@ -26,7 +26,7 @@ class CompositingEngine:
 
     def run_pipeline(
             self, surfaces: Dict[SurfaceKey, np.ndarray], factors: Dict[str, np.ndarray],
-            pipeline: List[_BlendSpec]
+            pipeline: List[BlendSpec]
     ) -> np.ndarray:
         """Executes the compositing pipeline for a single tile.
 
@@ -115,7 +115,7 @@ class CompositingEngine:
         return output
 
     @staticmethod
-    def _condition_factor(spec: _BlendSpec, factors: dict, step_idx: int) -> Optional[np.ndarray]:
+    def _condition_factor(spec: BlendSpec, factors: dict, step_idx: int) -> Optional[np.ndarray]:
         """Applies signal shaping math to the semantic factor."""
         if not spec.factor:
             return None
@@ -149,7 +149,7 @@ class CompositingEngine:
 
     @staticmethod
     def _debug_step(
-            phase: str, index: int, step: _BlendSpec, *, surfaces: Dict[SurfaceKey, np.ndarray],
+            phase: str, index: int, step: BlendSpec, *, surfaces: Dict[SurfaceKey, np.ndarray],
             buffers: Dict[str, np.ndarray], factor: Optional[np.ndarray] = None, ) -> None:
         """Emit one-time state telemetry for a compositing pipeline step."""
         if not DEBUG:

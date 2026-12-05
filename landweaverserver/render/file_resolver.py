@@ -10,11 +10,9 @@ from landweaverserver.common.yml_reader import ConfigValidationError, ConfigVali
 
 
 class FileResolver:
-    """Resolve supporting-file references relative to a configuration document.
-
-    The ``files`` mapping supplies logical names for resources such as color ramps.
-    Relative paths are interpreted from the configuration directory; existence is
-    checked only when requested by the caller.
+    """
+    The ``files`` mapping provides logical names for resources such as color ramps.
+    Relative paths are interpreted from the configuration directory.
 
     Args:
         data: Configuration mapping containing the ``files`` section.

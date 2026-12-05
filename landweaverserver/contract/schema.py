@@ -86,19 +86,12 @@ MAPPED_SIGNAL_PARAMS = {
 DENSITY_PARAMS = {
     "zero_at": {"type": "number", "required": True, "meta": {}},
     "full_at": {"type": "number", "required": True, "meta": {}},
-    "blur_px": {"type": "number", "required": True, "min": 0.0, "meta": {}},
     "noise_id": {"type": "string", "required": True, "empty": False,
-                  "meta": {**NOISE_PROFILE_REFERENCE_META}},
-    "presence_strength": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {}},
-    "feather": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {}},
-    "coverage_blur_px": {"type": "number", "required": True, "min": 0.0, "meta": {}},
-    "micro_noise_id": {"type": "string", "required": False, "empty": False,
-                        "meta": {**NOISE_PROFILE_REFERENCE_META}},
-    "micro_strength": {"type": "number", "required": False, "min": 0.0, "max": 1.0,
-                       "dependencies": ["micro_noise_id"], "meta": {}},
-    "micro_feather": {"type": "number", "required": False, "min": 0.0, "max": 1.0,
-                      "dependencies": ["micro_noise_id"], "meta": {}},
+                 "meta": {**NOISE_PROFILE_REFERENCE_META}},
+    "cluster_sharpness": {"type": "number", "required": True, "min": 0.0, "max": 100.0,
+                          "meta": {"tooltip": "0 = continuous canopy; higher values narrow cluster opacity transitions without changing expected density."}},
 }
+
 
 RAW_SOURCE_PARAMS = {}
 

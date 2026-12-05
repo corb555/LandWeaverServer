@@ -26,7 +26,7 @@ from landweaverserver.render.utils import print_once
 @dataclass(slots=True)
 class OpMetadata:
     func: Callable
-    # Attributes required on the _BlendSpec object (e.g., 'buffer', 'input_surfaces')
+    # Attributes required on the BlendSpec object (e.g., 'buffer', 'input_surfaces')
     required_attrs: List[str]
     # Keys required inside the spec.params dictionary (e.g., 'color')
     required_params: List[str]
@@ -240,7 +240,7 @@ class CompositingLibrary:
 
     @staticmethod
     @register_op("multiply", required_attrs=["buffer", "factor"])
-    def multiply_op(buffers, surfaces, factors, factor, spec, ctx):
+    def multiply(buffers, surfaces, factors, factor, spec, ctx):
         """Multiply RGB colors by a spatial factor, optionally tinting attenuation.
 
         A factor of one leaves the buffer unchanged. Below one it darkens the
@@ -305,7 +305,7 @@ class CompositingLibrary:
 
     @staticmethod
     @register_op("blend_overlay")
-    def blend_overlay_op(buffers, surfaces, factors, factor, spec, ctx):
+    def blend_overlay(buffers, surfaces, factors, factor, spec, ctx):
         """Overlay a color surface onto the current map using a factor.
         
         Use this to introduce snow, vegetation, water, or other mapped colors
@@ -339,7 +339,7 @@ class CompositingLibrary:
 
     @staticmethod
     @register_op("alpha_over")
-    def alpha_over_op(buffers, surfaces, factors, factor, spec, ctx):
+    def alpha_over(buffers, surfaces, factors, factor, spec, ctx):
         """Overlay a color surface with a per-pixel blend factor.
         
         Use ``alpha_over`` when an environmental mask or other factor determines

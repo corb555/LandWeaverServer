@@ -102,7 +102,7 @@ def surface_op(surface_op_name: str):
 
 
 @surface_op("theme")
-def theme_operator(ctx: SurfaceContext, spec, data_2d, masks_2d, factors_2d, style_engine):
+def theme(ctx: SurfaceContext, spec, data_2d, masks_2d, factors_2d, style_engine):
     """Color classified raster categories with theme colors.
 
     A ``theme`` surface converts category IDs in a source raster into the
@@ -150,7 +150,7 @@ def theme_operator(ctx: SurfaceContext, spec, data_2d, masks_2d, factors_2d, sty
 
 
 @surface_op("ramp")
-def ramp_operator(ctx: SurfaceContext, spec, data_2d, masks_2d, factors_2d, style_engine):
+def ramp(ctx: SurfaceContext, spec, data_2d, masks_2d, factors_2d, style_engine):
     """Color continuous geographic values with a color ramp.
 
     A ``ramp`` surface maps values from an ``input_factor`` onto a selected
@@ -229,7 +229,7 @@ def register_modifier(mod_id: str):
 
 
 @register_modifier("color_mottle")
-def mottle_color(img_block, noise_signal, profile, baked_vector):
+def color_mottle(img_block, noise_signal, profile, baked_vector):
     """Add natural-looking color variation to a rendered surface.
 
     The ``color_mottle`` modifier introduces noise-driven RGB shifts across

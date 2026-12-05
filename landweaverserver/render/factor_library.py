@@ -103,26 +103,54 @@ def _require_unit_interval(name: str, op: str, key: str, value: float) -> None:
 # Logic Blocks
 # -----------------------------------------------------------------------------
 
-def _density_spatial_coverage(density: np.ndarray, noise: np.ndarray, feather: float) -> np.ndarray:
-    """Convert a local density field and percentile noise into spatial coverage.
+_MAX_CLUSTER_SHARPNESS = 100.0
+
+
+def _density_cluster_opacity(
+        density: np.ndarray, noise: np.ndarray, sharpness: float,
+) -> np.ndarray:
+    """Redistribute density into continuous, mean-preserving cluster opacity.
 
     Args:
-        density: Normalized local density in the inclusive range 0..1.
-        noise: Percentile-calibrated noise in the inclusive range 0..1.
-        feather: Maximum smooth-threshold half-width in percentile units.
+        density: Normalized local  density in [0, 1].
+        noise: Approximately uniform percentile noise in [0, 1].
+        sharpness: Opacity ramp slope in [0, 100]; zero is continuous density.
 
     Returns:
-        Float32 spatial coverage constrained to exact density endpoints.
+        Float32 opacity in [0, 1], with exact density endpoints.
+
+    Technical:
+        Use a clipped linear ramp of slope ``sharpness`` over percentile
+        noise. Analytically choose its offset so its integral over uniform
+        noise is exactly the input density. Near zero and one, compensate for
+        the truncated ramp using the area of a triangle. For intermediate
+        densities use the linear part of the integral. No tile statistics,
+        spatial filtering, or binary thresholding is required. The empirical
+        noise distribution only approximates uniformity in local windows.
     """
-    delta = noise + density - 1.0
-    spatial = (delta > 0.0).astype(np.float32)
-    if feather > 0.0:
-        width = np.minimum(feather, np.minimum(density, 1.0 - density))
-        transition = np.divide(delta, 2.0 * width, out=np.zeros_like(delta),
-                               where=width > 0.0) + 0.5
-        spatial = np.where(width > 0.0, smoothstep(transition), spatial)
+    if sharpness == 0.0:
+        return density
+
+    edge = 0.5 * min(sharpness, 1.0 / sharpness)
+    if sharpness <= 1.0:
+        offset = density - 0.5 * sharpness
+    else:
+        offset = 0.5 + sharpness * (density - 1.0)
+
+    offset = np.where(
+        density < edge,
+        np.sqrt((2.0 * sharpness) * density) - sharpness,
+        offset,
+    )
+    offset = np.where(
+        density > 1.0 - edge,
+        1.0 - np.sqrt((2.0 * sharpness) * (1.0 - density)),
+        offset,
+    )
+    opacity = np.clip(offset + sharpness * noise, 0.0, 1.0)
+    # Protect exact endpoints against floating-point cancellation.
     return np.where(density <= 0.0, 0.0,
-                    np.where(density >= 1.0, 1.0, spatial)).astype(np.float32)
+                    np.where(density >= 1.0, 1.0, opacity)).astype(np.float32, copy=False)
 
 
 def _mapped_signal(data_2d, masks_2d, name, lib_ctx, source_key):
@@ -439,45 +467,47 @@ class FactorLibrary:
     @staticmethod
     @factor_op("density")
     def density(data_2d, masks_2d, name, lib_ctx):
-        """Convert a continuous density into spatial coverage.
+        """Convert prepared  density into continuous clustered  opacity.
 
         Configuration:
-            zero_at: Source value representing zero density.
-            full_at: Source value representing full density; exceeds zero_at.
-            blur_px: Gaussian smoothing sigma in pixels, before coverage mapping.
-            coverage_blur_px: Gaussian smoothing sigma in pixels for the final
-                spatial coverage before blending with continuous density. Zero
-                disables it. Exact zero/full density and NoData remain protected.
-            noise_id: Percentile-calibrated noise profile controlling broad
-                stand placement and clustering.
-            presence_strength: Fraction of spatial coverage versus linear
-                blending. Zero returns the continuous density directly.
-            feather: Maximum smooth-threshold half-width in percentile units
-                for the macro coverage stage. Zero gives hard boundaries; width
-                contracts near density endpoints.
-            micro_noise_id: Optional second percentile-calibrated noise profile
-                that redistributes macro coverage at a finer spatial scale.
-            micro_strength: Blend from macro spatial coverage toward the second
-                microvariation stage. Required when ``micro_noise_id`` is set.
-            micro_feather: Smooth-threshold half-width for the microvariation
-                stage. Required when ``micro_noise_id`` is set.
+            zero_at: Source value representing no  influence.
+            full_at: Source value representing full  influence;
+                must exceed ``zero_at``.
+            noise_id: Percentile-calibrated multiscale noise profile. Its
+                sigmas and weights control cluster size and spatial complexity.
+            cluster_sharpness: Opacity ramp slope in the range 0..100. Zero
+                preserves continuous factor with no  redistribution.
+                One introduces continuous local variation; larger values make
+                cluster edges narrower. Try five as a starting point. The
+                expected opacity for uniform percentile noise stays equal to
+                normalized  density, independently of sharpness.
+
+        Technical:
+            This operation
+            samples one prepared noise field and uses a density-calibrated
+            continuous opacity ramp without spatial filtering.  Exact
+            zero/full density and invalid source pixels remain protected.
 
         Args:
             data_2d: Source raster arrays indexed by source name.
             masks_2d: Source validity masks indexed by source name.
             name: Factor identifier.
-            lib_ctx: Factor context with spec, noise providers, and window.
+            lib_ctx: Factor context containing spec, noise providers and window.
 
         Returns:
-            Two-dimensional normalized coverage mask.
+            np.ndarray: Two-dimensional Float32 opacity in [0, 1].
 
         Raises:
-            JobError: If density configuration or required resources are invalid.
+            JobError: If configuration or required resources are invalid.
+            ValueError: If input arrays violate the spatial contract.
         """
         op = "density"
         params = lib_ctx.spec.params
-        _require_params(name, op, params, "zero_at", "full_at", "blur_px",
-                        "noise_id", "presence_strength", "feather", "coverage_blur_px")
+        keys = ("zero_at", "full_at", "noise_id", "cluster_sharpness")
+        _require_params(name, op, params, *keys)
+        unexpected = sorted(set(params) - set(keys))
+        if unexpected:
+            raise JobError(f"Factor '{name}' ({op}) has unsupported parameters: {unexpected}.")
         _require_sources(name, op, lib_ctx.spec.sources)
         if len(lib_ctx.spec.sources) != 1:
             raise JobError(f"Factor '{name}' ({op}) requires exactly one source.")
@@ -487,30 +517,22 @@ class FactorLibrary:
             raise JobError(f"Factor '{name}' ({op}) missing source '{source}'.")
         if raw.ndim != 2:
             raise ValueError(f"Density source '{source}' must be two-dimensional.")
-        zero, full, blur, presence, feather, coverage_blur = (
-            float(params[key]) for key in ("zero_at", "full_at", "blur_px",
-                                           "presence_strength", "feather", "coverage_blur_px")
-        )
-        if not np.isfinite([zero, full, blur, presence, feather, coverage_blur]).all() or full <= zero:
+        try:
+            zero, full, sharpness = (float(params[key]) for key in
+                                     ("zero_at", "full_at", "cluster_sharpness"))
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise JobError(f"Factor '{name}' ({op}) requires numeric parameters.") from exc
+        if not np.isfinite([zero, full, sharpness]).all() or full <= zero:
             raise JobError(f"Factor '{name}' ({op}) requires finite parameters and full_at > zero_at.")
-        _require_nonnegative(name, op, "blur_px", blur)
-        _require_nonnegative(name, op, "coverage_blur_px", coverage_blur)
-        _require_unit_interval(name, op, "presence_strength", presence)
-        _require_unit_interval(name, op, "feather", feather)
-
-        micro_noise_id = params.get("micro_noise_id")
-        micro_strength = 0.0
-        micro_feather = 0.0
-        if micro_noise_id is not None:
-            if not isinstance(micro_noise_id, str) or not micro_noise_id:
-                raise JobError(f"Factor '{name}' ({op}) parameter 'micro_noise_id' must be a non-empty string.")
-            _require_params(name, op, params, "micro_strength", "micro_feather")
-            micro_strength = float(params["micro_strength"])
-            micro_feather = float(params["micro_feather"])
-            if not np.isfinite([micro_strength, micro_feather]).all():
-                raise JobError(f"Factor '{name}' ({op}) microvariation parameters must be finite.")
-            _require_unit_interval(name, op, "micro_strength", micro_strength)
-            _require_unit_interval(name, op, "micro_feather", micro_feather)
+        if not 0.0 <= sharpness <= _MAX_CLUSTER_SHARPNESS:
+            raise JobError(f"Factor '{name}' ({op}) cluster_sharpness must be in "
+                           f"0..{_MAX_CLUSTER_SHARPNESS:g}.")
+        noise_id = params["noise_id"]
+        if not isinstance(noise_id, str) or not noise_id:
+            raise JobError(f"Factor '{name}' ({op}) noise_id must be a non-empty string.")
+        provider = lib_ctx.noises.get(noise_id)
+        if provider is None:
+            raise JobError(f"Factor '{name}' ({op}) missing noise profile '{noise_id}'.")
 
         valid = masks_2d.get(source)
         if valid is None or valid.shape != raw.shape:
@@ -518,45 +540,15 @@ class FactorLibrary:
         valid = (valid > 0) & np.isfinite(raw)
         density = np.where(valid, np.clip((raw.astype(np.float32, copy=False) - zero) / (full - zero),
                                           0.0, 1.0), 0.0).astype(np.float32, copy=False)
-
-        provider = lib_ctx.noises.get(params["noise_id"])
-        if provider is None:
-            raise JobError(f"Factor '{name}' ({op}) missing noise profile '{params['noise_id']}'.")
-
-        # Only skip uniform working windows, including the halo. Invalid
-        # samples are already zero, so a full window implies full validity.
-        if not np.any(density) or np.all(density == 1.0):
+        if sharpness == 0.0 or not np.any((density > 0.0) & (density < 1.0)):
             return density
-        if blur > 0.0:
-            density = optimized_blur(density, sigma=blur, mode="nearest")
-        if presence == 0.0:
-            return np.where(valid, density, 0.0)
         try:
             noise = provider.density_noise(lib_ctx.window)
         except ValueError as exc:
             raise JobError(f"Factor '{name}' ({op}): {exc}") from exc
         if noise.shape != density.shape:
             raise ValueError(f"Density noise shape {noise.shape} does not match {density.shape}.")
-        spatial = _density_spatial_coverage(density, noise, feather)
-
-        if micro_noise_id is not None and micro_strength > 0.0:
-            micro_provider = lib_ctx.noises.get(micro_noise_id)
-            if micro_provider is None:
-                raise JobError(f"Factor '{name}' ({op}) missing noise profile '{micro_noise_id}'.")
-            try:
-                micro_noise = micro_provider.density_noise(lib_ctx.window)
-            except ValueError as exc:
-                raise JobError(f"Factor '{name}' ({op}): {exc}") from exc
-            if micro_noise.shape != density.shape:
-                raise ValueError(f"Density micro noise shape {micro_noise.shape} does not match {density.shape}.")
-            micro_spatial = _density_spatial_coverage(spatial, micro_noise, micro_feather)
-            spatial = lerp(spatial, micro_spatial, micro_strength).astype(np.float32, copy=False)
-
-        if coverage_blur > 0.0:
-            spatial = optimized_blur(spatial, sigma=coverage_blur, mode="nearest")
-            spatial = np.where(density <= 0.0, 0.0,
-                               np.where(density >= 1.0, 1.0, spatial)).astype(np.float32, copy=False)
-        return np.where(valid, lerp(density, spatial, presence), 0.0).astype(np.float32, copy=False)
+        return _density_cluster_opacity(density, noise, sharpness)
 
 
     @staticmethod

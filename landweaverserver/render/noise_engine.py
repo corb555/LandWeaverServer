@@ -134,9 +134,6 @@ class NoiseEngine:
             noise_id = params.get("noise_id")
             if noise_id:
                 ids.add(noise_id)
-            micro_noise_id = params.get("micro_noise_id")
-            if micro_noise_id:
-                ids.add(micro_noise_id)
         return frozenset(ids)
 
     @staticmethod

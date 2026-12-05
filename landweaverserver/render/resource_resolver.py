@@ -109,13 +109,10 @@ def derive_resources(
         if factor_spec.noise_id:
             required_noise_ids.add(factor_spec.noise_id)
         if factor_spec.op == "density":
-            noise_ids = [factor_spec.params["noise_id"]]
-            if "micro_noise_id" in factor_spec.params:
-                noise_ids.append(factor_spec.params["micro_noise_id"])
-            for noise_id in noise_ids:
-                if noise_id not in render_cfg.noises:
-                    raise ValueError(f"Density factor '{factor_name}' requires configured noise profile '{noise_id}'.")
-                required_noise_ids.add(noise_id)
+            noise_id = factor_spec.params["noise_id"]
+            if noise_id not in render_cfg.noises:
+                raise ValueError(f"Density factor '{factor_name}' requires configured noise profile '{noise_id}'.")
+            required_noise_ids.add(noise_id)
 
     # Theme refinement and styling may require additional noise profiles.
     theme_factors = getattr(render_cfg, "theme_factors", {}) or {}
@@ -145,8 +142,8 @@ def derive_resources(
             if modifier_spec is None:
                 raise ValueError(f"Surface modifier profile '{modifier_id}' was not found.")
 
-            if modifier_spec.noise_id:
-                required_noise_ids.add(modifier_spec.noise_id)
+            if modifier_spec.shift_noise_id:
+                required_noise_ids.add(modifier_spec.shift_noise_id)
 
     required_noise_profiles = {noise_id: render_cfg.noises[noise_id] for noise_id in
                                required_noise_ids if noise_id in render_cfg.noises}

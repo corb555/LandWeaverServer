@@ -1,0 +1,2852 @@
+{
+  "factor_library": {
+    "analysis": "static",
+    "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+    "git_info": {
+      "commit_hash": "54babd63fe550ddec8c5d480b6186b4a99e0ef5e",
+      "remote_url": "https://github.com/corb555/ThematicRender",
+      "repository": "/Users/mike/Documents/PyCharm/LandWeaverServer",
+      "service": "github"
+    },
+    "imports": {
+      "Any": "typing.Any",
+      "Callable": "typing.Callable",
+      "Dict": "typing.Dict",
+      "JobError": "landweaverserver.common.errors.JobError",
+      "SAFE_FUNCTIONS": "landweaverserver.render.utils.SAFE_FUNCTIONS",
+      "lerp": "landweaverserver.render.spatial_math.lerp",
+      "ndimage": "scipy.ndimage",
+      "normalize_step": "landweaverserver.render.spatial_math.normalize_step",
+      "np": "numpy",
+      "refine_signal": "landweaverserver.render.theme_engine.refine_signal",
+      "wraps": "functools.wraps"
+    },
+    "is_class_private": false,
+    "is_deprecated": false,
+    "is_exported": false,
+    "is_imported": false,
+    "is_private": false,
+    "is_public": true,
+    "is_special": false,
+    "is_wildcard_exposed": false,
+    "kind": "module",
+    "members": {
+      "Any": {
+        "analysis": "static",
+        "endlineno": 2,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 2,
+        "name": "Any",
+        "path": "factor_library.Any",
+        "runtime": true,
+        "target_path": "typing.Any"
+      },
+      "Callable": {
+        "analysis": "static",
+        "endlineno": 2,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 2,
+        "name": "Callable",
+        "path": "factor_library.Callable",
+        "runtime": true,
+        "target_path": "typing.Callable"
+      },
+      "Dict": {
+        "analysis": "static",
+        "endlineno": 2,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 2,
+        "name": "Dict",
+        "path": "factor_library.Dict",
+        "runtime": true,
+        "target_path": "typing.Dict"
+      },
+      "FACTOR_REGISTRY": {
+        "analysis": "static",
+        "annotation": {
+          "cls": "ExprSubscript",
+          "left": {
+            "cls": "ExprName",
+            "member": null,
+            "name": "Dict"
+          },
+          "slice": {
+            "cls": "ExprTuple",
+            "elements": [
+              {
+                "cls": "ExprName",
+                "member": null,
+                "name": "str"
+              },
+              {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Callable"
+              }
+            ],
+            "implicit": true
+          }
+        },
+        "endlineno": 24,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 24,
+        "name": "FACTOR_REGISTRY",
+        "path": "factor_library.FACTOR_REGISTRY",
+        "relative_filepath": "landweaverserver/render/factor_library.py",
+        "relative_package_filepath": "render/factor_library.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L24-L24",
+        "value": {
+          "cls": "ExprDict",
+          "keys": [],
+          "values": []
+        }
+      },
+      "FactorLibrary": {
+        "analysis": "static",
+        "bases": [],
+        "decorators": [],
+        "docstring": {
+          "endlineno": 272,
+          "lineno": 258,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Create raster factors that control how geographic features appear on a map.\n\nA factor is a spatial signal derived from elevation, slope, thematic classes,\nnoise, or other rasters. Factors can determine where a surface appears, how\nstrongly it blends, or how terrain is shaded. Some factors represent physical\nmeasurements; others are normalized masks ranging from zero to one.\n\nChoose an operation based on the desired cartographic effect: map a source to a\ncontinuous mask, select categories, shape hillshade, create natural variation,\nor control snow and other geographic transitions."
+            },
+            {
+              "kind": "admonition",
+              "title": "Technical",
+              "value": {
+                "annotation": "technical",
+                "description": "Operations normally return tile-local two-dimensional arrays. The\n``factor_op`` decorator adds a singleton channel dimension for the\nrendering engine's ``(H, W, 1)`` storage contract."
+              }
+            }
+          ],
+          "value": "Create raster factors that control how geographic features appear on a map.\n\nA factor is a spatial signal derived from elevation, slope, thematic classes,\nnoise, or other rasters. Factors can determine where a surface appears, how\nstrongly it blends, or how terrain is shaded. Some factors represent physical\nmeasurements; others are normalized masks ranging from zero to one.\n\nChoose an operation based on the desired cartographic effect: map a source to a\ncontinuous mask, select categories, shape hillshade, create natural variation,\nor control snow and other geographic transitions.\n\nTechnical:\n    Operations normally return tile-local two-dimensional arrays. The\n    ``factor_op`` decorator adds a singleton channel dimension for the\n    rendering engine's ``(H, W, 1)`` storage contract."
+        },
+        "endlineno": 1950,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "class",
+        "lineno": 257,
+        "members": {
+          "categorical_mask": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 1022,
+                "lineno": 1022,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 1023,
+                "lineno": 1023,
+                "value": {
+                  "arguments": [
+                    "'categorical_mask'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 1050,
+              "lineno": 1026,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Select one geographic category as a binary mask.\n\nUse this to confine rendering effects to water, vegetation, rock, or another\nnamed category in a theme raster. Matching pixels have a value of one and all\nother pixels zero. This produces hard category boundaries; use a separate\noperation when soft transitions are needed."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "label:\n    Thematic category to select, such as ``water``. Matching pixels\n    become one and all others zero. Defaults to the factor name."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "The category name is mapped to a numeric ID using the theme lookup.\nThe operation compares the first configured source against that ID."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Source raster arrays indexed by source name.",
+                      "name": "data_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Source validity masks indexed by source name.",
+                      "name": "masks_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Identifier of the factor being evaluated.",
+                      "name": "name"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context containing ``spec.sources``,\n``spec.params``, and operation-specific services.",
+                      "name": "lib_ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "np.ndarray: Two-dimensional factor array for the current tile.",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Select one geographic category as a binary mask.\n\nUse this to confine rendering effects to water, vegetation, rock, or another\nnamed category in a theme raster. Matching pixels have a value of one and all\nother pixels zero. This produces hard category boundaries; use a separate\noperation when soft transitions are needed.\n\nConfiguration:\n    label:\n        Thematic category to select, such as ``water``. Matching pixels\n        become one and all others zero. Defaults to the factor name.\n\nTechnical:\n    The category name is mapped to a numeric ID using the theme lookup.\n    The operation compares the first configured source against that ID.\n\nArgs:\n    data_2d: Source raster arrays indexed by source name.\n    masks_2d: Source validity masks indexed by source name.\n    name: Identifier of the factor being evaluated.\n    lib_ctx: Rendering context containing ``spec.sources``,\n        ``spec.params``, and operation-specific services.\n\nReturns:\n    np.ndarray: Two-dimensional factor array for the current tile."
+            },
+            "endlineno": 1072,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 1022,
+            "name": "categorical_mask",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.categorical_mask",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L1022-L1072"
+          },
+          "constrained_signal": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 1729,
+                "lineno": 1729,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 1730,
+                "lineno": 1730,
+                "value": {
+                  "arguments": [
+                    "'constrained_signal'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 1789,
+              "lineno": 1732,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Create a geographic mask that fades or disappears under a second constraint.\n\nUse one raster to define where an effect is present and another to restrict\nit\u2014for example, allow an environmental overlay only on gentler slopes.\nSeparate thresholds and fade widths control the main mask and the suppression.\nOptional noise makes the first boundary irregular; constraint smoothing\nsoftens the restricted areas."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "noise_id:\n    Optional noise profile for irregularizing the primary boundary.\n    Only used when ``jitter_amt`` is positive.\n\njitter_amt:\n    Noise displacement applied to the primary source before\n    thresholding, in source units. Zero disables it; higher values\n    create rougher edges.\n\nstart:\n    Schema-declared primary threshold, but the runtime currently\n    requires ``zero_at`` instead. This naming mismatch must be\n    corrected before relying on this field.\n\nfade:\n    Width of the primary mask transition in source units. Zero gives\n    a hard cutoff; larger values soften the boundary.\n\ninvert_signal:\n    Invert the primary mask before applying the constraint. Use to\n    select lower rather than higher source values.\n\nconstraint_start:\n    Value in the second raster at which suppression begins. Uses the\n    constraint raster\u2019s units, such as slope degrees.\n\nconstraint_fade:\n    Range over which the second raster reduces the mask to zero.\n    Zero makes an abrupt cutoff; larger values soften suppression.\n\nconstraint_bleed:\n    Gaussian smoothing of the constraint penalty in pixels. Zero\n    disables it; small values soften sharp restricted boundaries."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "The runtime requires ``zero_at`` for the primary threshold; the\nexisting docstring/schema references ``start``. The field names\nshould be reconciled in the schema and implementation. Two raster\nsources are required."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Source raster arrays indexed by source name.",
+                      "name": "data_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Source validity masks indexed by source name.",
+                      "name": "masks_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Identifier of the factor being evaluated.",
+                      "name": "name"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context containing ``spec.sources``,\n``spec.params``, and operation-specific services.",
+                      "name": "lib_ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "np.ndarray: Two-dimensional factor array for the current tile.",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Create a geographic mask that fades or disappears under a second constraint.\n\nUse one raster to define where an effect is present and another to restrict\nit\u2014for example, allow an environmental overlay only on gentler slopes.\nSeparate thresholds and fade widths control the main mask and the suppression.\nOptional noise makes the first boundary irregular; constraint smoothing\nsoftens the restricted areas.\n\nConfiguration:\n    noise_id:\n        Optional noise profile for irregularizing the primary boundary.\n        Only used when ``jitter_amt`` is positive.\n\n    jitter_amt:\n        Noise displacement applied to the primary source before\n        thresholding, in source units. Zero disables it; higher values\n        create rougher edges.\n\n    start:\n        Schema-declared primary threshold, but the runtime currently\n        requires ``zero_at`` instead. This naming mismatch must be\n        corrected before relying on this field.\n\n    fade:\n        Width of the primary mask transition in source units. Zero gives\n        a hard cutoff; larger values soften the boundary.\n\n    invert_signal:\n        Invert the primary mask before applying the constraint. Use to\n        select lower rather than higher source values.\n\n    constraint_start:\n        Value in the second raster at which suppression begins. Uses the\n        constraint raster\u2019s units, such as slope degrees.\n\n    constraint_fade:\n        Range over which the second raster reduces the mask to zero.\n        Zero makes an abrupt cutoff; larger values soften suppression.\n\n    constraint_bleed:\n        Gaussian smoothing of the constraint penalty in pixels. Zero\n        disables it; small values soften sharp restricted boundaries.\n\nTechnical:\n    The runtime requires ``zero_at`` for the primary threshold; the\n    existing docstring/schema references ``start``. The field names\n    should be reconciled in the schema and implementation. Two raster\n    sources are required.\n\nArgs:\n    data_2d: Source raster arrays indexed by source name.\n    masks_2d: Source validity masks indexed by source name.\n    name: Identifier of the factor being evaluated.\n    lib_ctx: Rendering context containing ``spec.sources``,\n        ``spec.params``, and operation-specific services.\n\nReturns:\n    np.ndarray: Two-dimensional factor array for the current tile."
+            },
+            "endlineno": 1881,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 1729,
+            "name": "constrained_signal",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.constrained_signal",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L1729-L1881"
+          },
+          "edge_fade": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 937,
+                "lineno": 937,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 938,
+                "lineno": 938,
+                "value": {
+                  "arguments": [
+                    "'edge_fade'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 975,
+              "lineno": 940,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Fade a selected thematic category inward from its boundary.\n\nUse this to soften the visual edge of features such as lakes, vegetation, or\ngeologic units while keeping the effect inside the selected category. The\nproximity raster sets the distance; ramp width controls how far the fade\nextends, and sensitivity changes how quickly opacity rises."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "label:\n    Name of the thematic category to fade. Defaults to the factor\n    name; must match a category in the active theme.\n\nramp_width:\n    Distance from the boundary at which opacity becomes full. Small\n    values make a narrow fade; large values make a broader\n    transition.\n\nsensitivity:\n    Opacity curve: 1 is linear; above 1 becomes opaque more quickly,\n    while below 1 retains a softer fade."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "The implementation uses its first configured source as both the\ndistance field and category-ID raster. The category mask gates the\nnormalized and shaped distance ramp; verify the supplied raster\nmatches both assumptions."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Source raster arrays indexed by source name.",
+                      "name": "data_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Source validity masks indexed by source name.",
+                      "name": "masks_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Identifier of the factor being evaluated.",
+                      "name": "name"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context containing ``spec.sources``,\n``spec.params``, and operation-specific services.",
+                      "name": "lib_ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "np.ndarray: Two-dimensional factor array for the current tile.",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Fade a selected thematic category inward from its boundary.\n\nUse this to soften the visual edge of features such as lakes, vegetation, or\ngeologic units while keeping the effect inside the selected category. The\nproximity raster sets the distance; ramp width controls how far the fade\nextends, and sensitivity changes how quickly opacity rises.\n\nConfiguration:\n    label:\n        Name of the thematic category to fade. Defaults to the factor\n        name; must match a category in the active theme.\n\n    ramp_width:\n        Distance from the boundary at which opacity becomes full. Small\n        values make a narrow fade; large values make a broader\n        transition.\n\n    sensitivity:\n        Opacity curve: 1 is linear; above 1 becomes opaque more quickly,\n        while below 1 retains a softer fade.\n\nTechnical:\n    The implementation uses its first configured source as both the\n    distance field and category-ID raster. The category mask gates the\n    normalized and shaped distance ramp; verify the supplied raster\n    matches both assumptions.\n\nArgs:\n    data_2d: Source raster arrays indexed by source name.\n    masks_2d: Source validity masks indexed by source name.\n    name: Identifier of the factor being evaluated.\n    lib_ctx: Rendering context containing ``spec.sources``,\n        ``spec.params``, and operation-specific services.\n\nReturns:\n    np.ndarray: Two-dimensional factor array for the current tile."
+            },
+            "endlineno": 1020,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 937,
+            "name": "edge_fade",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.edge_fade",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L937-L1020"
+          },
+          "effective_snow_elevation": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 1074,
+                "lineno": 1074,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 1075,
+                "lineno": 1075,
+                "value": {
+                  "arguments": [
+                    "'effective_snow_elevation'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 1132,
+              "lineno": 1077,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Adjust terrain elevation to suggest where snow is more likely to persist.\n\nThis factor does not draw snow directly. It modifies elevation so sunny slopes\nbehave as if they are lower, sheltered gullies as if they are higher, and very\nsteep slopes can receive an additional penalty. Feed the result into a snow\nmask to produce more natural snow distribution than an elevation-only cutoff.\nThe output retains the DEM's elevation units."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "solar_azimuth_deg:\n    Aspect direction receiving the strongest sun-exposure penalty,\n    in degrees. Default 200 (south-southwest).\n\nsolar_penalty_m:\n    Maximum effective-elevation reduction on sun-exposed slopes, in\n    meters. Larger values reduce modeled snow persistence. Default\n    200.\n\ngully_scale_px:\n    Neighborhood smoothing scale for identifying gullies, in pixels.\n    Smaller values detect local details; larger values respond to\n    broader depressions. Default 2.\n\ngully_gain:\n    Strength of the elevation bonus assigned to concave terrain.\n    Higher values favor snow retention in gullies. Default 1.\n\ngully_bonus_max_m:\n    Maximum effective-elevation increase in concave terrain, in\n    meters. Default 150.\n\nsteep_start_deg:\n    Slope angle at which optional exposed-slope penalty begins.\n    Default 35 degrees.\n\nsteep_full_deg:\n    Slope angle at which steep-terrain penalty reaches its maximum.\n    Must exceed ``steep_start_deg``. Default 50 degrees.\n\nsteep_penalty_m:\n    Maximum effective-elevation reduction on steep faces, in meters.\n    Zero disables this penalty (default)."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Solar exposure is estimated from DEM gradients; concavity is\nestimated by comparing the DEM with a Gaussian-smoothed\nneighborhood. Penalties and bonuses are combined in elevation units.\nSlope gradients are computed from array spacing rather than a\ngeoreferenced pixel-size argument."
+                  }
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "np.ndarray:\n2D float32 effective elevation in the same units as the DEM.",
+                      "name": ""
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "np.ndarray: Effective elevation in the same units as the DEM.",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Adjust terrain elevation to suggest where snow is more likely to persist.\n\nThis factor does not draw snow directly. It modifies elevation so sunny slopes\nbehave as if they are lower, sheltered gullies as if they are higher, and very\nsteep slopes can receive an additional penalty. Feed the result into a snow\nmask to produce more natural snow distribution than an elevation-only cutoff.\nThe output retains the DEM's elevation units.\n\nConfiguration:\n    solar_azimuth_deg:\n        Aspect direction receiving the strongest sun-exposure penalty,\n        in degrees. Default 200 (south-southwest).\n\n    solar_penalty_m:\n        Maximum effective-elevation reduction on sun-exposed slopes, in\n        meters. Larger values reduce modeled snow persistence. Default\n        200.\n\n    gully_scale_px:\n        Neighborhood smoothing scale for identifying gullies, in pixels.\n        Smaller values detect local details; larger values respond to\n        broader depressions. Default 2.\n\n    gully_gain:\n        Strength of the elevation bonus assigned to concave terrain.\n        Higher values favor snow retention in gullies. Default 1.\n\n    gully_bonus_max_m:\n        Maximum effective-elevation increase in concave terrain, in\n        meters. Default 150.\n\n    steep_start_deg:\n        Slope angle at which optional exposed-slope penalty begins.\n        Default 35 degrees.\n\n    steep_full_deg:\n        Slope angle at which steep-terrain penalty reaches its maximum.\n        Must exceed ``steep_start_deg``. Default 50 degrees.\n\n    steep_penalty_m:\n        Maximum effective-elevation reduction on steep faces, in meters.\n        Zero disables this penalty (default).\n\nTechnical:\n    Solar exposure is estimated from DEM gradients; concavity is\n    estimated by comparing the DEM with a Gaussian-smoothed\n    neighborhood. Penalties and bonuses are combined in elevation units.\n    Slope gradients are computed from array spacing rather than a\n    georeferenced pixel-size argument.\n\nReturns:\n    np.ndarray:\n        2D float32 effective elevation in the same units as the DEM.\n\nReturns:\n    np.ndarray: Effective elevation in the same units as the DEM."
+            },
+            "endlineno": 1235,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 1074,
+            "name": "effective_snow_elevation",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.effective_snow_elevation",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L1074-L1235"
+          },
+          "expression": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 1883,
+                "lineno": 1883,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 1884,
+                "lineno": 1884,
+                "value": {
+                  "arguments": [
+                    "'raster_calculator'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 1896,
+              "lineno": 1886,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Calculate a factor from a mathematical expression over raster values.\n\nUse raster calculations to combine existing sources or factors into a derived\nsurface control\u2014for example, a thresholded or weighted combination of\nterrain attributes. The expression is evaluated for each pixel in the tile."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Evaluates an expression compiled earlier and cached by factor name.\nAvailable variables include listed sources, required factors, and\n``SAFE_FUNCTIONS``. Source validity masks are combined for the\noutput."
+                  }
+                }
+              ],
+              "value": "Calculate a factor from a mathematical expression over raster values.\n\nUse raster calculations to combine existing sources or factors into a derived\nsurface control\u2014for example, a thresholded or weighted combination of\nterrain attributes. The expression is evaluated for each pixel in the tile.\n\nTechnical:\n    Evaluates an expression compiled earlier and cached by factor name.\n    Available variables include listed sources, required factors, and\n    ``SAFE_FUNCTIONS``. Source validity masks are combined for the\n    output."
+            },
+            "endlineno": 1950,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 1883,
+            "name": "expression",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.expression",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L1883-L1950"
+          },
+          "mapped_signal": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 273,
+                "lineno": 273,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 274,
+                "lineno": 274,
+                "value": {
+                  "arguments": [
+                    "'mapped_signal'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 356,
+              "lineno": 276,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Convert a source raster into a factor that controls a map effect.\n\nSet the source values that correspond to zero and full influence. For example,\nmap an elevation interval into a gradual color or opacity transition. A narrow\nrange creates a sharp boundary; a wider range makes the transition smoother.\nOptional refinement can soften, contrast, or irregularize the result."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "zero_at:\n    Source value mapped to zero influence. Use the source raster's\n    units (such as meters or degrees). Set below ``full_at`` to\n    define the start of the transition.\n\nfull_at:\n    Source value mapped to full influence (one). Together with\n    ``zero_at``, sets transition width; a wider interval creates a\n    gentler change.\n\ngamma:\n    Power-curve shaping of the normalized source signal. Defaults\n    to 1 (linear). Values above 1 delay the transition toward full\n    influence; values between 0 and 1 accelerate it. Must be a\n    finite positive number. Applied before optional refinement and\n    NoData masking.\n\nband:\n    Band number for a multiband source, starting at 1. Defaults to\n    1; ignored for single-band rasters.\n\nblur_px:\n    Gaussian smoothing scale in pixels during optional refinement.\n    Zero disables smoothing. Higher values soften edges but can\n    erase narrow features.\n\nnoise_id:\n    Noise profile used for optional irregularity. Choose a pattern\n    whose scale matches the mapped feature; it has no effect unless\n    refinement and noise are enabled.\n\nnoise_strength:\n    Strength of optional noise variation, from 0 (none) to 1\n    (strong). Requires an enabled refinement stage and a valid noise\n    profile.\n\nnoise_atten_power:\n    Controls how noise varies with the underlying signal. Zero\n    applies equal relative noise strength; higher values favor\n    strongly covered areas.\n\ncontrast:\n    Contrast of the refined mask. One is neutral; higher values\n    sharpen differences and lower values soften them.\n\nstrength:\n    Overall multiplier for the refined signal. One is neutral; lower\n    values weaken the effect and values above one may saturate it.\n\npreserve_zero:\n    Keep areas with originally zero influence at zero after\n    refinement. Use when an effect must not extend beyond its\n    original boundary.\n\ndefault_fill:\n    Normalized factor value used for missing source pixels. Defaults\n    to zero; choose a value appropriate to the meaning of NoData."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Uses ``normalize_step`` for mapping and applies an optional gamma\npower curve, then optionally applies ``refine_signal`` when the\nglobal ``refine_signal`` switch is enabled. Source validity\ninterpolates the result with ``default_fill``."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Source raster arrays indexed by source name.",
+                      "name": "data_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Source validity masks indexed by source name.",
+                      "name": "masks_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Identifier of the factor being evaluated.",
+                      "name": "name"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context containing ``spec.sources``,\n``spec.params``, and operation-specific services.",
+                      "name": "lib_ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "np.ndarray: Two-dimensional factor array for the current tile.",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Convert a source raster into a factor that controls a map effect.\n\nSet the source values that correspond to zero and full influence. For example,\nmap an elevation interval into a gradual color or opacity transition. A narrow\nrange creates a sharp boundary; a wider range makes the transition smoother.\nOptional refinement can soften, contrast, or irregularize the result.\n\nConfiguration:\n    zero_at:\n        Source value mapped to zero influence. Use the source raster's\n        units (such as meters or degrees). Set below ``full_at`` to\n        define the start of the transition.\n\n    full_at:\n        Source value mapped to full influence (one). Together with\n        ``zero_at``, sets transition width; a wider interval creates a\n        gentler change.\n\n    gamma:\n        Power-curve shaping of the normalized source signal. Defaults\n        to 1 (linear). Values above 1 delay the transition toward full\n        influence; values between 0 and 1 accelerate it. Must be a\n        finite positive number. Applied before optional refinement and\n        NoData masking.\n\n    band:\n        Band number for a multiband source, starting at 1. Defaults to\n        1; ignored for single-band rasters.\n\n    blur_px:\n        Gaussian smoothing scale in pixels during optional refinement.\n        Zero disables smoothing. Higher values soften edges but can\n        erase narrow features.\n\n    noise_id:\n        Noise profile used for optional irregularity. Choose a pattern\n        whose scale matches the mapped feature; it has no effect unless\n        refinement and noise are enabled.\n\n    noise_strength:\n        Strength of optional noise variation, from 0 (none) to 1\n        (strong). Requires an enabled refinement stage and a valid noise\n        profile.\n\n    noise_atten_power:\n        Controls how noise varies with the underlying signal. Zero\n        applies equal relative noise strength; higher values favor\n        strongly covered areas.\n\n    contrast:\n        Contrast of the refined mask. One is neutral; higher values\n        sharpen differences and lower values soften them.\n\n    strength:\n        Overall multiplier for the refined signal. One is neutral; lower\n        values weaken the effect and values above one may saturate it.\n\n    preserve_zero:\n        Keep areas with originally zero influence at zero after\n        refinement. Use when an effect must not extend beyond its\n        original boundary.\n\n    default_fill:\n        Normalized factor value used for missing source pixels. Defaults\n        to zero; choose a value appropriate to the meaning of NoData.\n\nTechnical:\n    Uses ``normalize_step`` for mapping and applies an optional gamma\n    power curve, then optionally applies ``refine_signal`` when the\n    global ``refine_signal`` switch is enabled. Source validity\n    interpolates the result with ``default_fill``.\n\nArgs:\n    data_2d: Source raster arrays indexed by source name.\n    masks_2d: Source validity masks indexed by source name.\n    name: Identifier of the factor being evaluated.\n    lib_ctx: Rendering context containing ``spec.sources``,\n        ``spec.params``, and operation-specific services.\n\nReturns:\n    np.ndarray: Two-dimensional factor array for the current tile."
+            },
+            "endlineno": 358,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 273,
+            "name": "mapped_signal",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.mapped_signal",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L273-L358"
+          },
+          "noise_overlay": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 717,
+                "lineno": 717,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 718,
+                "lineno": 718,
+                "value": {
+                  "arguments": [
+                    "'noise_overlay'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 755,
+              "lineno": 720,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Add irregular, natural-looking tonal variation to a rendered map.\n\nUse an existing noise profile to break up flat terrain or surface colors with\na spatially varying darkening factor. Choose a mask factor to confine the\ntexture to particular regions, then adjust its scale and intensity. A value\nof one leaves the underlying image unchanged."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "mask_factor:\n    Optional factor restricting where the texture appears. Zero\n    blocks the overlay; one allows it. If omitted, noise covers the\n    map.\n\nscale:\n    Overrides the noise sampling scale (default 3). Changes the\n    apparent spatial pattern, not its tonal strength.\n\nintensity:\n    Strength of the noise-based shading (default 0.2). Zero produces\n    no effect; larger values make mottling more pronounced."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "The noise profile comes from ``spec.noise_id``. The multiplier is\n``1 - intensity + noise * intensity``; it is interpolated with\nneutral one through ``mask_factor``. An unknown mask-factor name\ncurrently falls back to an all-ones mask."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Source raster arrays indexed by source name.",
+                      "name": "data_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Source validity masks indexed by source name.",
+                      "name": "masks_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Identifier of the factor being evaluated.",
+                      "name": "name"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context containing ``spec.sources``,\n``spec.params``, and operation-specific services.",
+                      "name": "lib_ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "np.ndarray: Two-dimensional factor array for the current tile.",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Add irregular, natural-looking tonal variation to a rendered map.\n\nUse an existing noise profile to break up flat terrain or surface colors with\na spatially varying darkening factor. Choose a mask factor to confine the\ntexture to particular regions, then adjust its scale and intensity. A value\nof one leaves the underlying image unchanged.\n\nConfiguration:\n    mask_factor:\n        Optional factor restricting where the texture appears. Zero\n        blocks the overlay; one allows it. If omitted, noise covers the\n        map.\n\n    scale:\n        Overrides the noise sampling scale (default 3). Changes the\n        apparent spatial pattern, not its tonal strength.\n\n    intensity:\n        Strength of the noise-based shading (default 0.2). Zero produces\n        no effect; larger values make mottling more pronounced.\n\nTechnical:\n    The noise profile comes from ``spec.noise_id``. The multiplier is\n    ``1 - intensity + noise * intensity``; it is interpolated with\n    neutral one through ``mask_factor``. An unknown mask-factor name\n    currently falls back to an all-ones mask.\n\nArgs:\n    data_2d: Source raster arrays indexed by source name.\n    masks_2d: Source validity masks indexed by source name.\n    name: Identifier of the factor being evaluated.\n    lib_ctx: Rendering context containing ``spec.sources``,\n        ``spec.params``, and operation-specific services.\n\nReturns:\n    np.ndarray: Two-dimensional factor array for the current tile."
+            },
+            "endlineno": 780,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 717,
+            "name": "noise_overlay",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.noise_overlay",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L717-L780"
+          },
+          "protected_shaping": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 456,
+                "lineno": 456,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 457,
+                "lineno": 457,
+                "value": {
+                  "arguments": [
+                    "'protected_shaping'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 524,
+              "lineno": 459,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Apply grayscale terrain shading while preserving detail in very dark and bright areas.\n\nUse this for hillshade that adds relief without burying shadow detail or\nflattening pale terrain colors. Gamma adjusts midtones, low/high protection\nlimits excessive darkening, and strength controls the overall effect. A factor\nvalue of one is neutral; lower values darken the underlying map."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "input_scale:\n    Divisor converting grayscale input to 0\u20131. Use 255 for 8-bit\n    hillshade (default). Match the source encoding rather than\n    tuning it for artistic strength.\n\ngamma:\n    Midtone shaping: 1 is neutral; values above 1 darken\n    intermediate shading and below 1 lighten it. Must be positive.\n\nlow_start:\n    Dark-tone level receiving full shadow protection. A starting\n    value of 0 focuses protection on the deepest shadows.\n\nlow_end:\n    Level where shadow protection ends. Try 0.2 with\n    ``low_start=0``; larger values protect more midtones.\n\nhigh_start:\n    Bright-tone level where highlight protection begins. Around 0.8\n    confines the effect mostly to highlights.\n\nhigh_end:\n    Level where highlight protection reaches full strength. Around\n    1.0 works with ``high_start=0.8``.\n\nprotect_lows:\n    Lift deep shadows along a tonal ramp, tapering to zero by\n    ``low_end``. This is not a guaranteed minimum brightness.\n\nmin_brightness:\n    Hard minimum shading multiplier in the range 0\u20131. For example,\n    0.5 ensures this factor retains at least 50% of each underlying\n    color channel. Defaults to 0 (no floor). Other render factors\n    may still darken the final composite.\n\nprotect_highs:\n    Reduce shading in bright tones to preserve pale terrain colors.\n    Zero disables protection; excessive values flatten relief.\n\nstrength:\n    Overall terrain-darkening strength. Zero disables darkening; one\n    applies the shaped signal at full strength."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "The source is divided by ``input_scale`` and clipped to 0\u20131.\n``_protected_shaping_normalized`` applies gamma, tonal protection,\nand strength; a source validity mask blends invalid areas toward\nneutral one, then ``min_brightness`` enforces a hard factor floor."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Source raster arrays indexed by source name.",
+                      "name": "data_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Source validity masks indexed by source name.",
+                      "name": "masks_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Identifier of the factor being evaluated.",
+                      "name": "name"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context containing ``spec.sources``,\n``spec.params``, and operation-specific services.",
+                      "name": "lib_ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "np.ndarray: Two-dimensional factor array for the current tile.",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Apply grayscale terrain shading while preserving detail in very dark and bright areas.\n\nUse this for hillshade that adds relief without burying shadow detail or\nflattening pale terrain colors. Gamma adjusts midtones, low/high protection\nlimits excessive darkening, and strength controls the overall effect. A factor\nvalue of one is neutral; lower values darken the underlying map.\n\nConfiguration:\n    input_scale:\n        Divisor converting grayscale input to 0\u20131. Use 255 for 8-bit\n        hillshade (default). Match the source encoding rather than\n        tuning it for artistic strength.\n\n    gamma:\n        Midtone shaping: 1 is neutral; values above 1 darken\n        intermediate shading and below 1 lighten it. Must be positive.\n\n    low_start:\n        Dark-tone level receiving full shadow protection. A starting\n        value of 0 focuses protection on the deepest shadows.\n\n    low_end:\n        Level where shadow protection ends. Try 0.2 with\n        ``low_start=0``; larger values protect more midtones.\n\n    high_start:\n        Bright-tone level where highlight protection begins. Around 0.8\n        confines the effect mostly to highlights.\n\n    high_end:\n        Level where highlight protection reaches full strength. Around\n        1.0 works with ``high_start=0.8``.\n\n    protect_lows:\n        Lift deep shadows along a tonal ramp, tapering to zero by\n        ``low_end``. This is not a guaranteed minimum brightness.\n\n    min_brightness:\n        Hard minimum shading multiplier in the range 0\u20131. For example,\n        0.5 ensures this factor retains at least 50% of each underlying\n        color channel. Defaults to 0 (no floor). Other render factors\n        may still darken the final composite.\n\n    protect_highs:\n        Reduce shading in bright tones to preserve pale terrain colors.\n        Zero disables protection; excessive values flatten relief.\n\n    strength:\n        Overall terrain-darkening strength. Zero disables darkening; one\n        applies the shaped signal at full strength.\n\nTechnical:\n    The source is divided by ``input_scale`` and clipped to 0\u20131.\n    ``_protected_shaping_normalized`` applies gamma, tonal protection,\n    and strength; a source validity mask blends invalid areas toward\n    neutral one, then ``min_brightness`` enforces a hard factor floor.\n\nArgs:\n    data_2d: Source raster arrays indexed by source name.\n    masks_2d: Source validity masks indexed by source name.\n    name: Identifier of the factor being evaluated.\n    lib_ctx: Rendering context containing ``spec.sources``,\n        ``spec.params``, and operation-specific services.\n\nReturns:\n    np.ndarray: Two-dimensional factor array for the current tile."
+            },
+            "endlineno": 554,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 456,
+            "name": "protected_shaping",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.protected_shaping",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L456-L554"
+          },
+          "proximity_power": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 852,
+                "lineno": 852,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 853,
+                "lineno": 853,
+                "value": {
+                  "arguments": [
+                    "'proximity_power'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 895,
+              "lineno": 855,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Create a graded mask based on distance from a feature boundary.\n\nUse proximity for shoreline fades, edge treatments, and other effects that\nchange with distance. Set the distance at which influence becomes complete,\nthen adjust sensitivity to concentrate the effect toward the boundary or\nfarther inside. Optional smoothing reduces abrupt artifacts in distance rasters."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "blur_sigma:\n    Gaussian blur applied to source distances, in pixels, before\n    shaping. Zero disables smoothing; large values may erase narrow\n    features.\n\nmax_range_px:\n    Distance at which the factor reaches full influence. Smaller\n    values create a narrow edge effect; larger values broaden it.\n    Uses source distance units.\n\nsensitivity:\n    Curve shaping: 1 is linear; above 1 strengthens influence near\n    the boundary; below 1 emphasizes farther-interior areas.\n\nmask_factor:\n    Optional factor restricting the final proximity effect to\n    selected regions. Zero suppresses it; one permits it."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "The source distance field is optionally blurred, divided by\n``max_range_px``, clipped to 0\u20131, then raised to ``1 / sensitivity``\nwhen sensitivity differs from one. An optional factor multiplies the\noutput."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Source raster arrays indexed by source name.",
+                      "name": "data_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Source validity masks indexed by source name.",
+                      "name": "masks_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Identifier of the factor being evaluated.",
+                      "name": "name"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context containing ``spec.sources``,\n``spec.params``, and operation-specific services.",
+                      "name": "lib_ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "np.ndarray: Two-dimensional factor array for the current tile.",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Create a graded mask based on distance from a feature boundary.\n\nUse proximity for shoreline fades, edge treatments, and other effects that\nchange with distance. Set the distance at which influence becomes complete,\nthen adjust sensitivity to concentrate the effect toward the boundary or\nfarther inside. Optional smoothing reduces abrupt artifacts in distance rasters.\n\nConfiguration:\n    blur_sigma:\n        Gaussian blur applied to source distances, in pixels, before\n        shaping. Zero disables smoothing; large values may erase narrow\n        features.\n\n    max_range_px:\n        Distance at which the factor reaches full influence. Smaller\n        values create a narrow edge effect; larger values broaden it.\n        Uses source distance units.\n\n    sensitivity:\n        Curve shaping: 1 is linear; above 1 strengthens influence near\n        the boundary; below 1 emphasizes farther-interior areas.\n\n    mask_factor:\n        Optional factor restricting the final proximity effect to\n        selected regions. Zero suppresses it; one permits it.\n\nTechnical:\n    The source distance field is optionally blurred, divided by\n    ``max_range_px``, clipped to 0\u20131, then raised to ``1 / sensitivity``\n    when sensitivity differs from one. An optional factor multiplies the\n    output.\n\nArgs:\n    data_2d: Source raster arrays indexed by source name.\n    masks_2d: Source validity masks indexed by source name.\n    name: Identifier of the factor being evaluated.\n    lib_ctx: Rendering context containing ``spec.sources``,\n        ``spec.params``, and operation-specific services.\n\nReturns:\n    np.ndarray: Two-dimensional factor array for the current tile."
+            },
+            "endlineno": 935,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 852,
+            "name": "proximity_power",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.proximity_power",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L852-L935"
+          },
+          "raw_source": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 360,
+                "lineno": 360,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 361,
+                "lineno": 361,
+                "value": {
+                  "arguments": [
+                    "'raw_source'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 377,
+              "lineno": 363,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Expose a source raster directly as a named factor without remapping it.\n\nUse this when later operations need the original measurement values, such as\nelevation in meters for a color ramp or slope in degrees for a calculation.\nUnlike a normalized mask, the values retain the source raster's units."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Uses the first configured source and squeezes singleton dimensions\nbefore the factor decorator adds the standard storage dimension. The\nraw source is not rescaled or modified.\n\nThe factor is a stable logical alias for a source raster. It also provides\na dimensional boundary: singleton source dimensions are squeezed before\nthe standard factor wrapper restores the last channel dimension. Consumers\ncan reference factor names without knowing how the source pool is stored."
+                  }
+                }
+              ],
+              "value": "Expose a source raster directly as a named factor without remapping it.\n\nUse this when later operations need the original measurement values, such as\nelevation in meters for a color ramp or slope in degrees for a calculation.\nUnlike a normalized mask, the values retain the source raster's units.\n\nTechnical:\n    Uses the first configured source and squeezes singleton dimensions\n    before the factor decorator adds the standard storage dimension. The\n    raw source is not rescaled or modified.\n\n    The factor is a stable logical alias for a source raster. It also provides\n    a dimensional boundary: singleton source dimensions are squeezed before\n    the standard factor wrapper restores the last channel dimension. Consumers\n    can reference factor names without knowing how the source pool is stored."
+            },
+            "endlineno": 397,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 360,
+            "name": "raw_source",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.raw_source",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L360-L397"
+          },
+          "snow_mask": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 1237,
+                "lineno": 1237,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 1238,
+                "lineno": 1238,
+                "value": {
+                  "arguments": [
+                    "'snow_mask'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 1321,
+              "lineno": 1240,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Create a snow-coverage mask shaped by elevation, terrain, and noise.\n\nSet the elevation where snow begins and the height of the transition zone.\nNoise can make the snowline irregular or reveal patches of underlying terrain\nwithin the snow zone. Steep-slope suppression reduces snow on exposed faces,\nwhile optional smoothing prevents jagged raster artifacts. Supply effective\nelevation in meters first and slope in degrees second."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "noise_id:\n    Noise profile for irregular snowlines and patchy coverage. Only\n    used when jitter or interior snow noise is enabled.\n\nsnow_start_m:\n    Effective elevation where snow begins, in meters. Raising this\n    moves the snowline uphill; lowering it extends snow downslope.\n\nelevation_fade_m:\n    Height interval over which snow coverage rises to full strength.\n    Zero is a hard snowline; larger values soften the elevation\n    transition.\n\nsnowline_jitter_m:\n    Maximum noise-driven displacement of the snowline in elevation\n    meters. Zero disables jitter; higher values create irregular\n    boundaries.\n\nnoise_scale:\n    Override for the spatial scale of snow noise (default 1).\n    Changes patch size, not noise intensity.\n\nedge_feather_px:\n    Gaussian blur of the snow mask in output pixels. Zero disables\n    it; small values smooth jagged edges without moving the\n    elevation threshold.\n\nsteep_start_deg:\n    Slope where snow retention begins to decline, in degrees. Below\n    this angle, slope does not reduce coverage.\n\nsteep_full_deg:\n    Slope where snow retention reaches its minimum. Must be greater\n    than ``steep_start_deg``.\n\nsteep_min_retention:\n    Snow fraction retained on the steepest slopes (default 0.15).\n    Zero removes it; one disables steep-slope suppression.\n\nslope_median_px:\n    Median-filter window for smoothing slope artifacts in pixels\n    (default 3). Zero or one disables filtering; large windows\n    remove narrow terrain details.\n\nslope_blur_px:\n    Gaussian smoothing of slope in pixels after median filtering.\n    Zero disables it; use lightly to preserve narrow gullies and\n    ridges.\n\nsnow_noise_width_m:\n    Extra elevation band above the snowline where noise may remove\n    snow coverage. Zero disables extended interior variation.\n\nsnow_noise_strength:\n    Amount of snow removed by interior noise. Zero disables it;\n    larger values expose more underlying terrain without adding snow\n    below the snowline."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Snow coverage is built from a smooth elevation transition, optional\nsnowline jitter and interior modulation, then multiplied by steep-\nslope retention and the source validity mask. The two sources must\nbe ordered effective elevation, slope."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Source raster arrays indexed by source name.",
+                      "name": "data_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Source validity masks indexed by source name.",
+                      "name": "masks_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Identifier of the factor being evaluated.",
+                      "name": "name"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context containing ``spec.sources``,\n``spec.params``, and operation-specific services.",
+                      "name": "lib_ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "np.ndarray: Two-dimensional factor array for the current tile.",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Create a snow-coverage mask shaped by elevation, terrain, and noise.\n\nSet the elevation where snow begins and the height of the transition zone.\nNoise can make the snowline irregular or reveal patches of underlying terrain\nwithin the snow zone. Steep-slope suppression reduces snow on exposed faces,\nwhile optional smoothing prevents jagged raster artifacts. Supply effective\nelevation in meters first and slope in degrees second.\n\nConfiguration:\n    noise_id:\n        Noise profile for irregular snowlines and patchy coverage. Only\n        used when jitter or interior snow noise is enabled.\n\n    snow_start_m:\n        Effective elevation where snow begins, in meters. Raising this\n        moves the snowline uphill; lowering it extends snow downslope.\n\n    elevation_fade_m:\n        Height interval over which snow coverage rises to full strength.\n        Zero is a hard snowline; larger values soften the elevation\n        transition.\n\n    snowline_jitter_m:\n        Maximum noise-driven displacement of the snowline in elevation\n        meters. Zero disables jitter; higher values create irregular\n        boundaries.\n\n    noise_scale:\n        Override for the spatial scale of snow noise (default 1).\n        Changes patch size, not noise intensity.\n\n    edge_feather_px:\n        Gaussian blur of the snow mask in output pixels. Zero disables\n        it; small values smooth jagged edges without moving the\n        elevation threshold.\n\n    steep_start_deg:\n        Slope where snow retention begins to decline, in degrees. Below\n        this angle, slope does not reduce coverage.\n\n    steep_full_deg:\n        Slope where snow retention reaches its minimum. Must be greater\n        than ``steep_start_deg``.\n\n    steep_min_retention:\n        Snow fraction retained on the steepest slopes (default 0.15).\n        Zero removes it; one disables steep-slope suppression.\n\n    slope_median_px:\n        Median-filter window for smoothing slope artifacts in pixels\n        (default 3). Zero or one disables filtering; large windows\n        remove narrow terrain details.\n\n    slope_blur_px:\n        Gaussian smoothing of slope in pixels after median filtering.\n        Zero disables it; use lightly to preserve narrow gullies and\n        ridges.\n\n    snow_noise_width_m:\n        Extra elevation band above the snowline where noise may remove\n        snow coverage. Zero disables extended interior variation.\n\n    snow_noise_strength:\n        Amount of snow removed by interior noise. Zero disables it;\n        larger values expose more underlying terrain without adding snow\n        below the snowline.\n\nTechnical:\n    Snow coverage is built from a smooth elevation transition, optional\n    snowline jitter and interior modulation, then multiplied by steep-\n    slope retention and the source validity mask. The two sources must\n    be ordered effective elevation, slope.\n\nArgs:\n    data_2d: Source raster arrays indexed by source name.\n    masks_2d: Source validity masks indexed by source name.\n    name: Identifier of the factor being evaluated.\n    lib_ctx: Rendering context containing ``spec.sources``,\n        ``spec.params``, and operation-specific services.\n\nReturns:\n    np.ndarray: Two-dimensional factor array for the current tile."
+            },
+            "endlineno": 1728,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 1237,
+            "name": "snow_mask",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.snow_mask",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L1237-L1728"
+          },
+          "specular_highlights": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 782,
+                "lineno": 782,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 783,
+                "lineno": 783,
+                "value": {
+                  "arguments": [
+                    "'specular_highlights'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 825,
+              "lineno": 785,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Create scattered highlight patches using a procedural noise pattern.\n\nUse this to suggest subtle reflective or glistening areas rather than uniform\nbrightness. The noise profile controls patch arrangement; scale changes the\npattern, while floor and sensitivity control which patches become visible.\nAn optional mask restricts highlights to selected geographic regions."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "mask_factor:\n    Optional factor limiting highlights to selected areas. Zero\n    blocks the effect; one permits it; omission permits highlights\n    everywhere.\n\nscale:\n    Sampling scale of the highlight noise (default 6). Changes the\n    size and distribution of bright patches.\n\nfloor:\n    Noise offset controlling how many patches contribute highlights\n    (default 0.4). Higher values reveal more patches; lower values\n    restrict them.\n\nsensitivity:\n    Controls highlight selectivity (default 2). Higher values retain\n    more medium-strength highlights; lower values concentrate on the\n    brightest patches."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Uses ``spec.noise_id`` and computes ``clip(noise + floor - 0.5, 0,\n1) ** (10 / max(sensitivity, 0.1))``. An unknown mask-factor name\ncurrently falls back to an all-ones mask."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Source raster arrays indexed by source name.",
+                      "name": "data_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Source validity masks indexed by source name.",
+                      "name": "masks_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Identifier of the factor being evaluated.",
+                      "name": "name"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context containing ``spec.sources``,\n``spec.params``, and operation-specific services.",
+                      "name": "lib_ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "np.ndarray: Two-dimensional factor array for the current tile.",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Create scattered highlight patches using a procedural noise pattern.\n\nUse this to suggest subtle reflective or glistening areas rather than uniform\nbrightness. The noise profile controls patch arrangement; scale changes the\npattern, while floor and sensitivity control which patches become visible.\nAn optional mask restricts highlights to selected geographic regions.\n\nConfiguration:\n    mask_factor:\n        Optional factor limiting highlights to selected areas. Zero\n        blocks the effect; one permits it; omission permits highlights\n        everywhere.\n\n    scale:\n        Sampling scale of the highlight noise (default 6). Changes the\n        size and distribution of bright patches.\n\n    floor:\n        Noise offset controlling how many patches contribute highlights\n        (default 0.4). Higher values reveal more patches; lower values\n        restrict them.\n\n    sensitivity:\n        Controls highlight selectivity (default 2). Higher values retain\n        more medium-strength highlights; lower values concentrate on the\n        brightest patches.\n\nTechnical:\n    Uses ``spec.noise_id`` and computes ``clip(noise + floor - 0.5, 0,\n    1) ** (10 / max(sensitivity, 0.1))``. An unknown mask-factor name\n    currently falls back to an all-ones mask.\n\nArgs:\n    data_2d: Source raster arrays indexed by source name.\n    masks_2d: Source validity masks indexed by source name.\n    name: Identifier of the factor being evaluated.\n    lib_ctx: Rendering context containing ``spec.sources``,\n        ``spec.params``, and operation-specific services.\n\nReturns:\n    np.ndarray: Two-dimensional factor array for the current tile."
+            },
+            "endlineno": 850,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 782,
+            "name": "specular_highlights",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.specular_highlights",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L782-L850"
+          },
+          "terrain_shading": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 556,
+                "lineno": 556,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 557,
+                "lineno": 557,
+                "value": {
+                  "arguments": [
+                    "'terrain_shading'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 606,
+              "lineno": 559,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Combine detail and broad hillshades into a bounded darkening factor.\n\nEach source independently contributes shadow attenuation. The selected\nblend mode combines the two adjusted illumination fields. A fixed power\ncurve then shapes the combined field, followed by global shadow strength\nand fixed-range minimum-brightness protection."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "s1_strength:\n    Detail-source influence in [0, 1]. Zero disables detail shading;\n    one uses its full source attenuation.\ns2_strength:\n    Broad-source influence in [0, 1]. Zero disables broad shading;\n    one uses its full source attenuation.\nshadow_strength:\n    Overall shadow intensity in [0, 3]. Zero disables shading;\n    one applies the baseline combined illumination and values above\n    one deepen shadows while retaining the minimum brightness.\nblend_mode:\n    ``darken`` selects the darker adjusted source per pixel;\n    ``multiply`` allows attenuation from both sources to accumulate.\nmin_brightness:\n    Minimum multiplier in [0, 1] at full shadow strength. Shadows\n    are remapped smoothly into the protected range, not clipped.\n    This constrains this factor; other compositor operations can\n    independently darken the canvas.\ninput_scale:\n    Encoding divisor for both sources, default 255 for uint8\n    hillshades. Not an artistic strength control."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "The input rasters encode neutral illumination as 1 after scaling.\nInvalid source pixels contribute neutral illumination, never zero.\nA fixed exponent of 2 emphasizes shadows. Overall strength is an\nadditional power exponent with neutral value 1, making strengths\nabove 1 darker without negative illumination or clipping. No\nimage-wide or per-tile histogram normalization occurs.\nLegacy tone controls are rejected rather than silently ignored."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Raster arrays indexed by configured source name.",
+                      "name": "data_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Optional source-validity masks, 0 for invalid, 1 for valid.",
+                      "name": "masks_2d"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Factor identifier used in diagnostics.",
+                      "name": "name"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Render context with source names and configuration params.",
+                      "name": "lib_ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "np.ndarray: Two-dimensional float32 shading multiplier in [0, 1].",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Combine detail and broad hillshades into a bounded darkening factor.\n\nEach source independently contributes shadow attenuation. The selected\nblend mode combines the two adjusted illumination fields. A fixed power\ncurve then shapes the combined field, followed by global shadow strength\nand fixed-range minimum-brightness protection.\n\nConfiguration:\n    s1_strength:\n        Detail-source influence in [0, 1]. Zero disables detail shading;\n        one uses its full source attenuation.\n    s2_strength:\n        Broad-source influence in [0, 1]. Zero disables broad shading;\n        one uses its full source attenuation.\n    shadow_strength:\n        Overall shadow intensity in [0, 3]. Zero disables shading;\n        one applies the baseline combined illumination and values above\n        one deepen shadows while retaining the minimum brightness.\n    blend_mode:\n        ``darken`` selects the darker adjusted source per pixel;\n        ``multiply`` allows attenuation from both sources to accumulate.\n    min_brightness:\n        Minimum multiplier in [0, 1] at full shadow strength. Shadows\n        are remapped smoothly into the protected range, not clipped.\n        This constrains this factor; other compositor operations can\n        independently darken the canvas.\n    input_scale:\n        Encoding divisor for both sources, default 255 for uint8\n        hillshades. Not an artistic strength control.\n\nTechnical:\n    The input rasters encode neutral illumination as 1 after scaling.\n    Invalid source pixels contribute neutral illumination, never zero.\n    A fixed exponent of 2 emphasizes shadows. Overall strength is an\n    additional power exponent with neutral value 1, making strengths\n    above 1 darker without negative illumination or clipping. No\n    image-wide or per-tile histogram normalization occurs.\n    Legacy tone controls are rejected rather than silently ignored.\n\nArgs:\n    data_2d: Raster arrays indexed by configured source name.\n    masks_2d: Optional source-validity masks, 0 for invalid, 1 for valid.\n    name: Factor identifier used in diagnostics.\n    lib_ctx: Render context with source names and configuration params.\n\nReturns:\n    np.ndarray: Two-dimensional float32 shading multiplier in [0, 1]."
+            },
+            "endlineno": 715,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 556,
+            "name": "terrain_shading",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.terrain_shading",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L556-L715"
+          },
+          "theme_composite": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 399,
+                "lineno": 399,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 400,
+                "lineno": 400,
+                "value": {
+                  "arguments": [
+                    "'theme_composite'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "factor_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 414,
+              "lineno": 402,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Refine categorical boundaries while keeping their original category IDs.\n\nEach category can have a different boundary character: crisp glaciers,\nirregular rocky areas, or softly changing vegetation regions. Category masks\nare refined separately so adjacent classes need not have identical edges.\nWhere influences overlap, the strongest category influence determines the\nfinal mask strength."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Builds category-specific masks and computes a maximum of their\nrefined influence fields, gated by the source validity mask. Despite\nthe operation name, the returned factor is an influence raster, not\na raster of resolved category IDs."
+                  }
+                }
+              ],
+              "value": "Refine categorical boundaries while keeping their original category IDs.\n\nEach category can have a different boundary character: crisp glaciers,\nirregular rocky areas, or softly changing vegetation regions. Category masks\nare refined separately so adjacent classes need not have identical edges.\nWhere influences overlap, the strongest category influence determines the\nfinal mask strength.\n\nTechnical:\n    Builds category-specific masks and computes a maximum of their\n    refined influence fields, gated by the source validity mask. Despite\n    the operation name, the returned factor is an influence raster, not\n    a raster of resolved category IDs."
+            },
+            "endlineno": 454,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 399,
+            "name": "theme_composite",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_2d"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "name"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "lib_ctx"
+              }
+            ],
+            "path": "factor_library.FactorLibrary.theme_composite",
+            "relative_filepath": "landweaverserver/render/factor_library.py",
+            "relative_package_filepath": "render/factor_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L399-L454"
+          }
+        },
+        "name": "FactorLibrary",
+        "path": "factor_library.FactorLibrary",
+        "relative_filepath": "landweaverserver/render/factor_library.py",
+        "relative_package_filepath": "render/factor_library.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L257-L1950"
+      },
+      "JobError": {
+        "analysis": "static",
+        "endlineno": 5,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 5,
+        "name": "JobError",
+        "path": "factor_library.JobError",
+        "runtime": true,
+        "target_path": "landweaverserver.common.errors.JobError"
+      },
+      "SAFE_FUNCTIONS": {
+        "analysis": "static",
+        "endlineno": 8,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 8,
+        "name": "SAFE_FUNCTIONS",
+        "path": "factor_library.SAFE_FUNCTIONS",
+        "runtime": true,
+        "target_path": "landweaverserver.render.utils.SAFE_FUNCTIONS"
+      },
+      "_mapped_signal": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 109,
+          "lineno": 107,
+          "parsed": [],
+          "value": ""
+        },
+        "endlineno": 181,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 106,
+        "name": "_mapped_signal",
+        "parameters": [
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "data_2d"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "masks_2d"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "name"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "lib_ctx"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "source_key"
+          }
+        ],
+        "path": "factor_library._mapped_signal",
+        "relative_filepath": "landweaverserver/render/factor_library.py",
+        "relative_package_filepath": "render/factor_library.py",
+        "returns": null,
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L106-L181"
+      },
+      "_protected_shaping_normalized": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 191,
+          "lineno": 191,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Apply protected multiplicative shaping to a normalized 0..1 signal."
+            }
+          ],
+          "value": "Apply protected multiplicative shaping to a normalized 0..1 signal."
+        },
+        "endlineno": 234,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 184,
+        "name": "_protected_shaping_normalized",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprAttribute",
+              "values": [
+                {
+                  "cls": "ExprName",
+                  "member": "_protected_shaping_normalized",
+                  "name": "np"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "ndarray"
+                }
+              ]
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "val"
+          },
+          {
+            "annotation": {
+              "cls": "ExprAttribute",
+              "values": [
+                {
+                  "cls": "ExprName",
+                  "member": "_protected_shaping_normalized",
+                  "name": "np"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "ndarray"
+                }
+              ]
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "valid_mask"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_protected_shaping_normalized",
+              "name": "dict"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "params"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_protected_shaping_normalized",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "name"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_protected_shaping_normalized",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "op"
+          }
+        ],
+        "path": "factor_library._protected_shaping_normalized",
+        "relative_filepath": "landweaverserver/render/factor_library.py",
+        "relative_package_filepath": "render/factor_library.py",
+        "returns": {
+          "cls": "ExprAttribute",
+          "values": [
+            {
+              "cls": "ExprName",
+              "member": "_protected_shaping_normalized",
+              "name": "np"
+            },
+            {
+              "cls": "ExprName",
+              "member": null,
+              "name": "ndarray"
+            }
+          ]
+        },
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L184-L234"
+      },
+      "_require_nonnegative": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 78,
+          "lineno": 78,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Reject negative values when zero is the neutral boundary."
+            }
+          ],
+          "value": "Reject negative values when zero is the neutral boundary."
+        },
+        "endlineno": 82,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 77,
+        "name": "_require_nonnegative",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_nonnegative",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "name"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_nonnegative",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "op"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_nonnegative",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "key"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_nonnegative",
+              "name": "float"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "value"
+          }
+        ],
+        "path": "factor_library._require_nonnegative",
+        "relative_filepath": "landweaverserver/render/factor_library.py",
+        "relative_package_filepath": "render/factor_library.py",
+        "returns": "None",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L77-L82"
+      },
+      "_require_params": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 58,
+          "lineno": 58,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Require configuration parameters that have no safe semantic default."
+            }
+          ],
+          "value": "Require configuration parameters that have no safe semantic default."
+        },
+        "endlineno": 64,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 57,
+        "name": "_require_params",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_params",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "name"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_params",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "op"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_params",
+              "name": "dict"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "params"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_params",
+              "name": "str"
+            },
+            "default": "()",
+            "kind": "variadic positional",
+            "name": "keys"
+          }
+        ],
+        "path": "factor_library._require_params",
+        "relative_filepath": "landweaverserver/render/factor_library.py",
+        "relative_package_filepath": "render/factor_library.py",
+        "returns": "None",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L57-L64"
+      },
+      "_require_positive": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 86,
+          "lineno": 86,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Reject non-positive configuration values used as scales or divisors."
+            }
+          ],
+          "value": "Reject non-positive configuration values used as scales or divisors."
+        },
+        "endlineno": 90,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 85,
+        "name": "_require_positive",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_positive",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "name"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_positive",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "op"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_positive",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "key"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_positive",
+              "name": "float"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "value"
+          }
+        ],
+        "path": "factor_library._require_positive",
+        "relative_filepath": "landweaverserver/render/factor_library.py",
+        "relative_package_filepath": "render/factor_library.py",
+        "returns": "None",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L85-L90"
+      },
+      "_require_sources": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 68,
+          "lineno": 68,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Require the configured source count needed by a factor operation."
+            }
+          ],
+          "value": "Require the configured source count needed by a factor operation."
+        },
+        "endlineno": 74,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 67,
+        "name": "_require_sources",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_sources",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "name"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_sources",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "op"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "sources"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_sources",
+              "name": "int"
+            },
+            "default": "1",
+            "kind": "positional or keyword",
+            "name": "count"
+          }
+        ],
+        "path": "factor_library._require_sources",
+        "relative_filepath": "landweaverserver/render/factor_library.py",
+        "relative_package_filepath": "render/factor_library.py",
+        "returns": "None",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L67-L74"
+      },
+      "_require_unit_interval": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 94,
+          "lineno": 94,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Require a normalized configuration value in the inclusive range 0..1."
+            }
+          ],
+          "value": "Require a normalized configuration value in the inclusive range 0..1."
+        },
+        "endlineno": 99,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 93,
+        "name": "_require_unit_interval",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_unit_interval",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "name"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_unit_interval",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "op"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_unit_interval",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "key"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_unit_interval",
+              "name": "float"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "value"
+          }
+        ],
+        "path": "factor_library._require_unit_interval",
+        "relative_filepath": "landweaverserver/render/factor_library.py",
+        "relative_package_filepath": "render/factor_library.py",
+        "returns": "None",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L93-L99"
+      },
+      "_shadow_merge": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 249,
+          "lineno": 242,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Merge neutral-at-1 attenuation fields without double-counting shadow.\n\n``primary`` is preserved as the baseline. ``secondary`` may only add the\nportion of its shadow that is stronger than the primary shadow.\n\nAt strength 0 the result is exactly ``primary``.\nAt strength 1 the result is ``minimum(primary, secondary)``."
+            }
+          ],
+          "value": "Merge neutral-at-1 attenuation fields without double-counting shadow.\n\n``primary`` is preserved as the baseline. ``secondary`` may only add the\nportion of its shadow that is stronger than the primary shadow.\n\nAt strength 0 the result is exactly ``primary``.\nAt strength 1 the result is ``minimum(primary, secondary)``."
+        },
+        "endlineno": 251,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 237,
+        "name": "_shadow_merge",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprAttribute",
+              "values": [
+                {
+                  "cls": "ExprName",
+                  "member": "_shadow_merge",
+                  "name": "np"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "ndarray"
+                }
+              ]
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "primary"
+          },
+          {
+            "annotation": {
+              "cls": "ExprAttribute",
+              "values": [
+                {
+                  "cls": "ExprName",
+                  "member": "_shadow_merge",
+                  "name": "np"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "ndarray"
+                }
+              ]
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "secondary"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_shadow_merge",
+              "name": "float"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "secondary_strength"
+          }
+        ],
+        "path": "factor_library._shadow_merge",
+        "relative_filepath": "landweaverserver/render/factor_library.py",
+        "relative_package_filepath": "render/factor_library.py",
+        "returns": {
+          "cls": "ExprAttribute",
+          "values": [
+            {
+              "cls": "ExprName",
+              "member": "_shadow_merge",
+              "name": "np"
+            },
+            {
+              "cls": "ExprName",
+              "member": null,
+              "name": "ndarray"
+            }
+          ]
+        },
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L237-L251"
+      },
+      "factor_op": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 30,
+          "lineno": 28,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Registers a Factor Op and enforces the (H, W, 1) storage contract."
+            }
+          ],
+          "value": "Registers a Factor Op and enforces the (H, W, 1) storage contract."
+        },
+        "endlineno": 50,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/factor_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "function",
+        "lineno": 27,
+        "name": "factor_op",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "factor_op",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "factor_op_name"
+          }
+        ],
+        "path": "factor_library.factor_op",
+        "relative_filepath": "landweaverserver/render/factor_library.py",
+        "relative_package_filepath": "render/factor_library.py",
+        "returns": null,
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/factor_library.py#L27-L50"
+      },
+      "lerp": {
+        "analysis": "static",
+        "endlineno": 6,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 6,
+        "name": "lerp",
+        "path": "factor_library.lerp",
+        "runtime": true,
+        "target_path": "landweaverserver.render.spatial_math.lerp"
+      },
+      "ndimage": {
+        "analysis": "static",
+        "endlineno": 10,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 10,
+        "name": "ndimage",
+        "path": "factor_library.ndimage",
+        "runtime": true,
+        "target_path": "scipy.ndimage"
+      },
+      "normalize_step": {
+        "analysis": "static",
+        "endlineno": 6,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 6,
+        "name": "normalize_step",
+        "path": "factor_library.normalize_step",
+        "runtime": true,
+        "target_path": "landweaverserver.render.spatial_math.normalize_step"
+      },
+      "np": {
+        "analysis": "static",
+        "endlineno": 9,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 9,
+        "name": "np",
+        "path": "factor_library.np",
+        "runtime": true,
+        "target_path": "numpy"
+      },
+      "refine_signal": {
+        "analysis": "static",
+        "endlineno": 7,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 7,
+        "name": "refine_signal",
+        "path": "factor_library.refine_signal",
+        "runtime": true,
+        "target_path": "landweaverserver.render.theme_engine.refine_signal"
+      },
+      "wraps": {
+        "analysis": "static",
+        "endlineno": 1,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 1,
+        "name": "wraps",
+        "path": "factor_library.wraps",
+        "runtime": true,
+        "target_path": "functools.wraps"
+      }
+    },
+    "name": "factor_library",
+    "path": "factor_library",
+    "relative_filepath": "landweaverserver/render/factor_library.py",
+    "relative_package_filepath": "render/factor_library.py",
+    "runtime": true
+  }
+}

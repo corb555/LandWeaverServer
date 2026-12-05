@@ -46,14 +46,48 @@ landweaverserver = [
     "resources/help.json",
 ]
 
-[tool.geoframework_build_catalog]
-source-roots = ["landweaverserver/render"]
-output = "landweaverserver/resources/help.json"
-include = [
-    "factor_library.FactorLibrary",
-    "compositing_library.CompositingLibrary",
-    "noise_engine.NoiseEngine",
-    "file_resolver.FileResolver",
-    "source_resolver.SourceResolver",
-    "theme_engine.ThemeEngine"
+
+[tool.griffe2md]
+# Docstring rendering
+docstring_style = "google"
+docstring_section_style = "table"
+
+# API signatures and identity
+show_signature = true
+show_signature_annotations = true
+show_object_full_path = true
+show_bases = true
+annotations_path = "brief"
+merge_init_into_class = true
+
+# Member selection
+show_submodules = true
+show_if_no_docstring = false
+inherited_members = false
+filters = [
+    "!^_",
+    "!^[A-Z][A-Z0-9_]+$",
 ]
+
+# Organization
+members_order = "alphabetical"
+group_by_category = true
+summary = true
+heading_level = 2
+
+# Static analysis
+allow_inspection = false
+force_inspection = false
+load_external_modules = false
+
+[tool.geoframework_build_catalog]
+source-roots = [
+    "landweaverserver/render",
+    "landweaverserver/common"
+]
+output = "landweaverserver/resources/help.json"
+
+
+[tool.publish.jobs]
+Build-Help = "geoframework-build-catalog"
+Build-DevDocs = "griffe2md landweaverserver -o docs/API.md"

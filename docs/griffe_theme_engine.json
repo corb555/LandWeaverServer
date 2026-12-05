@@ -1,0 +1,2958 @@
+{
+  "theme_engine": {
+    "analysis": "static",
+    "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+    "git_info": {
+      "commit_hash": "54babd63fe550ddec8c5d480b6186b4a99e0ef5e",
+      "remote_url": "https://github.com/corb555/ThematicRender",
+      "repository": "/Users/mike/Documents/PyCharm/LandWeaverServer",
+      "service": "github"
+    },
+    "imports": {
+      "Any": "typing.Any",
+      "Dict": "typing.Dict",
+      "Optional": "typing.Optional",
+      "QmlPalette": "landweaverserver.render.qml_palette.QmlPalette",
+      "RenderConfig": "landweaverserver.render.render_config.RenderConfig",
+      "_parse_color_attr": "landweaverserver.render.qml_palette._parse_color_attr",
+      "collections": "collections",
+      "dataclass": "dataclasses.dataclass",
+      "np": "numpy",
+      "optimized_blur": "landweaverserver.render.utils.optimized_blur"
+    },
+    "is_class_private": false,
+    "is_deprecated": false,
+    "is_exported": false,
+    "is_imported": false,
+    "is_private": false,
+    "is_public": true,
+    "is_special": false,
+    "is_wildcard_exposed": false,
+    "kind": "module",
+    "members": {
+      "Any": {
+        "analysis": "static",
+        "endlineno": 3,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 3,
+        "name": "Any",
+        "path": "theme_engine.Any",
+        "runtime": true,
+        "target_path": "typing.Any"
+      },
+      "BACKGROUND_THEME_ID": {
+        "analysis": "static",
+        "endlineno": 13,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 13,
+        "name": "BACKGROUND_THEME_ID",
+        "path": "theme_engine.BACKGROUND_THEME_ID",
+        "relative_filepath": "landweaverserver/render/theme_engine.py",
+        "relative_package_filepath": "render/theme_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L13-L13",
+        "value": "0"
+      },
+      "CLAIM_THRESHOLD": {
+        "analysis": "static",
+        "endlineno": 15,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 15,
+        "name": "CLAIM_THRESHOLD",
+        "path": "theme_engine.CLAIM_THRESHOLD",
+        "relative_filepath": "landweaverserver/render/theme_engine.py",
+        "relative_package_filepath": "render/theme_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L15-L15",
+        "value": "0.2"
+      },
+      "Dict": {
+        "analysis": "static",
+        "endlineno": 3,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 3,
+        "name": "Dict",
+        "path": "theme_engine.Dict",
+        "runtime": true,
+        "target_path": "typing.Dict"
+      },
+      "EPSILON": {
+        "analysis": "static",
+        "endlineno": 11,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 11,
+        "name": "EPSILON",
+        "path": "theme_engine.EPSILON",
+        "relative_filepath": "landweaverserver/render/theme_engine.py",
+        "relative_package_filepath": "render/theme_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L11-L11",
+        "value": "1e-06"
+      },
+      "LUT_SIZE": {
+        "analysis": "static",
+        "endlineno": 14,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 14,
+        "name": "LUT_SIZE",
+        "path": "theme_engine.LUT_SIZE",
+        "relative_filepath": "landweaverserver/render/theme_engine.py",
+        "relative_package_filepath": "render/theme_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L14-L14",
+        "value": "256"
+      },
+      "MEDIAN_FILTER_SIZE": {
+        "analysis": "static",
+        "endlineno": 10,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 10,
+        "name": "MEDIAN_FILTER_SIZE",
+        "path": "theme_engine.MEDIAN_FILTER_SIZE",
+        "relative_filepath": "landweaverserver/render/theme_engine.py",
+        "relative_package_filepath": "render/theme_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L10-L10",
+        "value": "3"
+      },
+      "Optional": {
+        "analysis": "static",
+        "endlineno": 3,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 3,
+        "name": "Optional",
+        "path": "theme_engine.Optional",
+        "runtime": true,
+        "target_path": "typing.Optional"
+      },
+      "QmlPalette": {
+        "analysis": "static",
+        "endlineno": 5,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 5,
+        "name": "QmlPalette",
+        "path": "theme_engine.QmlPalette",
+        "runtime": true,
+        "target_path": "landweaverserver.render.qml_palette.QmlPalette"
+      },
+      "RenderConfig": {
+        "analysis": "static",
+        "endlineno": 6,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 6,
+        "name": "RenderConfig",
+        "path": "theme_engine.RenderConfig",
+        "runtime": true,
+        "target_path": "landweaverserver.render.render_config.RenderConfig"
+      },
+      "ThemeEngine": {
+        "analysis": "static",
+        "bases": [],
+        "decorators": [],
+        "docstring": {
+          "endlineno": 176,
+          "lineno": 77,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Manage categorical theme metadata and per-category rendering controls.\n\nTheme IDs and base colors come from the QML palette. The ``theme_factors``\nmapping supplies per-category controls for edge refinement and color shifts.\nEntries are matched to QML category labels before building runtime specs."
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "__init__",
+                    "name": "Any"
+                  },
+                  "description": "Render configuration supplying theme metadata and category settings.",
+                  "name": "cfg"
+                }
+              ]
+            },
+            {
+              "kind": "admonition",
+              "title": "Configuration",
+              "value": {
+                "annotation": "configuration",
+                "description": "enabled:\n    Determines whether a configured category participates in theme\n    processing. Defaults to true. When false, the category is omitted\n    from active runtime specifications even if its ID is present in the\n    QML palette. This is useful for disabling a category's processing\n    without deleting its settings. It does not change the category's\n    numeric ID or remove the corresponding pixels from source rasters.\n\nblur_px:\n    Gaussian blur radius, in pixels, applied to a category's influence\n    mask by ``refine_signal`` before noise and contrast adjustments.\n    Zero is the default and leaves boundaries unblurred. Small positive\n    values soften hard classification edges; larger values produce\n    broader transitions and can cause neighboring categories to overlap.\n    In theme compositing, overlapping influence masks compete, so this\n    controls edge softness rather than directly altering QML colors.\n\nnoise_strength:\n    Amount of noise modulation applied to a category's influence mask\n    by ``refine_signal``. Zero is the default and disables noise.\n    Positive values let the selected noise profile reduce coverage in\n    some pixels, creating more irregular boundaries and interior texture.\n    The adjustment does not increase the original signal above its\n    existing value. Use ``noise_id`` to select the pattern; begin with\n    small strengths to avoid excessive fragmentation of narrow features.\n\nnoise_id:\n    Identifies the noise profile used to modulate the category's\n    influence mask during ``refine_signal``. The default is ``none``,\n    which disables this modulation even when ``noise_strength`` is\n    positive. Select an existing profile from ``noise_profiles`` to\n    introduce spatial texture. This setting affects mask shaping;\n    ``shift_noise_id`` is a separate control for noise-driven RGB color\n    variation. The two profiles may be different or shared.\n\ncontrast:\n    Sets the gain of the category influence mask around the midpoint\n    0.5 during ``refine_signal``. A value of 1 is neutral and the\n    default. Values above 1 sharpen the transition between weak and\n    strong influence; values between 0 and 1 compress differences\n    toward the midpoint. The adjusted mask is clipped to 0\u20131. Use\n    moderate changes because high contrast can harden otherwise softly\n    blurred or noise-perturbed boundaries.\n\nstrength:\n    Multiplies the category influence signal after blur, noise, and\n    contrast have been applied in ``refine_signal``. The default is 1,\n    which leaves the refined result unchanged. Smaller nonnegative\n    values reduce the category's influence; zero removes it from\n    competing coverage without changing its source ID. Values above 1\n    can increase the signal until the final 0\u20131 clipping limit is\n    reached. Unlike ``contrast``, this is an overall amplitude control.\n\nsmoothing_radius:\n    Configured smoothing value stored in each ``ThemeRuntimeSpec``.\n    Zero is the default. The supplied ``theme_engine`` implementation\n    records this value but does not directly use it when generating\n    lookup tables or refining masks. Do not assume it currently changes\n    rendered output without verifying a downstream consumer. It is\n    distinct from ``blur_px``, which is directly applied as Gaussian\n    smoothing by ``refine_signal``.\n\nshift_noise_id:\n    Selects the noise profile used to vary a category's RGB color\n    values in the final theme surface. Without a profile, the category\n    keeps its QML base color. When set, the engine constructs a\n    per-profile color-shift lookup table and samples that noise during\n    rendering. The effect also requires ``max_rgb_shift`` above zero\n    and a nonzero ``rgb_shift_vector``. This controls color texture,\n    independently of the ``noise_id`` used for mask modulation.\n\nmax_rgb_shift:\n    Scales the per-channel ``rgb_shift_vector`` to determine the\n    magnitude of noise-driven color variation. Zero is the default and\n    disables RGB shifts. Larger values permit stronger changes in\n    rendered color, with the final RGB result clipped to 0\u2013255. The\n    effective channel shift is the product of this setting, the\n    corresponding vector component, and the noise signal. Start small\n    to preserve the category's original QML palette color.\n\nrgb_shift_vector:\n    Three numeric components specifying the direction and relative\n    strength of noise-driven red, green, and blue channel changes.\n    The default ``(0, 0, 0)`` produces no shift. Positive components\n    raise a channel where the noise signal is positive; negative\n    components lower it. The vector is multiplied by ``max_rgb_shift``\n    before being stored in the color lookup table. Use restrained\n    values to introduce subtle color variation without changing the\n    category's overall identity."
+              }
+            }
+          ],
+          "value": "Manage categorical theme metadata and per-category rendering controls.\n\nTheme IDs and base colors come from the QML palette. The ``theme_factors``\nmapping supplies per-category controls for edge refinement and color shifts.\nEntries are matched to QML category labels before building runtime specs.\n\nArgs:\n    cfg: Render configuration supplying theme metadata and category settings.\n\nConfiguration:\n    enabled:\n        Determines whether a configured category participates in theme\n        processing. Defaults to true. When false, the category is omitted\n        from active runtime specifications even if its ID is present in the\n        QML palette. This is useful for disabling a category's processing\n        without deleting its settings. It does not change the category's\n        numeric ID or remove the corresponding pixels from source rasters.\n\n    blur_px:\n        Gaussian blur radius, in pixels, applied to a category's influence\n        mask by ``refine_signal`` before noise and contrast adjustments.\n        Zero is the default and leaves boundaries unblurred. Small positive\n        values soften hard classification edges; larger values produce\n        broader transitions and can cause neighboring categories to overlap.\n        In theme compositing, overlapping influence masks compete, so this\n        controls edge softness rather than directly altering QML colors.\n\n    noise_strength:\n        Amount of noise modulation applied to a category's influence mask\n        by ``refine_signal``. Zero is the default and disables noise.\n        Positive values let the selected noise profile reduce coverage in\n        some pixels, creating more irregular boundaries and interior texture.\n        The adjustment does not increase the original signal above its\n        existing value. Use ``noise_id`` to select the pattern; begin with\n        small strengths to avoid excessive fragmentation of narrow features.\n\n    noise_id:\n        Identifies the noise profile used to modulate the category's\n        influence mask during ``refine_signal``. The default is ``none``,\n        which disables this modulation even when ``noise_strength`` is\n        positive. Select an existing profile from ``noise_profiles`` to\n        introduce spatial texture. This setting affects mask shaping;\n        ``shift_noise_id`` is a separate control for noise-driven RGB color\n        variation. The two profiles may be different or shared.\n\n    contrast:\n        Sets the gain of the category influence mask around the midpoint\n        0.5 during ``refine_signal``. A value of 1 is neutral and the\n        default. Values above 1 sharpen the transition between weak and\n        strong influence; values between 0 and 1 compress differences\n        toward the midpoint. The adjusted mask is clipped to 0\u20131. Use\n        moderate changes because high contrast can harden otherwise softly\n        blurred or noise-perturbed boundaries.\n\n    strength:\n        Multiplies the category influence signal after blur, noise, and\n        contrast have been applied in ``refine_signal``. The default is 1,\n        which leaves the refined result unchanged. Smaller nonnegative\n        values reduce the category's influence; zero removes it from\n        competing coverage without changing its source ID. Values above 1\n        can increase the signal until the final 0\u20131 clipping limit is\n        reached. Unlike ``contrast``, this is an overall amplitude control.\n\n    smoothing_radius:\n        Configured smoothing value stored in each ``ThemeRuntimeSpec``.\n        Zero is the default. The supplied ``theme_engine`` implementation\n        records this value but does not directly use it when generating\n        lookup tables or refining masks. Do not assume it currently changes\n        rendered output without verifying a downstream consumer. It is\n        distinct from ``blur_px``, which is directly applied as Gaussian\n        smoothing by ``refine_signal``.\n\n    shift_noise_id:\n        Selects the noise profile used to vary a category's RGB color\n        values in the final theme surface. Without a profile, the category\n        keeps its QML base color. When set, the engine constructs a\n        per-profile color-shift lookup table and samples that noise during\n        rendering. The effect also requires ``max_rgb_shift`` above zero\n        and a nonzero ``rgb_shift_vector``. This controls color texture,\n        independently of the ``noise_id`` used for mask modulation.\n\n    max_rgb_shift:\n        Scales the per-channel ``rgb_shift_vector`` to determine the\n        magnitude of noise-driven color variation. Zero is the default and\n        disables RGB shifts. Larger values permit stronger changes in\n        rendered color, with the final RGB result clipped to 0\u2013255. The\n        effective channel shift is the product of this setting, the\n        corresponding vector component, and the noise signal. Start small\n        to preserve the category's original QML palette color.\n\n    rgb_shift_vector:\n        Three numeric components specifying the direction and relative\n        strength of noise-driven red, green, and blue channel changes.\n        The default ``(0, 0, 0)`` produces no shift. Positive components\n        raise a channel where the noise signal is positive; negative\n        components lower it. The vector is multiplied by ``max_rgb_shift``\n        before being stored in the color lookup table. Use restrained\n        values to introduce subtle color variation without changing the\n        category's overall identity."
+        },
+        "endlineno": 357,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "class",
+        "lineno": 76,
+        "members": {
+          "__init__": {
+            "analysis": "static",
+            "decorators": [],
+            "endlineno": 190,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": true,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 178,
+            "name": "__init__",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "__init__",
+                  "name": "Any"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "cfg"
+              }
+            ],
+            "path": "theme_engine.ThemeEngine.__init__",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L178-L190"
+          },
+          "_build_runtime_specs": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 240,
+              "lineno": 240,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Constructs ThemeRuntimeSpecs from the consolidated categories dictionary."
+                }
+              ],
+              "value": "Constructs ThemeRuntimeSpecs from the consolidated categories dictionary."
+            },
+            "endlineno": 275,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": true,
+            "is_public": false,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 239,
+            "name": "_build_runtime_specs",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "_build_runtime_specs",
+                  "name": "Any"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "render_cfg"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": "_build_runtime_specs",
+                    "name": "Dict"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": "_build_runtime_specs",
+                        "name": "str"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": "_build_runtime_specs",
+                        "name": "Any"
+                      }
+                    ],
+                    "implicit": true
+                  }
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "categories_cfg"
+              }
+            ],
+            "path": "theme_engine.ThemeEngine._build_runtime_specs",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L239-L275"
+          },
+          "_extract_theme_category_config": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 278,
+              "lineno": 278,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Return configured theme categories keyed by QML label."
+                }
+              ],
+              "value": "Return configured theme categories keyed by QML label."
+            },
+            "endlineno": 281,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": true,
+            "is_public": false,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 277,
+            "name": "_extract_theme_category_config",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "_extract_theme_category_config",
+                  "name": "Any"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "render_cfg"
+              }
+            ],
+            "path": "theme_engine.ThemeEngine._extract_theme_category_config",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "returns": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": "_extract_theme_category_config",
+                "name": "Dict"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": "_extract_theme_category_config",
+                    "name": "str"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": "_extract_theme_category_config",
+                    "name": "Any"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L277-L281"
+          },
+          "_id_to_color": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Dict"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  },
+                  {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "tuple"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "int"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "int"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "int"
+                        }
+                      ],
+                      "implicit": true
+                    }
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 182,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": true,
+            "is_public": false,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 182,
+            "name": "_id_to_color",
+            "path": "theme_engine.ThemeEngine._id_to_color",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L182-L182",
+            "value": {
+              "cls": "ExprDict",
+              "keys": [],
+              "values": []
+            }
+          },
+          "_name_to_id": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Dict"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "str"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 181,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": true,
+            "is_public": false,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 181,
+            "name": "_name_to_id",
+            "path": "theme_engine.ThemeEngine._name_to_id",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L181-L181",
+            "value": {
+              "cls": "ExprDict",
+              "keys": [],
+              "values": []
+            }
+          },
+          "_runtime_specs_by_id": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Dict"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "ThemeRuntimeSpec"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 190,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": true,
+            "is_public": false,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 190,
+            "name": "_runtime_specs_by_id",
+            "path": "theme_engine.ThemeEngine._runtime_specs_by_id",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L190-L190",
+            "value": {
+              "cls": "ExprDict",
+              "keys": [],
+              "values": []
+            }
+          },
+          "_runtime_specs_by_label": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Dict"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "str"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "ThemeRuntimeSpec"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 189,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": true,
+            "is_public": false,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 189,
+            "name": "_runtime_specs_by_label",
+            "path": "theme_engine.ThemeEngine._runtime_specs_by_label",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L189-L189",
+            "value": {
+              "cls": "ExprDict",
+              "keys": [],
+              "values": []
+            }
+          },
+          "build_tile_context": {
+            "analysis": "static",
+            "decorators": [],
+            "endlineno": 328,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 311,
+            "name": "build_tile_context",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprAttribute",
+                  "values": [
+                    {
+                      "cls": "ExprName",
+                      "member": "build_tile_context",
+                      "name": "np"
+                    },
+                    {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "ndarray"
+                    }
+                  ]
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "theme_ids"
+              }
+            ],
+            "path": "theme_engine.ThemeEngine.build_tile_context",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "returns": {
+              "cls": "ExprName",
+              "member": "build_tile_context",
+              "name": "ThemeTileContext"
+            },
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L311-L328"
+          },
+          "cfg": {
+            "analysis": "static",
+            "endlineno": 179,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 179,
+            "name": "cfg",
+            "path": "theme_engine.ThemeEngine.cfg",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L179-L179",
+            "value": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "cfg"
+            }
+          },
+          "get_theme_surface": {
+            "analysis": "static",
+            "decorators": [],
+            "endlineno": 357,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 330,
+            "name": "get_theme_surface",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprAttribute",
+                  "values": [
+                    {
+                      "cls": "ExprName",
+                      "member": "get_theme_surface",
+                      "name": "np"
+                    },
+                    {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "ndarray"
+                    }
+                  ]
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "theme_ids"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "get_theme_surface",
+                  "name": "Any"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "ctx"
+              },
+              {
+                "annotation": null,
+                "default": "{}",
+                "kind": "variadic keyword",
+                "name": "kwargs"
+              }
+            ],
+            "path": "theme_engine.ThemeEngine.get_theme_surface",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "returns": {
+              "cls": "ExprAttribute",
+              "values": [
+                {
+                  "cls": "ExprName",
+                  "member": "get_theme_surface",
+                  "name": "np"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "ndarray"
+                }
+              ]
+            },
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L330-L357"
+          },
+          "load_metadata": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 211,
+              "lineno": 208,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Theme/Category rasters use a QML file to define theme IDs and colors.\nThe processing parameters come from theme_factors in the render config."
+                }
+              ],
+              "value": "Theme/Category rasters use a QML file to define theme IDs and colors.\nThe processing parameters come from theme_factors in the render config."
+            },
+            "endlineno": 237,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 207,
+            "name": "load_metadata",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "load_metadata",
+                  "name": "RenderConfig"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "render_cfg"
+              }
+            ],
+            "path": "theme_engine.ThemeEngine.load_metadata",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L207-L237"
+          },
+          "load_theme_style": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 284,
+              "lineno": 284,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Build high-performance LUTs for both Color and Mottle-Shift."
+                }
+              ],
+              "value": "Build high-performance LUTs for both Color and Mottle-Shift."
+            },
+            "endlineno": 309,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 283,
+            "name": "load_theme_style",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              }
+            ],
+            "path": "theme_engine.ThemeEngine.load_theme_style",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L283-L309"
+          },
+          "lut_rgb": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Optional"
+              },
+              "slice": {
+                "cls": "ExprAttribute",
+                "values": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "np"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "ndarray"
+                  }
+                ]
+              }
+            },
+            "endlineno": 186,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 186,
+            "name": "lut_rgb",
+            "path": "theme_engine.ThemeEngine.lut_rgb",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L186-L186",
+            "value": "None"
+          },
+          "name_to_id": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": "name_to_id",
+                "name": "Dict"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": "name_to_id",
+                    "name": "str"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": "name_to_id",
+                    "name": "int"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "docstring": {
+              "endlineno": 194,
+              "lineno": 194,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Return mapping from label -> theme ID."
+                }
+              ],
+              "value": "Return mapping from label -> theme ID."
+            },
+            "endlineno": 195,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "property"
+            ],
+            "lineno": 193,
+            "name": "name_to_id",
+            "path": "theme_engine.ThemeEngine.name_to_id",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L193-L195"
+          },
+          "qml_palette": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Optional"
+              },
+              "slice": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Any"
+              }
+            },
+            "endlineno": 185,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 185,
+            "name": "qml_palette",
+            "path": "theme_engine.ThemeEngine.qml_palette",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L185-L185",
+            "value": "None"
+          },
+          "runtime_specs_by_id": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": "runtime_specs_by_id",
+                "name": "Dict"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": "runtime_specs_by_id",
+                    "name": "int"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": "runtime_specs_by_id",
+                    "name": "ThemeRuntimeSpec"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "docstring": {
+              "endlineno": 204,
+              "lineno": 204,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Return runtime specs keyed by theme ID."
+                }
+              ],
+              "value": "Return runtime specs keyed by theme ID."
+            },
+            "endlineno": 205,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "property"
+            ],
+            "lineno": 203,
+            "name": "runtime_specs_by_id",
+            "path": "theme_engine.ThemeEngine.runtime_specs_by_id",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L203-L205"
+          },
+          "runtime_specs_by_label": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": "runtime_specs_by_label",
+                "name": "Dict"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": "runtime_specs_by_label",
+                    "name": "str"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": "runtime_specs_by_label",
+                    "name": "ThemeRuntimeSpec"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "docstring": {
+              "endlineno": 199,
+              "lineno": 199,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Return active/inactive runtime specs keyed by label."
+                }
+              ],
+              "value": "Return active/inactive runtime specs keyed by label."
+            },
+            "endlineno": 200,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "property"
+            ],
+            "lineno": 198,
+            "name": "runtime_specs_by_label",
+            "path": "theme_engine.ThemeEngine.runtime_specs_by_label",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L198-L200"
+          }
+        },
+        "name": "ThemeEngine",
+        "path": "theme_engine.ThemeEngine",
+        "relative_filepath": "landweaverserver/render/theme_engine.py",
+        "relative_package_filepath": "render/theme_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L76-L357"
+      },
+      "ThemeRuntimeSpec": {
+        "analysis": "static",
+        "bases": [],
+        "decorators": [
+          {
+            "endlineno": 20,
+            "lineno": 20,
+            "value": {
+              "arguments": [
+                {
+                  "cls": "ExprKeyword",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "dataclass"
+                  },
+                  "name": "frozen",
+                  "value": "True"
+                },
+                {
+                  "cls": "ExprKeyword",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "dataclass"
+                  },
+                  "name": "slots",
+                  "value": "True"
+                }
+              ],
+              "cls": "ExprCall",
+              "function": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "dataclass"
+              }
+            }
+          }
+        ],
+        "docstring": {
+          "endlineno": 38,
+          "lineno": 22,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Resolved rendering settings for a single QML theme category."
+            },
+            {
+              "kind": "attributes",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "str"
+                  },
+                  "description": "QML category label.",
+                  "name": "label"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  },
+                  "description": "Numeric category identifier.",
+                  "name": "theme_id"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "tuple"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "int"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "int"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "int"
+                        }
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "QML base color as red, green, and blue components.",
+                  "name": "rgb"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float"
+                  },
+                  "description": "Final mask signal multiplier.",
+                  "name": "strength"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float"
+                  },
+                  "description": "Gaussian blur radius for the mask.",
+                  "name": "blur_px"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float"
+                  },
+                  "description": "Influence-mask noise modulation amount.",
+                  "name": "noise_strength"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "str"
+                  },
+                  "description": "Noise profile for influence-mask shaping.",
+                  "name": "noise_id"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float"
+                  },
+                  "description": "Gain around the mask midpoint.",
+                  "name": "contrast"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float"
+                  },
+                  "description": "Stored smoothing setting; not used directly here.",
+                  "name": "smoothing_radius"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "Optional"
+                    },
+                    "slice": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "str"
+                    }
+                  },
+                  "description": "Noise profile for RGB color variation.",
+                  "name": "shift_noise_id"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float"
+                  },
+                  "description": "Magnitude multiplier for RGB shifts.",
+                  "name": "max_rgb_shift"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "tuple"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "float"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "float"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "float"
+                        }
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "Signed per-channel shift weights.",
+                  "name": "rgb_shift_vector"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "bool"
+                  },
+                  "description": "Whether the category participates in processing.",
+                  "name": "enabled"
+                }
+              ]
+            }
+          ],
+          "value": "Resolved rendering settings for a single QML theme category.\n\nAttributes:\n    label: QML category label.\n    theme_id: Numeric category identifier.\n    rgb: QML base color as red, green, and blue components.\n    strength: Final mask signal multiplier.\n    blur_px: Gaussian blur radius for the mask.\n    noise_strength: Influence-mask noise modulation amount.\n    noise_id: Noise profile for influence-mask shaping.\n    contrast: Gain around the mask midpoint.\n    smoothing_radius: Stored smoothing setting; not used directly here.\n    shift_noise_id: Noise profile for RGB color variation.\n    max_rgb_shift: Magnitude multiplier for RGB shifts.\n    rgb_shift_vector: Signed per-channel shift weights.\n    enabled: Whether the category participates in processing."
+        },
+        "endlineno": 56,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "class",
+        "labels": [
+          "dataclass"
+        ],
+        "lineno": 20,
+        "members": {
+          "__init__": {
+            "decorators": [],
+            "endlineno": 0,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": true,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 0,
+            "name": "__init__",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "str"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "label"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "int"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "theme_id"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "tuple"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "int"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "int"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "int"
+                      }
+                    ],
+                    "implicit": true
+                  }
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "rgb"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "float"
+                },
+                "default": "1.0",
+                "kind": "positional or keyword",
+                "name": "strength"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "float"
+                },
+                "default": "0.0",
+                "kind": "positional or keyword",
+                "name": "blur_px"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "float"
+                },
+                "default": "0.0",
+                "kind": "positional or keyword",
+                "name": "noise_strength"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "str"
+                },
+                "default": "'empty'",
+                "kind": "positional or keyword",
+                "name": "noise_id"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "float"
+                },
+                "default": "1.0",
+                "kind": "positional or keyword",
+                "name": "contrast"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "float"
+                },
+                "default": "0.0",
+                "kind": "positional or keyword",
+                "name": "smoothing_radius"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "Optional"
+                  },
+                  "slice": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "str"
+                  }
+                },
+                "default": "None",
+                "kind": "positional or keyword",
+                "name": "shift_noise_id"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "float"
+                },
+                "default": "0.0",
+                "kind": "positional or keyword",
+                "name": "max_rgb_shift"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "tuple"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "float"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "float"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "float"
+                      }
+                    ],
+                    "implicit": true
+                  }
+                },
+                "default": {
+                  "cls": "ExprTuple",
+                  "elements": [
+                    "0.0",
+                    "0.0",
+                    "0.0"
+                  ],
+                  "implicit": false
+                },
+                "kind": "positional or keyword",
+                "name": "rgb_shift_vector"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "bool"
+                },
+                "default": "True",
+                "kind": "positional or keyword",
+                "name": "enabled"
+              }
+            ],
+            "path": "theme_engine.ThemeRuntimeSpec.__init__",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L0-L0"
+          },
+          "blur_px": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "float"
+            },
+            "endlineno": 45,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "class-attribute",
+              "instance-attribute"
+            ],
+            "lineno": 45,
+            "name": "blur_px",
+            "path": "theme_engine.ThemeRuntimeSpec.blur_px",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L45-L45",
+            "value": "0.0"
+          },
+          "contrast": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "float"
+            },
+            "endlineno": 48,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "class-attribute",
+              "instance-attribute"
+            ],
+            "lineno": 48,
+            "name": "contrast",
+            "path": "theme_engine.ThemeRuntimeSpec.contrast",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L48-L48",
+            "value": "1.0"
+          },
+          "enabled": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "bool"
+            },
+            "endlineno": 56,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "class-attribute",
+              "instance-attribute"
+            ],
+            "lineno": 56,
+            "name": "enabled",
+            "path": "theme_engine.ThemeRuntimeSpec.enabled",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L56-L56",
+            "value": "True"
+          },
+          "label": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "str"
+            },
+            "endlineno": 40,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 40,
+            "name": "label",
+            "path": "theme_engine.ThemeRuntimeSpec.label",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L40-L40"
+          },
+          "max_rgb_shift": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "float"
+            },
+            "endlineno": 53,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "class-attribute",
+              "instance-attribute"
+            ],
+            "lineno": 53,
+            "name": "max_rgb_shift",
+            "path": "theme_engine.ThemeRuntimeSpec.max_rgb_shift",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L53-L53",
+            "value": "0.0"
+          },
+          "noise_id": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "str"
+            },
+            "endlineno": 47,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "class-attribute",
+              "instance-attribute"
+            ],
+            "lineno": 47,
+            "name": "noise_id",
+            "path": "theme_engine.ThemeRuntimeSpec.noise_id",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L47-L47",
+            "value": "'empty'"
+          },
+          "noise_strength": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "float"
+            },
+            "endlineno": 46,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "class-attribute",
+              "instance-attribute"
+            ],
+            "lineno": 46,
+            "name": "noise_strength",
+            "path": "theme_engine.ThemeRuntimeSpec.noise_strength",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L46-L46",
+            "value": "0.0"
+          },
+          "rgb": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "tuple"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 42,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 42,
+            "name": "rgb",
+            "path": "theme_engine.ThemeRuntimeSpec.rgb",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L42-L42"
+          },
+          "rgb_shift_vector": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "tuple"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 54,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "class-attribute",
+              "instance-attribute"
+            ],
+            "lineno": 54,
+            "name": "rgb_shift_vector",
+            "path": "theme_engine.ThemeRuntimeSpec.rgb_shift_vector",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L54-L54",
+            "value": {
+              "cls": "ExprTuple",
+              "elements": [
+                "0.0",
+                "0.0",
+                "0.0"
+              ],
+              "implicit": false
+            }
+          },
+          "shift_noise_id": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Optional"
+              },
+              "slice": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "str"
+              }
+            },
+            "endlineno": 52,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "class-attribute",
+              "instance-attribute"
+            ],
+            "lineno": 52,
+            "name": "shift_noise_id",
+            "path": "theme_engine.ThemeRuntimeSpec.shift_noise_id",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L52-L52",
+            "value": "None"
+          },
+          "smoothing_radius": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "float"
+            },
+            "endlineno": 50,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "class-attribute",
+              "instance-attribute"
+            ],
+            "lineno": 50,
+            "name": "smoothing_radius",
+            "path": "theme_engine.ThemeRuntimeSpec.smoothing_radius",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L50-L50",
+            "value": "0.0"
+          },
+          "strength": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "float"
+            },
+            "endlineno": 44,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "class-attribute",
+              "instance-attribute"
+            ],
+            "lineno": 44,
+            "name": "strength",
+            "path": "theme_engine.ThemeRuntimeSpec.strength",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L44-L44",
+            "value": "1.0"
+          },
+          "theme_id": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "int"
+            },
+            "endlineno": 41,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 41,
+            "name": "theme_id",
+            "path": "theme_engine.ThemeRuntimeSpec.theme_id",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L41-L41"
+          }
+        },
+        "name": "ThemeRuntimeSpec",
+        "path": "theme_engine.ThemeRuntimeSpec",
+        "relative_filepath": "landweaverserver/render/theme_engine.py",
+        "relative_package_filepath": "render/theme_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L20-L56"
+      },
+      "ThemeTileContext": {
+        "analysis": "static",
+        "bases": [],
+        "decorators": [
+          {
+            "endlineno": 59,
+            "lineno": 59,
+            "value": {
+              "arguments": [
+                {
+                  "cls": "ExprKeyword",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "dataclass"
+                  },
+                  "name": "slots",
+                  "value": "True"
+                }
+              ],
+              "cls": "ExprCall",
+              "function": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "dataclass"
+              }
+            }
+          }
+        ],
+        "docstring": {
+          "endlineno": 68,
+          "lineno": 61,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Per-tile shared theme analysis."
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprAttribute",
+                    "values": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "np"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "ndarray"
+                      }
+                    ]
+                  },
+                  "description": "Raw or smoothed theme ID raster for the tile.",
+                  "name": "theme_ids"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "set"
+                    },
+                    "slice": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "int"
+                    }
+                  },
+                  "description": "Set of theme IDs present in this tile.",
+                  "name": "present_ids"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "list"
+                    },
+                    "slice": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "ThemeRuntimeSpec"
+                    }
+                  },
+                  "description": "Active runtime specs that are both configured and present.",
+                  "name": "active_specs"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "Dict"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "int"
+                        },
+                        {
+                          "cls": "ExprAttribute",
+                          "values": [
+                            {
+                              "cls": "ExprName",
+                              "member": null,
+                              "name": "np"
+                            },
+                            {
+                              "cls": "ExprName",
+                              "member": null,
+                              "name": "ndarray"
+                            }
+                          ]
+                        }
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "Binary float masks keyed by theme ID.",
+                  "name": "masks_by_id"
+                }
+              ]
+            }
+          ],
+          "value": "Per-tile shared theme analysis.\n\nArgs:\n    theme_ids: Raw or smoothed theme ID raster for the tile.\n    present_ids: Set of theme IDs present in this tile.\n    active_specs: Active runtime specs that are both configured and present.\n    masks_by_id: Binary float masks keyed by theme ID."
+        },
+        "endlineno": 73,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "class",
+        "labels": [
+          "dataclass"
+        ],
+        "lineno": 59,
+        "members": {
+          "__init__": {
+            "decorators": [],
+            "endlineno": 0,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": true,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 0,
+            "name": "__init__",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprAttribute",
+                  "values": [
+                    {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "np"
+                    },
+                    {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "ndarray"
+                    }
+                  ]
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "theme_ids"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "set"
+                  },
+                  "slice": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  }
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "present_ids"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "list"
+                  },
+                  "slice": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "ThemeRuntimeSpec"
+                  }
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "active_specs"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "Dict"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "int"
+                      },
+                      {
+                        "cls": "ExprAttribute",
+                        "values": [
+                          {
+                            "cls": "ExprName",
+                            "member": null,
+                            "name": "np"
+                          },
+                          {
+                            "cls": "ExprName",
+                            "member": null,
+                            "name": "ndarray"
+                          }
+                        ]
+                      }
+                    ],
+                    "implicit": true
+                  }
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "masks_by_id"
+              }
+            ],
+            "path": "theme_engine.ThemeTileContext.__init__",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L0-L0"
+          },
+          "active_specs": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "list"
+              },
+              "slice": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "ThemeRuntimeSpec"
+              }
+            },
+            "endlineno": 72,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 72,
+            "name": "active_specs",
+            "path": "theme_engine.ThemeTileContext.active_specs",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L72-L72"
+          },
+          "masks_by_id": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Dict"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  },
+                  {
+                    "cls": "ExprAttribute",
+                    "values": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "np"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "ndarray"
+                      }
+                    ]
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 73,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 73,
+            "name": "masks_by_id",
+            "path": "theme_engine.ThemeTileContext.masks_by_id",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L73-L73"
+          },
+          "present_ids": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "set"
+              },
+              "slice": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "int"
+              }
+            },
+            "endlineno": 71,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 71,
+            "name": "present_ids",
+            "path": "theme_engine.ThemeTileContext.present_ids",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L71-L71"
+          },
+          "theme_ids": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprAttribute",
+              "values": [
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "np"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "ndarray"
+                }
+              ]
+            },
+            "endlineno": 70,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 70,
+            "name": "theme_ids",
+            "path": "theme_engine.ThemeTileContext.theme_ids",
+            "relative_filepath": "landweaverserver/render/theme_engine.py",
+            "relative_package_filepath": "render/theme_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L70-L70"
+          }
+        },
+        "name": "ThemeTileContext",
+        "path": "theme_engine.ThemeTileContext",
+        "relative_filepath": "landweaverserver/render/theme_engine.py",
+        "relative_package_filepath": "render/theme_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L59-L73"
+      },
+      "_parse_color_attr": {
+        "analysis": "static",
+        "endlineno": 5,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "alias",
+        "lineno": 5,
+        "name": "_parse_color_attr",
+        "path": "theme_engine._parse_color_attr",
+        "runtime": true,
+        "target_path": "landweaverserver.render.qml_palette._parse_color_attr"
+      },
+      "collections": {
+        "analysis": "static",
+        "endlineno": 1,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 1,
+        "name": "collections",
+        "path": "theme_engine.collections",
+        "runtime": true,
+        "target_path": "collections"
+      },
+      "dataclass": {
+        "analysis": "static",
+        "endlineno": 2,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 2,
+        "name": "dataclass",
+        "path": "theme_engine.dataclass",
+        "runtime": true,
+        "target_path": "dataclasses.dataclass"
+      },
+      "np": {
+        "analysis": "static",
+        "endlineno": 8,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 8,
+        "name": "np",
+        "path": "theme_engine.np",
+        "runtime": true,
+        "target_path": "numpy"
+      },
+      "optimized_blur": {
+        "analysis": "static",
+        "endlineno": 7,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 7,
+        "name": "optimized_blur",
+        "path": "theme_engine.optimized_blur",
+        "runtime": true,
+        "target_path": "landweaverserver.render.utils.optimized_blur"
+      },
+      "refine_signal": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 411,
+          "lineno": 361,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Refine a two-dimensional category or factor mask with blur and noise.\n\nThe input is clipped to 0\u20131, optionally blurred and noise-modulated, then\nshaped by contrast and strength. Configuration is read from either a\nmapping or a parameter object; missing fields use the defaults below."
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprAttribute",
+                    "values": [
+                      {
+                        "cls": "ExprName",
+                        "member": "refine_signal",
+                        "name": "np"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "ndarray"
+                      }
+                    ]
+                  },
+                  "description": "Two-dimensional source influence mask.",
+                  "name": "mask"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "refine_signal",
+                    "name": "Any"
+                  },
+                  "description": "Mapping or object carrying refinement configuration.",
+                  "name": "params"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "refine_signal",
+                    "name": "Any"
+                  },
+                  "description": "Rendering context providing noise profiles and window geometry.",
+                  "name": "ctx"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "refine_signal",
+                    "name": "str"
+                  },
+                  "description": "Optional name included in shape-validation diagnostics.",
+                  "name": "diag_name",
+                  "value": "None"
+                }
+              ]
+            },
+            {
+              "kind": "admonition",
+              "title": "Configuration",
+              "value": {
+                "annotation": "configuration",
+                "description": "blur_px:\n    Gaussian blur radius in pixels. Zero is neutral; positive values\n    soften the edges before noise modulation.\n\nnoise_strength:\n    Contribution of noise to the refined mask. Zero disables noise;\n    positive values reduce the signal according to the selected profile.\n\nnoise_atten_power:\n    Controls how noise amplitude follows the current mask signal.\n    Zero is neutral and applies equal relative noise strength throughout\n    positive signal regions. Larger values increasingly suppress noise\n    on faint edges while retaining it in strongly covered interiors.\n\nnoise_id:\n    Name of the noise profile sampled for mask modulation. ``none``\n    disables noise regardless of ``noise_strength``.\n\ncontrast:\n    Gain around the mask midpoint of 0.5. One is neutral; larger\n    values sharpen differences and smaller values compress them.\n\nstrength:\n    Multiplies the result before final clipping to 0\u20131. One is neutral;\n    zero suppresses the signal entirely.\n\npreserve_zero:\n    When true, multiplies the refined result by the original mask,\n    ensuring pixels with zero source signal remain zero after blurring.\n    False is the default and permits softened transitions beyond edges."
+              }
+            },
+            {
+              "kind": "returns",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprAttribute",
+                    "values": [
+                      {
+                        "cls": "ExprName",
+                        "member": "refine_signal",
+                        "name": "np"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "ndarray"
+                      }
+                    ]
+                  },
+                  "description": "A two-dimensional float32-compatible influence array clipped to 0\u20131.",
+                  "name": ""
+                }
+              ]
+            },
+            {
+              "kind": "raises",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "ValueError"
+                  },
+                  "description": "If the input mask is not two-dimensional, or the selected\nnoise provider returns an incompatible shape."
+                }
+              ]
+            }
+          ],
+          "value": "Refine a two-dimensional category or factor mask with blur and noise.\n\nThe input is clipped to 0\u20131, optionally blurred and noise-modulated, then\nshaped by contrast and strength. Configuration is read from either a\nmapping or a parameter object; missing fields use the defaults below.\n\nArgs:\n    mask: Two-dimensional source influence mask.\n    params: Mapping or object carrying refinement configuration.\n    ctx: Rendering context providing noise profiles and window geometry.\n    diag_name: Optional name included in shape-validation diagnostics.\n\nConfiguration:\n    blur_px:\n        Gaussian blur radius in pixels. Zero is neutral; positive values\n        soften the edges before noise modulation.\n\n    noise_strength:\n        Contribution of noise to the refined mask. Zero disables noise;\n        positive values reduce the signal according to the selected profile.\n\n    noise_atten_power:\n        Controls how noise amplitude follows the current mask signal.\n        Zero is neutral and applies equal relative noise strength throughout\n        positive signal regions. Larger values increasingly suppress noise\n        on faint edges while retaining it in strongly covered interiors.\n\n    noise_id:\n        Name of the noise profile sampled for mask modulation. ``none``\n        disables noise regardless of ``noise_strength``.\n\n    contrast:\n        Gain around the mask midpoint of 0.5. One is neutral; larger\n        values sharpen differences and smaller values compress them.\n\n    strength:\n        Multiplies the result before final clipping to 0\u20131. One is neutral;\n        zero suppresses the signal entirely.\n\n    preserve_zero:\n        When true, multiplies the refined result by the original mask,\n        ensuring pixels with zero source signal remain zero after blurring.\n        False is the default and permits softened transitions beyond edges.\n\nReturns:\n    A two-dimensional float32-compatible influence array clipped to 0\u20131.\n\nRaises:\n    ValueError: If the input mask is not two-dimensional, or the selected\n        noise provider returns an incompatible shape."
+        },
+        "endlineno": 471,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/theme_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "function",
+        "lineno": 360,
+        "name": "refine_signal",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprAttribute",
+              "values": [
+                {
+                  "cls": "ExprName",
+                  "member": "refine_signal",
+                  "name": "np"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "ndarray"
+                }
+              ]
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "mask"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "refine_signal",
+              "name": "Any"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "params"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "refine_signal",
+              "name": "Any"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "ctx"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "refine_signal",
+              "name": "str"
+            },
+            "default": "None",
+            "kind": "positional or keyword",
+            "name": "diag_name"
+          }
+        ],
+        "path": "theme_engine.refine_signal",
+        "relative_filepath": "landweaverserver/render/theme_engine.py",
+        "relative_package_filepath": "render/theme_engine.py",
+        "returns": {
+          "cls": "ExprAttribute",
+          "values": [
+            {
+              "cls": "ExprName",
+              "member": "refine_signal",
+              "name": "np"
+            },
+            {
+              "cls": "ExprName",
+              "member": null,
+              "name": "ndarray"
+            }
+          ]
+        },
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/theme_engine.py#L360-L471"
+      }
+    },
+    "name": "theme_engine",
+    "path": "theme_engine",
+    "relative_filepath": "landweaverserver/render/theme_engine.py",
+    "relative_package_filepath": "render/theme_engine.py",
+    "runtime": true
+  }
+}

@@ -1,0 +1,3038 @@
+{
+  "noise_engine": {
+    "analysis": "static",
+    "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+    "git_info": {
+      "commit_hash": "54babd63fe550ddec8c5d480b6186b4a99e0ef5e",
+      "remote_url": "https://github.com/corb555/ThematicRender",
+      "repository": "/Users/mike/Documents/PyCharm/LandWeaverServer",
+      "service": "github"
+    },
+    "imports": {
+      "Any": "typing.Any",
+      "Dict": "typing.Dict",
+      "NoiseProvider": "landweaverserver.render.noise_library.NoiseProvider",
+      "Optional": "typing.Optional",
+      "SharedMemory": "multiprocessing.shared_memory.SharedMemory",
+      "concurrent": "concurrent",
+      "dataclass": "dataclasses.dataclass",
+      "datetime": "datetime.datetime",
+      "hashlib": "hashlib",
+      "np": "numpy"
+    },
+    "is_class_private": false,
+    "is_deprecated": false,
+    "is_exported": false,
+    "is_imported": false,
+    "is_private": false,
+    "is_public": true,
+    "is_special": false,
+    "is_wildcard_exposed": false,
+    "kind": "module",
+    "members": {
+      "Any": {
+        "analysis": "static",
+        "endlineno": 85,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 85,
+        "name": "Any",
+        "path": "noise_engine.Any",
+        "runtime": true,
+        "target_path": "typing.Any"
+      },
+      "Dict": {
+        "analysis": "static",
+        "endlineno": 85,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 85,
+        "name": "Dict",
+        "path": "noise_engine.Dict",
+        "runtime": true,
+        "target_path": "typing.Dict"
+      },
+      "NoiseEngine": {
+        "analysis": "static",
+        "bases": [],
+        "decorators": [],
+        "docstring": {
+          "endlineno": 228,
+          "lineno": 187,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Generate seamless, multi-scale, spatially correlated noise for terrain rendering.\n\nThe noise engine creates continuous random raster fields with smooth, irregular\nspatial patterns. These patterns resemble organic patches, mottling, and broad\nvariations used to introduce natural-looking irregularity into rendered maps.\n\nNoise profiles blend multiple spatial scales to pair fine textures with broad\nstructures. Each scale is generated independently and summed according to its\nconfigured weight. Periodic sampling ensures seamless rendering across tile\nboundaries."
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": null,
+                  "description": "Configuration provider exposing ``get_global(name, default)``.",
+                  "name": "cfg"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "__init__",
+                      "name": "Dict"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": "__init__",
+                          "name": "str"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": "__init__",
+                          "name": "Any"
+                        }
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "Mapping of noise profile identifiers to configurations.",
+                  "name": "profiles"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "__init__",
+                    "name": "bool"
+                  },
+                  "description": "Whether this process creates and owns shared-memory\ncaches. Workers use existing caches as consumers.",
+                  "name": "create_shm",
+                  "value": "False"
+                }
+              ]
+            },
+            {
+              "kind": "admonition",
+              "title": "Configuration",
+              "value": {
+                "annotation": "configuration",
+                "description": "sigmas:\n    Spatial scales of the noise layers, in pixels. Small values\n    produce fine texture; large values produce broad patterns.\n    Each value corresponds to a weight.\n\nweights:\n    Relative strength of each noise layer, in the same order\n    as ``sigmas``. Larger values emphasize that scale.\n    Nonpositive values disable the corresponding layer.\n\nstretch:\n    Vertical and horizontal scale multipliers, specified as\n    ``[vertical, horizontal]``. ``[1, 1]`` produces rounded,\n    isotropic patterns. Unequal values elongate features\n    along the corresponding direction.\n\nseed_offset:\n    Offset added to the global random seed. Changes the\n    pattern while preserving its scale, shape, and balance.\n    Use different offsets for independent profiles."
+              }
+            },
+            {
+              "kind": "raises",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "ValueError"
+                  },
+                  "description": "If padding is insufficient for seamless tile sampling."
+                }
+              ]
+            }
+          ],
+          "value": "Generate seamless, multi-scale, spatially correlated noise for terrain rendering.\n\nThe noise engine creates continuous random raster fields with smooth, irregular\nspatial patterns. These patterns resemble organic patches, mottling, and broad\nvariations used to introduce natural-looking irregularity into rendered maps.\n\nNoise profiles blend multiple spatial scales to pair fine textures with broad\nstructures. Each scale is generated independently and summed according to its\nconfigured weight. Periodic sampling ensures seamless rendering across tile\nboundaries.\n\nArgs:\n    cfg: Configuration provider exposing ``get_global(name, default)``.\n    profiles: Mapping of noise profile identifiers to configurations.\n    create_shm: Whether this process creates and owns shared-memory\n        caches. Workers use existing caches as consumers.\n\nConfiguration:\n    sigmas:\n        Spatial scales of the noise layers, in pixels. Small values\n        produce fine texture; large values produce broad patterns.\n        Each value corresponds to a weight.\n\n    weights:\n        Relative strength of each noise layer, in the same order\n        as ``sigmas``. Larger values emphasize that scale.\n        Nonpositive values disable the corresponding layer.\n\n    stretch:\n        Vertical and horizontal scale multipliers, specified as\n        ``[vertical, horizontal]``. ``[1, 1]`` produces rounded,\n        isotropic patterns. Unequal values elongate features\n        along the corresponding direction.\n\n    seed_offset:\n        Offset added to the global random seed. Changes the\n        pattern while preserving its scale, shape, and balance.\n        Use different offsets for independent profiles.\n\nRaises:\n    ValueError: If padding is insufficient for seamless tile sampling."
+        },
+        "endlineno": 431,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "class",
+        "lineno": 186,
+        "members": {
+          "__init__": {
+            "analysis": "static",
+            "decorators": [],
+            "endlineno": 253,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": true,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 230,
+            "name": "__init__",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "cfg"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": "__init__",
+                    "name": "Dict"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": "__init__",
+                        "name": "str"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": "__init__",
+                        "name": "Any"
+                      }
+                    ],
+                    "implicit": true
+                  }
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "profiles"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "__init__",
+                  "name": "bool"
+                },
+                "default": "False",
+                "kind": "positional or keyword",
+                "name": "create_shm"
+              }
+            ],
+            "path": "noise_engine.NoiseEngine.__init__",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L230-L253"
+          },
+          "_create_profile_caches": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 283,
+              "lineno": 256,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Generate all configured noise profiles concurrently.\n\nRuns FFT-based generation in a :class:`concurrent.futures.ThreadPoolExecutor`\nto overlap CPU-bound synthesis and memory allocation across available\ncores before rendering tasks commence.\n\nWhy Use Shared-Memory Caching?\n------------------------------\nGenerating multi-octave FFT fields at high resolutions (such as 2048x2048)\ninvolves significant floating-point arithmetic. Rather than having each\nrendering worker independently generate identical noise fields or transfer\nlarge NumPy arrays via inter-process communication (IPC) serialization/pickling,\nthe owner process populates an OS-level shared-memory segment once. Worker\nprocesses then map directly to the raw memory buffer, allowing sub-millisecond\nzero-copy slicing across arbitrarily many worker threads or processes.\n\nPeriodic Padding for Tile Stitching:\n-----------------------------------\nWhen rendering map/raster tiles that cross the core noise boundary, sampling\nlogic would normally need expensive modulus operations or piecewise assembly.\nThis engine writes periodic padding (sized larger than ``_MAX_RENDER_TILE_SIZE``)\ndirectly into the shared buffer, allowing spatial workers to perform contiguous,\nout-of-bounds array slices without wrapping math or seam artifacts."
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "_create_profile_caches",
+                        "name": "int"
+                      },
+                      "description": "Global master seed shared by all profiles. Each profile\nadds its own configured offset to ensure uncorrelated outputs.",
+                      "name": "base_seed"
+                    }
+                  ]
+                }
+              ],
+              "value": "Generate all configured noise profiles concurrently.\n\nRuns FFT-based generation in a :class:`concurrent.futures.ThreadPoolExecutor`\nto overlap CPU-bound synthesis and memory allocation across available\ncores before rendering tasks commence.\n\nWhy Use Shared-Memory Caching?\n------------------------------\nGenerating multi-octave FFT fields at high resolutions (such as 2048x2048)\ninvolves significant floating-point arithmetic. Rather than having each\nrendering worker independently generate identical noise fields or transfer\nlarge NumPy arrays via inter-process communication (IPC) serialization/pickling,\nthe owner process populates an OS-level shared-memory segment once. Worker\nprocesses then map directly to the raw memory buffer, allowing sub-millisecond\nzero-copy slicing across arbitrarily many worker threads or processes.\n\nPeriodic Padding for Tile Stitching:\n-----------------------------------\nWhen rendering map/raster tiles that cross the core noise boundary, sampling\nlogic would normally need expensive modulus operations or piecewise assembly.\nThis engine writes periodic padding (sized larger than ``_MAX_RENDER_TILE_SIZE``)\ndirectly into the shared buffer, allowing spatial workers to perform contiguous,\nout-of-bounds array slices without wrapping math or seam artifacts.\n\nArgs:\n    base_seed: Global master seed shared by all profiles. Each profile\n        adds its own configured offset to ensure uncorrelated outputs."
+            },
+            "endlineno": 290,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": true,
+            "is_public": false,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 255,
+            "name": "_create_profile_caches",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "_create_profile_caches",
+                  "name": "int"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "base_seed"
+              }
+            ],
+            "path": "noise_engine.NoiseEngine._create_profile_caches",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L255-L290"
+          },
+          "_generate_and_cache_profile": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 306,
+              "lineno": 294,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Generate one profile and store its padded tile in shared memory.\n\nThis method synthesizes the raw multi-octave tile, applies a secondary\ntoroidal roll-mix to destroy macro-scale symmetry, unlinks any stale\nIPC segments with the same identifier, and copies the padded data\ninto an active :class:`multiprocessing.shared_memory.SharedMemory` buffer."
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "_generate_and_cache_profile",
+                        "name": "str"
+                      },
+                      "description": "Configured unique profile identifier.",
+                      "name": "noise_id"
+                    },
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "_generate_and_cache_profile",
+                        "name": "Any"
+                      },
+                      "description": "Object containing octave scales (``sigmas``), amplitudes\n(``weights``), aspect stretch factors (``stretch``), and seed delta.",
+                      "name": "profile"
+                    },
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "_generate_and_cache_profile",
+                        "name": "int"
+                      },
+                      "description": "Global seed to combine with the profile seed offset.",
+                      "name": "base_seed"
+                    }
+                  ]
+                }
+              ],
+              "value": "Generate one profile and store its padded tile in shared memory.\n\nThis method synthesizes the raw multi-octave tile, applies a secondary\ntoroidal roll-mix to destroy macro-scale symmetry, unlinks any stale\nIPC segments with the same identifier, and copies the padded data\ninto an active :class:`multiprocessing.shared_memory.SharedMemory` buffer.\n\nArgs:\n    noise_id: Configured unique profile identifier.\n    profile: Object containing octave scales (``sigmas``), amplitudes\n        (``weights``), aspect stretch factors (``stretch``), and seed delta.\n    base_seed: Global seed to combine with the profile seed offset."
+            },
+            "endlineno": 325,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": true,
+            "is_public": false,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 292,
+            "name": "_generate_and_cache_profile",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "_generate_and_cache_profile",
+                  "name": "str"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "noise_id"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "_generate_and_cache_profile",
+                  "name": "Any"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "profile"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "_generate_and_cache_profile",
+                  "name": "int"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "base_seed"
+              }
+            ],
+            "path": "noise_engine.NoiseEngine._generate_and_cache_profile",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L292-L325"
+          },
+          "_remove_existing_cache": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 327,
+                "lineno": 327,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 329,
+              "lineno": 329,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Remove a stale shared-memory cache if one is present."
+                }
+              ],
+              "value": "Remove a stale shared-memory cache if one is present."
+            },
+            "endlineno": 338,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": true,
+            "is_public": false,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 327,
+            "name": "_remove_existing_cache",
+            "parameters": [
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "_remove_existing_cache",
+                  "name": "str"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "shared_memory_name"
+              }
+            ],
+            "path": "noise_engine.NoiseEngine._remove_existing_cache",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L327-L338"
+          },
+          "_write_periodic_padding": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 357,
+              "lineno": 342,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Copy a core tile and its wrapped border into the cache buffer.\n\nConstructs a toroidal buffer layout:\n```\n+-------------------------+-------------------------+\n|  Core Tile              | Left edge copied here   |\n|  [core_size, core_size] | [core_size, pad_size]   |\n+-------------------------+-------------------------+\n|  Top edge copied here   | Top-left corner copy    |\n|  [pad_size, core_size]  | [pad_size, pad_size]    |\n+-------------------------+-------------------------+\n```\nThis layout guarantees that any window of size <= ``pad_size`` starting\nwithin ``core_size`` can be sliced as a contiguous 2D block without\nindex wrapping."
+                }
+              ],
+              "value": "Copy a core tile and its wrapped border into the cache buffer.\n\nConstructs a toroidal buffer layout:\n```\n+-------------------------+-------------------------+\n|  Core Tile              | Left edge copied here   |\n|  [core_size, core_size] | [core_size, pad_size]   |\n+-------------------------+-------------------------+\n|  Top edge copied here   | Top-left corner copy    |\n|  [pad_size, core_size]  | [pad_size, pad_size]    |\n+-------------------------+-------------------------+\n```\nThis layout guarantees that any window of size <= ``pad_size`` starting\nwithin ``core_size`` can be sliced as a contiguous 2D block without\nindex wrapping."
+            },
+            "endlineno": 364,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": true,
+            "is_public": false,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 340,
+            "name": "_write_periodic_padding",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprAttribute",
+                  "values": [
+                    {
+                      "cls": "ExprName",
+                      "member": "_write_periodic_padding",
+                      "name": "np"
+                    },
+                    {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "ndarray"
+                    }
+                  ]
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "shared_array"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprAttribute",
+                  "values": [
+                    {
+                      "cls": "ExprName",
+                      "member": "_write_periodic_padding",
+                      "name": "np"
+                    },
+                    {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "ndarray"
+                    }
+                  ]
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "core_tile"
+              }
+            ],
+            "path": "noise_engine.NoiseEngine._write_periodic_padding",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L340-L364"
+          },
+          "attach_providers_shm": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 371,
+              "lineno": 367,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Attach every provider handle during a worker's process switch.\n\nMust be called inside worker subprocesses before attempting to slice\nor read noise arrays."
+                }
+              ],
+              "value": "Attach every provider handle during a worker's process switch.\n\nMust be called inside worker subprocesses before attempting to slice\nor read noise arrays."
+            },
+            "endlineno": 373,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 366,
+            "name": "attach_providers_shm",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              }
+            ],
+            "path": "noise_engine.NoiseEngine.attach_providers_shm",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L366-L373"
+          },
+          "cleanup": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 400,
+              "lineno": 392,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Release all noise-provider shared-memory resources."
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "cleanup",
+                        "name": "bool"
+                      },
+                      "description": "If ``True``, mark the OS-level shared-memory segments for\nimmediate destruction. This must only be invoked by the root\norchestrator during system shutdown. Workers must pass ``False``\nto close their local handles without destroying the underlying\nbuffer for sibling processes.",
+                      "name": "unlink",
+                      "value": "False"
+                    }
+                  ]
+                }
+              ],
+              "value": "Release all noise-provider shared-memory resources.\n\nArgs:\n    unlink: If ``True``, mark the OS-level shared-memory segments for\n        immediate destruction. This must only be invoked by the root\n        orchestrator during system shutdown. Workers must pass ``False``\n        to close their local handles without destroying the underlying\n        buffer for sibling processes."
+            },
+            "endlineno": 416,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 391,
+            "name": "cleanup",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "cleanup",
+                  "name": "bool"
+                },
+                "default": "False",
+                "kind": "positional or keyword",
+                "name": "unlink"
+              }
+            ],
+            "path": "noise_engine.NoiseEngine.cleanup",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L391-L416"
+          },
+          "core_size": {
+            "analysis": "static",
+            "endlineno": 236,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 236,
+            "name": "core_size",
+            "path": "noise_engine.NoiseEngine.core_size",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L236-L236",
+            "value": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "_CORE_NOISE_SIZE"
+            }
+          },
+          "detach_providers_shm": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 376,
+              "lineno": 376,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Close every provider handle during worker job finalization."
+                }
+              ],
+              "value": "Close every provider handle during worker job finalization."
+            },
+            "endlineno": 378,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 375,
+            "name": "detach_providers_shm",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              }
+            ],
+            "path": "noise_engine.NoiseEngine.detach_providers_shm",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L375-L378"
+          },
+          "get": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 388,
+              "lineno": 381,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Return the provider registered for a noise profile, if present."
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "get",
+                        "name": "str"
+                      },
+                      "description": "Configured profile identifier.",
+                      "name": "noise_id"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": {
+                        "cls": "ExprSubscript",
+                        "left": {
+                          "cls": "ExprName",
+                          "member": "get",
+                          "name": "Optional"
+                        },
+                        "slice": {
+                          "cls": "ExprName",
+                          "member": "get",
+                          "name": "NoiseProvider"
+                        }
+                      },
+                      "description": "The matching :class:`NoiseProvider`, or ``None`` if unrecognized.",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Return the provider registered for a noise profile, if present.\n\nArgs:\n    noise_id: Configured profile identifier.\n\nReturns:\n    The matching :class:`NoiseProvider`, or ``None`` if unrecognized."
+            },
+            "endlineno": 389,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 380,
+            "name": "get",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "get",
+                  "name": "str"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "noise_id"
+              }
+            ],
+            "path": "noise_engine.NoiseEngine.get",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "returns": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": "get",
+                "name": "Optional"
+              },
+              "slice": {
+                "cls": "ExprName",
+                "member": "get",
+                "name": "NoiseProvider"
+              }
+            },
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L380-L389"
+          },
+          "pad_size": {
+            "analysis": "static",
+            "endlineno": 237,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 237,
+            "name": "pad_size",
+            "path": "noise_engine.NoiseEngine.pad_size",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L237-L237",
+            "value": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "_PERIODIC_PADDING_SIZE"
+            }
+          },
+          "padded_shape": {
+            "analysis": "static",
+            "endlineno": 241,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 241,
+            "name": "padded_shape",
+            "path": "noise_engine.NoiseEngine.padded_shape",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L241-L241",
+            "value": {
+              "cls": "ExprTuple",
+              "elements": [
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "padded_size"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "padded_size"
+                }
+              ],
+              "implicit": false
+            }
+          },
+          "previous_ts": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Optional"
+              },
+              "slice": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "datetime"
+              }
+            },
+            "endlineno": 231,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 231,
+            "name": "previous_ts",
+            "path": "noise_engine.NoiseEngine.previous_ts",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L231-L231",
+            "value": "None"
+          },
+          "profiles": {
+            "analysis": "static",
+            "endlineno": 232,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 232,
+            "name": "profiles",
+            "path": "noise_engine.NoiseEngine.profiles",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L232-L232",
+            "value": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "profiles"
+            }
+          },
+          "providers": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "Dict"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "str"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "NoiseProvider"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 243,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 243,
+            "name": "providers",
+            "path": "noise_engine.NoiseEngine.providers",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L243-L243",
+            "value": {
+              "cls": "ExprDict",
+              "keys": [],
+              "values": []
+            }
+          },
+          "showtime": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 423,
+              "lineno": 419,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Print a timestamp and elapsed time for an informal diagnostic step."
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "showtime",
+                        "name": "str"
+                      },
+                      "description": "Description of the event being timed.",
+                      "name": "msg"
+                    }
+                  ]
+                }
+              ],
+              "value": "Print a timestamp and elapsed time for an informal diagnostic step.\n\nArgs:\n    msg: Description of the event being timed."
+            },
+            "endlineno": 431,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 418,
+            "name": "showtime",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "showtime",
+                  "name": "str"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "msg"
+              }
+            ],
+            "path": "noise_engine.NoiseEngine.showtime",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L418-L431"
+          }
+        },
+        "name": "NoiseEngine",
+        "path": "noise_engine.NoiseEngine",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L186-L431"
+      },
+      "NoiseParams": {
+        "analysis": "static",
+        "bases": [],
+        "decorators": [
+          {
+            "endlineno": 107,
+            "lineno": 107,
+            "value": {
+              "arguments": [
+                {
+                  "cls": "ExprKeyword",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "dataclass"
+                  },
+                  "name": "frozen",
+                  "value": "True"
+                },
+                {
+                  "cls": "ExprKeyword",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "dataclass"
+                  },
+                  "name": "slots",
+                  "value": "True"
+                }
+              ],
+              "cls": "ExprCall",
+              "function": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "dataclass"
+              }
+            }
+          }
+        ],
+        "docstring": {
+          "endlineno": 117,
+          "lineno": 109,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Fully resolved inputs for one deterministic production noise field."
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "tuple"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "float"
+                        },
+                        "..."
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "Gaussian scales in pixels.",
+                  "name": "sigmas"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "tuple"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "float"
+                        },
+                        "..."
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "Contribution of each corresponding scale.",
+                  "name": "weights"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "tuple"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "float"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "float"
+                        }
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "Vertical and horizontal scale multipliers.",
+                  "name": "stretch",
+                  "value": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      "1.0",
+                      "1.0"
+                    ],
+                    "implicit": false
+                  }
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  },
+                  "description": "Effective seed, including any profile-specific offset.",
+                  "name": "seed",
+                  "value": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "_DEFAULT_NOISE_SEED"
+                  }
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "tuple"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "int"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "int"
+                        }
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "Core output dimensions as ``(height, width)``.",
+                  "name": "shape",
+                  "value": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "_CORE_NOISE_SIZE"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "_CORE_NOISE_SIZE"
+                      }
+                    ],
+                    "implicit": false
+                  }
+                }
+              ]
+            }
+          ],
+          "value": "Fully resolved inputs for one deterministic production noise field.\n\nArgs:\n    sigmas: Gaussian scales in pixels.\n    weights: Contribution of each corresponding scale.\n    stretch: Vertical and horizontal scale multipliers.\n    seed: Effective seed, including any profile-specific offset.\n    shape: Core output dimensions as ``(height, width)``."
+        },
+        "endlineno": 153,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "class",
+        "labels": [
+          "dataclass"
+        ],
+        "lineno": 107,
+        "members": {
+          "__init__": {
+            "decorators": [],
+            "endlineno": 0,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": true,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 0,
+            "name": "__init__",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "tuple"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "float"
+                      },
+                      "..."
+                    ],
+                    "implicit": true
+                  }
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "sigmas"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "tuple"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "float"
+                      },
+                      "..."
+                    ],
+                    "implicit": true
+                  }
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "weights"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "tuple"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "float"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "float"
+                      }
+                    ],
+                    "implicit": true
+                  }
+                },
+                "default": {
+                  "cls": "ExprTuple",
+                  "elements": [
+                    "1.0",
+                    "1.0"
+                  ],
+                  "implicit": false
+                },
+                "kind": "positional or keyword",
+                "name": "stretch"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "int"
+                },
+                "default": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "_DEFAULT_NOISE_SEED"
+                },
+                "kind": "positional or keyword",
+                "name": "seed"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "tuple"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "int"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "int"
+                      }
+                    ],
+                    "implicit": true
+                  }
+                },
+                "default": {
+                  "cls": "ExprTuple",
+                  "elements": [
+                    {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "_CORE_NOISE_SIZE"
+                    },
+                    {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "_CORE_NOISE_SIZE"
+                    }
+                  ],
+                  "implicit": false
+                },
+                "kind": "positional or keyword",
+                "name": "shape"
+              }
+            ],
+            "path": "noise_engine.NoiseParams.__init__",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L0-L0"
+          },
+          "__post_init__": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 126,
+              "lineno": 126,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Reject invalid shapes before allocating FFT arrays."
+                }
+              ],
+              "value": "Reject invalid shapes before allocating FFT arrays."
+            },
+            "endlineno": 130,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": true,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 125,
+            "name": "__post_init__",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              }
+            ],
+            "path": "noise_engine.NoiseParams.__post_init__",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L125-L130"
+          },
+          "from_profile": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 132,
+                "lineno": 132,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "classmethod"
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 146,
+              "lineno": 137,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Resolve a configured profile into immutable generation parameters."
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "from_profile",
+                        "name": "Any"
+                      },
+                      "description": "Object with sigmas, weights, stretch, and seed_offset.",
+                      "name": "profile"
+                    },
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "from_profile",
+                        "name": "int"
+                      },
+                      "description": "Global noise seed before the profile-specific offset.",
+                      "name": "base_seed",
+                      "value": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "_DEFAULT_NOISE_SEED"
+                      }
+                    },
+                    {
+                      "annotation": {
+                        "cls": "ExprSubscript",
+                        "left": {
+                          "cls": "ExprName",
+                          "member": "from_profile",
+                          "name": "tuple"
+                        },
+                        "slice": {
+                          "cls": "ExprTuple",
+                          "elements": [
+                            {
+                              "cls": "ExprName",
+                              "member": "from_profile",
+                              "name": "int"
+                            },
+                            {
+                              "cls": "ExprName",
+                              "member": "from_profile",
+                              "name": "int"
+                            }
+                          ],
+                          "implicit": true
+                        }
+                      },
+                      "description": "Core output dimensions.",
+                      "name": "shape",
+                      "value": {
+                        "cls": "ExprTuple",
+                        "elements": [
+                          {
+                            "cls": "ExprName",
+                            "member": null,
+                            "name": "_CORE_NOISE_SIZE"
+                          },
+                          {
+                            "cls": "ExprName",
+                            "member": null,
+                            "name": "_CORE_NOISE_SIZE"
+                          }
+                        ],
+                        "implicit": false
+                      }
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "from_profile",
+                        "name": "NoiseParams"
+                      },
+                      "description": "Immutable parameters suitable for generation and value comparison.",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Resolve a configured profile into immutable generation parameters.\n\nArgs:\n    profile: Object with sigmas, weights, stretch, and seed_offset.\n    base_seed: Global noise seed before the profile-specific offset.\n    shape: Core output dimensions.\n\nReturns:\n    Immutable parameters suitable for generation and value comparison."
+            },
+            "endlineno": 153,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "classmethod"
+            ],
+            "lineno": 132,
+            "name": "from_profile",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "cls"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "from_profile",
+                  "name": "Any"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "profile"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "from_profile",
+                  "name": "int"
+                },
+                "default": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "_DEFAULT_NOISE_SEED"
+                },
+                "kind": "keyword-only",
+                "name": "base_seed"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": "from_profile",
+                    "name": "tuple"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": "from_profile",
+                        "name": "int"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": "from_profile",
+                        "name": "int"
+                      }
+                    ],
+                    "implicit": true
+                  }
+                },
+                "default": {
+                  "cls": "ExprTuple",
+                  "elements": [
+                    {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "_CORE_NOISE_SIZE"
+                    },
+                    {
+                      "cls": "ExprName",
+                      "member": null,
+                      "name": "_CORE_NOISE_SIZE"
+                    }
+                  ],
+                  "implicit": false
+                },
+                "kind": "keyword-only",
+                "name": "shape"
+              }
+            ],
+            "path": "noise_engine.NoiseParams.from_profile",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "returns": {
+              "cls": "ExprName",
+              "member": "from_profile",
+              "name": "NoiseParams"
+            },
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L132-L153"
+          },
+          "seed": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "int"
+            },
+            "endlineno": 122,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "class-attribute",
+              "instance-attribute"
+            ],
+            "lineno": 122,
+            "name": "seed",
+            "path": "noise_engine.NoiseParams.seed",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L122-L122",
+            "value": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "_DEFAULT_NOISE_SEED"
+            }
+          },
+          "shape": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "tuple"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "int"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 123,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "class-attribute",
+              "instance-attribute"
+            ],
+            "lineno": 123,
+            "name": "shape",
+            "path": "noise_engine.NoiseParams.shape",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L123-L123",
+            "value": {
+              "cls": "ExprTuple",
+              "elements": [
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "_CORE_NOISE_SIZE"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "_CORE_NOISE_SIZE"
+                }
+              ],
+              "implicit": false
+            }
+          },
+          "sigmas": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "tuple"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float"
+                  },
+                  "..."
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 119,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 119,
+            "name": "sigmas",
+            "path": "noise_engine.NoiseParams.sigmas",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L119-L119"
+          },
+          "stretch": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "tuple"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 121,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "class-attribute",
+              "instance-attribute"
+            ],
+            "lineno": 121,
+            "name": "stretch",
+            "path": "noise_engine.NoiseParams.stretch",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L121-L121",
+            "value": {
+              "cls": "ExprTuple",
+              "elements": [
+                "1.0",
+                "1.0"
+              ],
+              "implicit": false
+            }
+          },
+          "weights": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "tuple"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float"
+                  },
+                  "..."
+                ],
+                "implicit": true
+              }
+            },
+            "endlineno": 120,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 120,
+            "name": "weights",
+            "path": "noise_engine.NoiseParams.weights",
+            "relative_filepath": "landweaverserver/render/noise_engine.py",
+            "relative_package_filepath": "render/noise_engine.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L120-L120"
+          }
+        },
+        "name": "NoiseParams",
+        "path": "noise_engine.NoiseParams",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L107-L153"
+      },
+      "NoiseProvider": {
+        "analysis": "static",
+        "endlineno": 6,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 6,
+        "name": "NoiseProvider",
+        "path": "noise_engine.NoiseProvider",
+        "runtime": true,
+        "target_path": "landweaverserver.render.noise_library.NoiseProvider"
+      },
+      "Optional": {
+        "analysis": "static",
+        "endlineno": 85,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 85,
+        "name": "Optional",
+        "path": "noise_engine.Optional",
+        "runtime": true,
+        "target_path": "typing.Optional"
+      },
+      "SharedMemory": {
+        "analysis": "static",
+        "endlineno": 84,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 84,
+        "name": "SharedMemory",
+        "path": "noise_engine.SharedMemory",
+        "runtime": true,
+        "target_path": "multiprocessing.shared_memory.SharedMemory"
+      },
+      "_CENTER_OFFSET": {
+        "analysis": "static",
+        "endlineno": 21,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 21,
+        "name": "_CENTER_OFFSET",
+        "path": "noise_engine._CENTER_OFFSET",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L21-L21",
+        "value": "0.5"
+      },
+      "_COLUMN_ROLL": {
+        "analysis": "static",
+        "endlineno": 18,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 18,
+        "name": "_COLUMN_ROLL",
+        "path": "noise_engine._COLUMN_ROLL",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L18-L18",
+        "value": "503"
+      },
+      "_CORE_NOISE_SIZE": {
+        "analysis": "static",
+        "endlineno": 12,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 12,
+        "name": "_CORE_NOISE_SIZE",
+        "path": "noise_engine._CORE_NOISE_SIZE",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L12-L12",
+        "value": "2048"
+      },
+      "_DEFAULT_NOISE_SEED": {
+        "analysis": "static",
+        "endlineno": 10,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 10,
+        "name": "_DEFAULT_NOISE_SEED",
+        "path": "noise_engine._DEFAULT_NOISE_SEED",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L10-L10",
+        "value": "42"
+      },
+      "_MAX_RENDER_TILE_SIZE": {
+        "analysis": "static",
+        "endlineno": 14,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 14,
+        "name": "_MAX_RENDER_TILE_SIZE",
+        "path": "noise_engine._MAX_RENDER_TILE_SIZE",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L14-L14",
+        "value": "384"
+      },
+      "_NOISE_DTYPE": {
+        "analysis": "static",
+        "endlineno": 15,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 15,
+        "name": "_NOISE_DTYPE",
+        "path": "noise_engine._NOISE_DTYPE",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L15-L15",
+        "value": {
+          "cls": "ExprAttribute",
+          "values": [
+            {
+              "cls": "ExprName",
+              "member": null,
+              "name": "np"
+            },
+            {
+              "cls": "ExprName",
+              "member": null,
+              "name": "float32"
+            }
+          ]
+        }
+      },
+      "_NOISE_SHM_HASH_CHARS": {
+        "analysis": "static",
+        "endlineno": 9,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 9,
+        "name": "_NOISE_SHM_HASH_CHARS",
+        "path": "noise_engine._NOISE_SHM_HASH_CHARS",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L9-L9",
+        "value": "8"
+      },
+      "_NOISE_SHM_PREFIX_CHARS": {
+        "analysis": "static",
+        "endlineno": 8,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 8,
+        "name": "_NOISE_SHM_PREFIX_CHARS",
+        "path": "noise_engine._NOISE_SHM_PREFIX_CHARS",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L8-L8",
+        "value": "8"
+      },
+      "_NORMALIZATION_EPSILON": {
+        "analysis": "static",
+        "docstring": {
+          "endlineno": 79,
+          "lineno": 24,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Generate, cache, and share configurable seamless noise for raster rendering.\n\nNatural landscapes contain variation at many spatial scales: broad regional\nchanges are overlaid with progressively smaller terrain, vegetation, and\nsurface patterns. Single-scale noise generally looks either excessively smooth\nor unnaturally granular. This engine produces Fractional Brownian Motion (fBm) style noise by combining\nindependent random fields that have been Gaussian-filtered at different scales.\nThe result can provide broad variation and fine texture within one reproducible\nfield.\n\nThis noise generator produces:\n\n- Natural-looking rather than  synthetic texture\n- Variation at several spatial scales\n- Deterministic output\n- Seamless periodic boundaries\n- Optional directional structure\n- Efficient reuse across render workers\n\nEach layer, often called an octave, represents a different size of variation:\n\nLarge-scale layers create broad regions, swells, or ridges.\nMedium-scale layers create terrain-like structure.\nSmall-scale layers add grain and surface texture.\n\nEach layer is tuneable providing a wide range of effects\n\nGaussian filtering is performed in the frequency domain with two-dimensional\nFast Fourier Transforms (FFTs). This  provides several benefits:\n\n* Broad filters remain practical because FFT cost is determined primarily by\n  array dimensions rather than Gaussian radius.\n* FFT filtering uses periodic boundary conditions. The generated field can\n  therefore repeat without a hard discontinuity, while the padded cache exposes\n  wrapped pixels to render windows that cross the core boundary.\n* Gaussian filtering has no preferred direction when ``stretch=(1, 1)``,\n  reducing grid-aligned artifacts. Unequal stretch values intentionally create\n  elongated or directional patterns.\n\nNoise profiles configure the Gaussian scales (``sigmas``), the contribution of\neach scale (``weights``), directional stretching, and deterministic seed\noffsets. These controls allow the same engine to produce fine surface grain,\nbroad regional modulation, or directional features such as dunes and glacial\nflow patterns.\n\nTypical cartographic uses include adding variation to flat land-cover colors,\nmodulating masks to create more organic visual transitions, introducing subtle\nmicro-relief before visual hillshading, and breaking up repeated surface\npatterns.\n\nGenerating several 2048-by-2048 multi-scale FFT fields is computationally\nexpensive. This can  pre-generate configured profiles using multiple worker\nthreads and store each completed field in a shared-memory\ncache that are padded. Multiple renderer processes can use these caches rather than\nregenerating the noise or copying the complete arrays into private memory."
+            }
+          ],
+          "value": "Generate, cache, and share configurable seamless noise for raster rendering.\n\nNatural landscapes contain variation at many spatial scales: broad regional\nchanges are overlaid with progressively smaller terrain, vegetation, and\nsurface patterns. Single-scale noise generally looks either excessively smooth\nor unnaturally granular. This engine produces Fractional Brownian Motion (fBm) style noise by combining\nindependent random fields that have been Gaussian-filtered at different scales.\nThe result can provide broad variation and fine texture within one reproducible\nfield.\n\nThis noise generator produces:\n\n- Natural-looking rather than  synthetic texture\n- Variation at several spatial scales\n- Deterministic output\n- Seamless periodic boundaries\n- Optional directional structure\n- Efficient reuse across render workers\n\nEach layer, often called an octave, represents a different size of variation:\n\nLarge-scale layers create broad regions, swells, or ridges.\nMedium-scale layers create terrain-like structure.\nSmall-scale layers add grain and surface texture.\n\nEach layer is tuneable providing a wide range of effects\n\nGaussian filtering is performed in the frequency domain with two-dimensional\nFast Fourier Transforms (FFTs). This  provides several benefits:\n\n* Broad filters remain practical because FFT cost is determined primarily by\n  array dimensions rather than Gaussian radius.\n* FFT filtering uses periodic boundary conditions. The generated field can\n  therefore repeat without a hard discontinuity, while the padded cache exposes\n  wrapped pixels to render windows that cross the core boundary.\n* Gaussian filtering has no preferred direction when ``stretch=(1, 1)``,\n  reducing grid-aligned artifacts. Unequal stretch values intentionally create\n  elongated or directional patterns.\n\nNoise profiles configure the Gaussian scales (``sigmas``), the contribution of\neach scale (``weights``), directional stretching, and deterministic seed\noffsets. These controls allow the same engine to produce fine surface grain,\nbroad regional modulation, or directional features such as dunes and glacial\nflow patterns.\n\nTypical cartographic uses include adding variation to flat land-cover colors,\nmodulating masks to create more organic visual transitions, introducing subtle\nmicro-relief before visual hillshading, and breaking up repeated surface\npatterns.\n\nGenerating several 2048-by-2048 multi-scale FFT fields is computationally\nexpensive. This can  pre-generate configured profiles using multiple worker\nthreads and store each completed field in a shared-memory\ncache that are padded. Multiple renderer processes can use these caches rather than\nregenerating the noise or copying the complete arrays into private memory."
+        },
+        "endlineno": 22,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 22,
+        "name": "_NORMALIZATION_EPSILON",
+        "path": "noise_engine._NORMALIZATION_EPSILON",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L22-L22",
+        "value": "1e-06"
+      },
+      "_PERIODIC_PADDING_SIZE": {
+        "analysis": "static",
+        "endlineno": 13,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 13,
+        "name": "_PERIODIC_PADDING_SIZE",
+        "path": "noise_engine._PERIODIC_PADDING_SIZE",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L13-L13",
+        "value": "512"
+      },
+      "_PRIMARY_MIX_WEIGHT": {
+        "analysis": "static",
+        "endlineno": 19,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 19,
+        "name": "_PRIMARY_MIX_WEIGHT",
+        "path": "noise_engine._PRIMARY_MIX_WEIGHT",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L19-L19",
+        "value": "0.7"
+      },
+      "_ROW_ROLL": {
+        "analysis": "static",
+        "endlineno": 17,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 17,
+        "name": "_ROW_ROLL",
+        "path": "noise_engine._ROW_ROLL",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L17-L17",
+        "value": "503"
+      },
+      "_SHIFTED_MIX_WEIGHT": {
+        "analysis": "static",
+        "endlineno": 20,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 20,
+        "name": "_SHIFTED_MIX_WEIGHT",
+        "path": "noise_engine._SHIFTED_MIX_WEIGHT",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L20-L20",
+        "value": "0.3"
+      },
+      "concurrent": {
+        "analysis": "static",
+        "endlineno": 81,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 81,
+        "name": "concurrent",
+        "path": "noise_engine.concurrent",
+        "runtime": true,
+        "target_path": "concurrent"
+      },
+      "dataclass": {
+        "analysis": "static",
+        "endlineno": 82,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 82,
+        "name": "dataclass",
+        "path": "noise_engine.dataclass",
+        "runtime": true,
+        "target_path": "dataclasses.dataclass"
+      },
+      "datetime": {
+        "analysis": "static",
+        "endlineno": 83,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 83,
+        "name": "datetime",
+        "path": "noise_engine.datetime",
+        "runtime": true,
+        "target_path": "datetime.datetime"
+      },
+      "generate_fbm_noise_tile": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 474,
+          "lineno": 438,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Generate a seamless, multi-scale two-dimensional noise tile via spectral filtering.\n\nWhy Spectral Filtering Instead of Perlin or Spatial Blurring?\n-------------------------------------------------------------\n1. Perfect Boundary Periodicity:\n   Convolving in the 2D frequency domain via the Fast Fourier Transform (FFT)\n   inherently operates over a torus. The resulting tile seamlessly tiles\n   infinitely in all directions without the boundary seams, edge fading, or\n   mirroring required by spatial kernel convolutions or lattice gradient noise.\n\n2. O(N log N) Large-Scale Structure:\n   A spatial Gaussian blur with a standard deviation of ``sigma=50`` or ``100``\n   requires massive kernel sizes (hundreds of pixels wide), making multi-scale\n   spatial blurring prohibitively slow on 2048x2048 matrices. In frequency\n   space, a Gaussian transfer function is an elementwise multiplication that\n   costs the exact same regardless of whether ``sigma`` is 0.5 or 500.0.\n\n3. Continuous Anisotropic Stretching:\n   Unlike lattice noise (Perlin/Simplex), which is prone to grid alignment and\n   axial artifacts when non-uniformly scaled, frequency-domain scaling reshapes\n   the elliptical Gaussian envelope continuously, yielding realistic directional\n   strata (e.g., wind erosion, sedimentary banding, or foliage drift)."
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "generate_fbm_noise_tile",
+                      "name": "tuple"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": "generate_fbm_noise_tile",
+                          "name": "int"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": "generate_fbm_noise_tile",
+                          "name": "int"
+                        }
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "Output ``(height, width)`` dimensions in pixels.",
+                  "name": "shape"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "generate_fbm_noise_tile",
+                      "name": "tuple"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": "generate_fbm_noise_tile",
+                          "name": "float"
+                        },
+                        "..."
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "Standard deviations of the Gaussian filter for each octave,\nexpressed in pixel units. Smaller values isolate high-frequency grain;\nlarger values produce broad, rolling macro-structures.",
+                  "name": "sigmas",
+                  "value": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      "1.5",
+                      "4.0",
+                      "10.0"
+                    ],
+                    "implicit": false
+                  }
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "generate_fbm_noise_tile",
+                      "name": "tuple"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": "generate_fbm_noise_tile",
+                          "name": "float"
+                        },
+                        "..."
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "Amplitude contribution for each octave. Nonpositive weights\nsilently bypass octave computation.",
+                  "name": "weights",
+                  "value": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      "0.4",
+                      "0.3",
+                      "0.3"
+                    ],
+                    "implicit": false
+                  }
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "generate_fbm_noise_tile",
+                      "name": "tuple"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": "generate_fbm_noise_tile",
+                          "name": "float"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": "generate_fbm_noise_tile",
+                          "name": "float"
+                        }
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "``(vertical_mult, horizontal_mult)`` applied to all sigmas.\nValues other than ``(1.0, 1.0)`` elongate features directionally.",
+                  "name": "stretch",
+                  "value": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      "1.0",
+                      "1.0"
+                    ],
+                    "implicit": false
+                  }
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "generate_fbm_noise_tile",
+                    "name": "int"
+                  },
+                  "description": "Deterministic random seed ensuring identical results across runs.",
+                  "name": "seed",
+                  "value": "42"
+                }
+              ]
+            },
+            {
+              "kind": "returns",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprAttribute",
+                    "values": [
+                      {
+                        "cls": "ExprName",
+                        "member": "generate_fbm_noise_tile",
+                        "name": "np"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "ndarray"
+                      }
+                    ]
+                  },
+                  "description": "A 2D array of type ``float32`` normalized to the range ``[0.0, 1.0]``.",
+                  "name": ""
+                }
+              ]
+            }
+          ],
+          "value": "Generate a seamless, multi-scale two-dimensional noise tile via spectral filtering.\n\nWhy Spectral Filtering Instead of Perlin or Spatial Blurring?\n-------------------------------------------------------------\n1. Perfect Boundary Periodicity:\n   Convolving in the 2D frequency domain via the Fast Fourier Transform (FFT)\n   inherently operates over a torus. The resulting tile seamlessly tiles\n   infinitely in all directions without the boundary seams, edge fading, or\n   mirroring required by spatial kernel convolutions or lattice gradient noise.\n\n2. O(N log N) Large-Scale Structure:\n   A spatial Gaussian blur with a standard deviation of ``sigma=50`` or ``100``\n   requires massive kernel sizes (hundreds of pixels wide), making multi-scale\n   spatial blurring prohibitively slow on 2048x2048 matrices. In frequency\n   space, a Gaussian transfer function is an elementwise multiplication that\n   costs the exact same regardless of whether ``sigma`` is 0.5 or 500.0.\n\n3. Continuous Anisotropic Stretching:\n   Unlike lattice noise (Perlin/Simplex), which is prone to grid alignment and\n   axial artifacts when non-uniformly scaled, frequency-domain scaling reshapes\n   the elliptical Gaussian envelope continuously, yielding realistic directional\n   strata (e.g., wind erosion, sedimentary banding, or foliage drift).\n\nArgs:\n    shape: Output ``(height, width)`` dimensions in pixels.\n    sigmas: Standard deviations of the Gaussian filter for each octave,\n        expressed in pixel units. Smaller values isolate high-frequency grain;\n        larger values produce broad, rolling macro-structures.\n    weights: Amplitude contribution for each octave. Nonpositive weights\n        silently bypass octave computation.\n    stretch: ``(vertical_mult, horizontal_mult)`` applied to all sigmas.\n        Values other than ``(1.0, 1.0)`` elongate features directionally.\n    seed: Deterministic random seed ensuring identical results across runs.\n\nReturns:\n    A 2D array of type ``float32`` normalized to the range ``[0.0, 1.0]``."
+        },
+        "endlineno": 517,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "function",
+        "lineno": 434,
+        "name": "generate_fbm_noise_tile",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": "generate_fbm_noise_tile",
+                "name": "tuple"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": "generate_fbm_noise_tile",
+                    "name": "int"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": "generate_fbm_noise_tile",
+                    "name": "int"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "shape"
+          },
+          {
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": "generate_fbm_noise_tile",
+                "name": "tuple"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": "generate_fbm_noise_tile",
+                    "name": "float"
+                  },
+                  "..."
+                ],
+                "implicit": true
+              }
+            },
+            "default": {
+              "cls": "ExprTuple",
+              "elements": [
+                "1.5",
+                "4.0",
+                "10.0"
+              ],
+              "implicit": false
+            },
+            "kind": "keyword-only",
+            "name": "sigmas"
+          },
+          {
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": "generate_fbm_noise_tile",
+                "name": "tuple"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": "generate_fbm_noise_tile",
+                    "name": "float"
+                  },
+                  "..."
+                ],
+                "implicit": true
+              }
+            },
+            "default": {
+              "cls": "ExprTuple",
+              "elements": [
+                "0.4",
+                "0.3",
+                "0.3"
+              ],
+              "implicit": false
+            },
+            "kind": "keyword-only",
+            "name": "weights"
+          },
+          {
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": "generate_fbm_noise_tile",
+                "name": "tuple"
+              },
+              "slice": {
+                "cls": "ExprTuple",
+                "elements": [
+                  {
+                    "cls": "ExprName",
+                    "member": "generate_fbm_noise_tile",
+                    "name": "float"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": "generate_fbm_noise_tile",
+                    "name": "float"
+                  }
+                ],
+                "implicit": true
+              }
+            },
+            "default": {
+              "cls": "ExprTuple",
+              "elements": [
+                "1.0",
+                "1.0"
+              ],
+              "implicit": false
+            },
+            "kind": "keyword-only",
+            "name": "stretch"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "generate_fbm_noise_tile",
+              "name": "int"
+            },
+            "default": "42",
+            "kind": "keyword-only",
+            "name": "seed"
+          }
+        ],
+        "path": "noise_engine.generate_fbm_noise_tile",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "returns": {
+          "cls": "ExprAttribute",
+          "values": [
+            {
+              "cls": "ExprName",
+              "member": "generate_fbm_noise_tile",
+              "name": "np"
+            },
+            {
+              "cls": "ExprName",
+              "member": null,
+              "name": "ndarray"
+            }
+          ]
+        },
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L434-L517"
+      },
+      "generate_noise_profile": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 168,
+          "lineno": 157,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Generate the production noise field without shared memory.\n\nThe returned core includes the same roll/mix and center offset used by\nshared-memory rendering, so these parameters also describe its exact\ncontent for client-side freshness comparisons."
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "generate_noise_profile",
+                    "name": "NoiseParams"
+                  },
+                  "description": "Fully resolved, immutable noise-generation parameters.",
+                  "name": "params"
+                }
+              ]
+            },
+            {
+              "kind": "returns",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprAttribute",
+                    "values": [
+                      {
+                        "cls": "ExprName",
+                        "member": "generate_noise_profile",
+                        "name": "np"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "ndarray"
+                      }
+                    ]
+                  },
+                  "description": "Float32 core field after production roll/mix, centered near zero.",
+                  "name": ""
+                }
+              ]
+            }
+          ],
+          "value": "Generate the production noise field without shared memory.\n\nThe returned core includes the same roll/mix and center offset used by\nshared-memory rendering, so these parameters also describe its exact\ncontent for client-side freshness comparisons.\n\nArgs:\n    params: Fully resolved, immutable noise-generation parameters.\n\nReturns:\n    Float32 core field after production roll/mix, centered near zero."
+        },
+        "endlineno": 183,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "function",
+        "lineno": 156,
+        "name": "generate_noise_profile",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "generate_noise_profile",
+              "name": "NoiseParams"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "params"
+          }
+        ],
+        "path": "noise_engine.generate_noise_profile",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "returns": {
+          "cls": "ExprAttribute",
+          "values": [
+            {
+              "cls": "ExprName",
+              "member": "generate_noise_profile",
+              "name": "np"
+            },
+            {
+              "cls": "ExprName",
+              "member": null,
+              "name": "ndarray"
+            }
+          ]
+        },
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L156-L183"
+      },
+      "hashlib": {
+        "analysis": "static",
+        "endlineno": 2,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 2,
+        "name": "hashlib",
+        "path": "noise_engine.hashlib",
+        "runtime": true,
+        "target_path": "hashlib"
+      },
+      "noise_shm_name": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 101,
+          "lineno": 91,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Return the stable, compact shared-memory name for a noise profile.\n\nThe readable prefix helps with diagnostics, while the hash distinguishes\nidentifiers that share the same leading characters."
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "noise_shm_name",
+                    "name": "str"
+                  },
+                  "description": "Unique configured identifier for the noise profile.",
+                  "name": "noise_id"
+                }
+              ]
+            },
+            {
+              "kind": "returns",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "noise_shm_name",
+                    "name": "str"
+                  },
+                  "description": "A deterministic shared-memory segment name.",
+                  "name": ""
+                }
+              ]
+            }
+          ],
+          "value": "Return the stable, compact shared-memory name for a noise profile.\n\nThe readable prefix helps with diagnostics, while the hash distinguishes\nidentifiers that share the same leading characters.\n\nArgs:\n    noise_id: Unique configured identifier for the noise profile.\n\nReturns:\n    A deterministic shared-memory segment name."
+        },
+        "endlineno": 104,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/noise_engine.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "function",
+        "lineno": 90,
+        "name": "noise_shm_name",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "noise_shm_name",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "noise_id"
+          }
+        ],
+        "path": "noise_engine.noise_shm_name",
+        "relative_filepath": "landweaverserver/render/noise_engine.py",
+        "relative_package_filepath": "render/noise_engine.py",
+        "returns": {
+          "cls": "ExprName",
+          "member": "noise_shm_name",
+          "name": "str"
+        },
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/noise_engine.py#L90-L104"
+      },
+      "np": {
+        "analysis": "static",
+        "endlineno": 87,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 87,
+        "name": "np",
+        "path": "noise_engine.np",
+        "runtime": true,
+        "target_path": "numpy"
+      }
+    },
+    "name": "noise_engine",
+    "path": "noise_engine",
+    "relative_filepath": "landweaverserver/render/noise_engine.py",
+    "relative_package_filepath": "render/noise_engine.py",
+    "runtime": true
+  }
+}

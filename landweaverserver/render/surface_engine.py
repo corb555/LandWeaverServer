@@ -336,7 +336,7 @@ class SurfaceEngine:
 
         # 2. Iterate the pre-resolved plan
         for mod_fn, profile, baked_vector, noise_id_override in plan:
-            nid = noise_id_override or profile.noise_id
+            nid = noise_id_override or profile.shift_noise_id
             noise_provider = noises.get(nid)
 
             if noise_provider is None:

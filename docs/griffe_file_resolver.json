@@ -1,0 +1,793 @@
+{
+  "file_resolver": {
+    "analysis": "static",
+    "docstring": {
+      "endlineno": 1,
+      "lineno": 1,
+      "parsed": [
+        {
+          "kind": "text",
+          "value": "Resolve logical supporting-file names in render configurations."
+        }
+      ],
+      "value": "Resolve logical supporting-file names in render configurations."
+    },
+    "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/file_resolver.py",
+    "git_info": {
+      "commit_hash": "54babd63fe550ddec8c5d480b6186b4a99e0ef5e",
+      "remote_url": "https://github.com/corb555/ThematicRender",
+      "repository": "/Users/mike/Documents/PyCharm/LandWeaverServer",
+      "service": "github"
+    },
+    "imports": {
+      "Any": "typing.Any",
+      "ConfigValidationError": "landweaverserver.common.yml_reader.ConfigValidationError",
+      "ConfigValidationMessage": "landweaverserver.common.yml_reader.ConfigValidationMessage",
+      "Iterator": "collections.abc.Iterator",
+      "Mapping": "collections.abc.Mapping",
+      "Path": "pathlib.Path",
+      "annotations": "__future__.annotations"
+    },
+    "is_class_private": false,
+    "is_deprecated": false,
+    "is_exported": false,
+    "is_imported": false,
+    "is_private": false,
+    "is_public": true,
+    "is_special": false,
+    "is_wildcard_exposed": false,
+    "kind": "module",
+    "members": {
+      "Any": {
+        "analysis": "static",
+        "endlineno": 7,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 7,
+        "name": "Any",
+        "path": "file_resolver.Any",
+        "runtime": true,
+        "target_path": "typing.Any"
+      },
+      "ConfigValidationError": {
+        "analysis": "static",
+        "endlineno": 9,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 9,
+        "name": "ConfigValidationError",
+        "path": "file_resolver.ConfigValidationError",
+        "runtime": true,
+        "target_path": "landweaverserver.common.yml_reader.ConfigValidationError"
+      },
+      "ConfigValidationMessage": {
+        "analysis": "static",
+        "endlineno": 9,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 9,
+        "name": "ConfigValidationMessage",
+        "path": "file_resolver.ConfigValidationMessage",
+        "runtime": true,
+        "target_path": "landweaverserver.common.yml_reader.ConfigValidationMessage"
+      },
+      "FileResolver": {
+        "analysis": "static",
+        "bases": [],
+        "decorators": [],
+        "docstring": {
+          "endlineno": 23,
+          "lineno": 13,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Resolve supporting-file references relative to a configuration document.\n\nThe ``files`` mapping supplies logical names for resources such as color ramps.\nRelative paths are interpreted from the configuration directory; existence is\nchecked only when requested by the caller."
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprSubscript",
+                    "left": {
+                      "cls": "ExprName",
+                      "member": "__init__",
+                      "name": "Mapping"
+                    },
+                    "slice": {
+                      "cls": "ExprTuple",
+                      "elements": [
+                        {
+                          "cls": "ExprName",
+                          "member": "__init__",
+                          "name": "str"
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": "__init__",
+                          "name": "Any"
+                        }
+                      ],
+                      "implicit": true
+                    }
+                  },
+                  "description": "Configuration mapping containing the ``files`` section.",
+                  "name": "data"
+                },
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "__init__",
+                    "name": "Path"
+                  },
+                  "description": "Path of the configuration document, which establishes the\nbase directory for relative paths and appears in diagnostics.",
+                  "name": "config_path"
+                }
+              ]
+            }
+          ],
+          "value": "Resolve supporting-file references relative to a configuration document.\n\nThe ``files`` mapping supplies logical names for resources such as color ramps.\nRelative paths are interpreted from the configuration directory; existence is\nchecked only when requested by the caller.\n\nArgs:\n    data: Configuration mapping containing the ``files`` section.\n    config_path: Path of the configuration document, which establishes the\n        base directory for relative paths and appears in diagnostics."
+        },
+        "endlineno": 123,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/file_resolver.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "class",
+        "lineno": 12,
+        "members": {
+          "__init__": {
+            "analysis": "static",
+            "decorators": [],
+            "endlineno": 27,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/file_resolver.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": true,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 25,
+            "name": "__init__",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": "__init__",
+                    "name": "Mapping"
+                  },
+                  "slice": {
+                    "cls": "ExprTuple",
+                    "elements": [
+                      {
+                        "cls": "ExprName",
+                        "member": "__init__",
+                        "name": "str"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": "__init__",
+                        "name": "Any"
+                      }
+                    ],
+                    "implicit": true
+                  }
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "data"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "__init__",
+                  "name": "Path"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "config_path"
+              }
+            ],
+            "path": "file_resolver.FileResolver.__init__",
+            "relative_filepath": "landweaverserver/render/file_resolver.py",
+            "relative_package_filepath": "render/file_resolver.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/file_resolver.py#L25-L27"
+          },
+          "_config_path": {
+            "analysis": "static",
+            "endlineno": 27,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/file_resolver.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": true,
+            "is_public": false,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 27,
+            "name": "_config_path",
+            "path": "file_resolver.FileResolver._config_path",
+            "relative_filepath": "landweaverserver/render/file_resolver.py",
+            "relative_package_filepath": "render/file_resolver.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/file_resolver.py#L27-L27",
+            "value": {
+              "arguments": [],
+              "cls": "ExprCall",
+              "function": {
+                "cls": "ExprAttribute",
+                "values": [
+                  {
+                    "arguments": [],
+                    "cls": "ExprCall",
+                    "function": {
+                      "cls": "ExprAttribute",
+                      "values": [
+                        {
+                          "arguments": [
+                            {
+                              "cls": "ExprName",
+                              "member": null,
+                              "name": "config_path"
+                            }
+                          ],
+                          "cls": "ExprCall",
+                          "function": {
+                            "cls": "ExprName",
+                            "member": null,
+                            "name": "Path"
+                          }
+                        },
+                        {
+                          "cls": "ExprName",
+                          "member": null,
+                          "name": "expanduser"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "resolve"
+                  }
+                ]
+              }
+            }
+          },
+          "_data": {
+            "analysis": "static",
+            "endlineno": 26,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/file_resolver.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": true,
+            "is_public": false,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 26,
+            "name": "_data",
+            "path": "file_resolver.FileResolver._data",
+            "relative_filepath": "landweaverserver/render/file_resolver.py",
+            "relative_package_filepath": "render/file_resolver.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/file_resolver.py#L26-L26",
+            "value": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "data"
+            }
+          },
+          "_required_file_entry": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 88,
+              "lineno": 88,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Validate and return the text of a ``files`` entry."
+                }
+              ],
+              "value": "Validate and return the text of a ``files`` entry."
+            },
+            "endlineno": 123,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/file_resolver.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": true,
+            "is_public": false,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 87,
+            "name": "_required_file_entry",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "_required_file_entry",
+                  "name": "str"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "file_key"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "_required_file_entry",
+                  "name": "str"
+                },
+                "default": null,
+                "kind": "keyword-only",
+                "name": "used_by"
+              }
+            ],
+            "path": "file_resolver.FileResolver._required_file_entry",
+            "relative_filepath": "landweaverserver/render/file_resolver.py",
+            "relative_package_filepath": "render/file_resolver.py",
+            "returns": {
+              "cls": "ExprName",
+              "member": "_required_file_entry",
+              "name": "str"
+            },
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/file_resolver.py#L87-L123"
+          },
+          "iterate_files": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 78,
+              "lineno": 70,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Yield configured file names with their resolved paths in YAML order."
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "iterate_files",
+                        "name": "str"
+                      },
+                      "description": "Consumer name for error diagnostics.",
+                      "name": "used_by"
+                    },
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "iterate_files",
+                        "name": "bool"
+                      },
+                      "description": "Require every yielded path to refer to an existing file.",
+                      "name": "require_exists",
+                      "value": "False"
+                    }
+                  ]
+                },
+                {
+                  "kind": "yields",
+                  "value": [
+                    {
+                      "annotation": {
+                        "cls": "ExprSubscript",
+                        "left": {
+                          "cls": "ExprName",
+                          "member": "iterate_files",
+                          "name": "tuple"
+                        },
+                        "slice": {
+                          "cls": "ExprTuple",
+                          "elements": [
+                            {
+                              "cls": "ExprName",
+                              "member": "iterate_files",
+                              "name": "str"
+                            },
+                            {
+                              "cls": "ExprName",
+                              "member": "iterate_files",
+                              "name": "Path"
+                            }
+                          ],
+                          "implicit": true
+                        }
+                      },
+                      "description": "Pairs of logical file key and resolved path.",
+                      "name": ""
+                    }
+                  ]
+                }
+              ],
+              "value": "Yield configured file names with their resolved paths in YAML order.\n\nArgs:\n    used_by: Consumer name for error diagnostics.\n    require_exists: Require every yielded path to refer to an existing file.\n\nYields:\n    Pairs of logical file key and resolved path."
+            },
+            "endlineno": 85,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/file_resolver.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 67,
+            "name": "iterate_files",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "iterate_files",
+                  "name": "str"
+                },
+                "default": null,
+                "kind": "keyword-only",
+                "name": "used_by"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "iterate_files",
+                  "name": "bool"
+                },
+                "default": "False",
+                "kind": "keyword-only",
+                "name": "require_exists"
+              }
+            ],
+            "path": "file_resolver.FileResolver.iterate_files",
+            "relative_filepath": "landweaverserver/render/file_resolver.py",
+            "relative_package_filepath": "render/file_resolver.py",
+            "returns": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": "iterate_files",
+                "name": "Iterator"
+              },
+              "slice": {
+                "cls": "ExprSubscript",
+                "left": {
+                  "cls": "ExprName",
+                  "member": "iterate_files",
+                  "name": "tuple"
+                },
+                "slice": {
+                  "cls": "ExprTuple",
+                  "elements": [
+                    {
+                      "cls": "ExprName",
+                      "member": "iterate_files",
+                      "name": "str"
+                    },
+                    {
+                      "cls": "ExprName",
+                      "member": "iterate_files",
+                      "name": "Path"
+                    }
+                  ],
+                  "implicit": true
+                }
+              }
+            },
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/file_resolver.py#L67-L85"
+          },
+          "resolve_file": {
+            "analysis": "static",
+            "decorators": [],
+            "docstring": {
+              "endlineno": 46,
+              "lineno": 32,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Return the canonical path associated with a logical file key."
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "resolve_file",
+                        "name": "str"
+                      },
+                      "description": "Name declared under ``files``.",
+                      "name": "file_key"
+                    },
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "resolve_file",
+                        "name": "str"
+                      },
+                      "description": "Consumer name for error diagnostics.",
+                      "name": "used_by"
+                    },
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "resolve_file",
+                        "name": "bool"
+                      },
+                      "description": "Raise a configuration error if the file is absent.",
+                      "name": "require_exists",
+                      "value": "False"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": "resolve_file",
+                        "name": "Path"
+                      },
+                      "description": "Resolved absolute filesystem path.",
+                      "name": ""
+                    }
+                  ]
+                },
+                {
+                  "kind": "raises",
+                  "value": [
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "ConfigValidationError"
+                      },
+                      "description": "If the section, key, or required file is missing."
+                    },
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "TypeError"
+                      },
+                      "description": "If the configured path is not a string."
+                    },
+                    {
+                      "annotation": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "ValueError"
+                      },
+                      "description": "If the configured path is empty."
+                    }
+                  ]
+                }
+              ],
+              "value": "Return the canonical path associated with a logical file key.\n\nArgs:\n    file_key: Name declared under ``files``.\n    used_by: Consumer name for error diagnostics.\n    require_exists: Raise a configuration error if the file is absent.\n\nReturns:\n    Resolved absolute filesystem path.\n\nRaises:\n    ConfigValidationError: If the section, key, or required file is missing.\n    TypeError: If the configured path is not a string.\n    ValueError: If the configured path is empty."
+            },
+            "endlineno": 65,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/file_resolver.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 29,
+            "name": "resolve_file",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "resolve_file",
+                  "name": "str"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "file_key"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "resolve_file",
+                  "name": "str"
+                },
+                "default": null,
+                "kind": "keyword-only",
+                "name": "used_by"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": "resolve_file",
+                  "name": "bool"
+                },
+                "default": "False",
+                "kind": "keyword-only",
+                "name": "require_exists"
+              }
+            ],
+            "path": "file_resolver.FileResolver.resolve_file",
+            "relative_filepath": "landweaverserver/render/file_resolver.py",
+            "relative_package_filepath": "render/file_resolver.py",
+            "returns": {
+              "cls": "ExprName",
+              "member": "resolve_file",
+              "name": "Path"
+            },
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/file_resolver.py#L29-L65"
+          }
+        },
+        "name": "FileResolver",
+        "path": "file_resolver.FileResolver",
+        "relative_filepath": "landweaverserver/render/file_resolver.py",
+        "relative_package_filepath": "render/file_resolver.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/file_resolver.py#L12-L123"
+      },
+      "Iterator": {
+        "analysis": "static",
+        "endlineno": 5,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 5,
+        "name": "Iterator",
+        "path": "file_resolver.Iterator",
+        "runtime": true,
+        "target_path": "collections.abc.Iterator"
+      },
+      "Mapping": {
+        "analysis": "static",
+        "endlineno": 5,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 5,
+        "name": "Mapping",
+        "path": "file_resolver.Mapping",
+        "runtime": true,
+        "target_path": "collections.abc.Mapping"
+      },
+      "Path": {
+        "analysis": "static",
+        "endlineno": 6,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 6,
+        "name": "Path",
+        "path": "file_resolver.Path",
+        "runtime": true,
+        "target_path": "pathlib.Path"
+      },
+      "annotations": {
+        "analysis": "static",
+        "endlineno": 3,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 3,
+        "name": "annotations",
+        "path": "file_resolver.annotations",
+        "runtime": true,
+        "target_path": "__future__.annotations"
+      }
+    },
+    "name": "file_resolver",
+    "path": "file_resolver",
+    "relative_filepath": "landweaverserver/render/file_resolver.py",
+    "relative_package_filepath": "render/file_resolver.py",
+    "runtime": true
+  }
+}

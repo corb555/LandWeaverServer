@@ -1,0 +1,3018 @@
+{
+  "compositing_library": {
+    "analysis": "static",
+    "docstring": {
+      "endlineno": 12,
+      "lineno": 1,
+      "parsed": [
+        {
+          "kind": "text",
+          "value": "Create and combine map layers into a finished cartographic image.\n\nUse compositing operations to overlay snow and vegetation, apply terrain\nshading, blend alternate color treatments, and tune the final map's tones.\nSpatial factors act as per-pixel controls, allowing each effect to follow\ngeographic features instead of changing the entire image uniformly.\nOperations run in pipeline order, so later adjustments build on earlier ones."
+        },
+        {
+          "kind": "admonition",
+          "title": "Technical",
+          "value": {
+            "annotation": "technical",
+            "description": "Registered operations manipulate RGB surfaces and working buffers\none raster tile at a time. Spatial factors control their strength."
+          }
+        }
+      ],
+      "value": "Create and combine map layers into a finished cartographic image.\n\nUse compositing operations to overlay snow and vegetation, apply terrain\nshading, blend alternate color treatments, and tune the final map's tones.\nSpatial factors act as per-pixel controls, allowing each effect to follow\ngeographic features instead of changing the entire image uniformly.\nOperations run in pipeline order, so later adjustments build on earlier ones.\n\nTechnical:\n    Registered operations manipulate RGB surfaces and working buffers\n    one raster tile at a time. Spatial factors control their strength."
+    },
+    "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+    "git_info": {
+      "commit_hash": "54babd63fe550ddec8c5d480b6186b4a99e0ef5e",
+      "remote_url": "https://github.com/corb555/ThematicRender",
+      "repository": "/Users/mike/Documents/PyCharm/LandWeaverServer",
+      "service": "github"
+    },
+    "imports": {
+      "Callable": "typing.Callable",
+      "Dict": "typing.Dict",
+      "JobError": "landweaverserver.common.errors.JobError",
+      "List": "typing.List",
+      "dataclass": "dataclasses.dataclass",
+      "np": "numpy",
+      "print_once": "landweaverserver.render.utils.print_once",
+      "wraps": "functools.wraps"
+    },
+    "is_class_private": false,
+    "is_deprecated": false,
+    "is_exported": false,
+    "is_imported": false,
+    "is_private": false,
+    "is_public": true,
+    "is_special": false,
+    "is_wildcard_exposed": false,
+    "kind": "module",
+    "members": {
+      "COMPOSITING_REGISTRY": {
+        "analysis": "static",
+        "annotation": {
+          "cls": "ExprSubscript",
+          "left": {
+            "cls": "ExprName",
+            "member": null,
+            "name": "Dict"
+          },
+          "slice": {
+            "cls": "ExprTuple",
+            "elements": [
+              {
+                "cls": "ExprName",
+                "member": null,
+                "name": "str"
+              },
+              {
+                "cls": "ExprName",
+                "member": null,
+                "name": "OpMetadata"
+              }
+            ],
+            "implicit": true
+          }
+        },
+        "endlineno": 36,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 36,
+        "name": "COMPOSITING_REGISTRY",
+        "path": "compositing_library.COMPOSITING_REGISTRY",
+        "relative_filepath": "landweaverserver/render/compositing_library.py",
+        "relative_package_filepath": "render/compositing_library.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L36-L36",
+        "value": {
+          "cls": "ExprDict",
+          "keys": [],
+          "values": []
+        }
+      },
+      "Callable": {
+        "analysis": "static",
+        "endlineno": 16,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 16,
+        "name": "Callable",
+        "path": "compositing_library.Callable",
+        "runtime": true,
+        "target_path": "typing.Callable"
+      },
+      "CompositingLibrary": {
+        "analysis": "static",
+        "bases": [],
+        "decorators": [],
+        "docstring": {
+          "endlineno": 143,
+          "lineno": 129,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Combine rendered surfaces and effects into the final map.\n\nStart with a color surface, then blend additional surfaces or use factors\nto vary shading, color, and opacity across the map. Typical uses include\ncombining dry and humid terrain palettes, introducing snow or vegetation,\nand applying hillshade without losing the underlying colors.\n\nOperations execute in order. Use a working buffer for successive changes,\nand finish with ``output_buffer`` to select the rendered image."
+            },
+            {
+              "kind": "admonition",
+              "title": "Technical",
+              "value": {
+                "annotation": "technical",
+                "description": "Surfaces and buffers are normally ``(H, W, 3)`` RGB arrays, and\nper-pixel factors are normally ``(H, W, 1)``. Operations update the\nsupplied collections instead of returning new images directly."
+              }
+            }
+          ],
+          "value": "Combine rendered surfaces and effects into the final map.\n\nStart with a color surface, then blend additional surfaces or use factors\nto vary shading, color, and opacity across the map. Typical uses include\ncombining dry and humid terrain palettes, introducing snow or vegetation,\nand applying hillshade without losing the underlying colors.\n\nOperations execute in order. Use a working buffer for successive changes,\nand finish with ``output_buffer`` to select the rendered image.\n\nTechnical:\n    Surfaces and buffers are normally ``(H, W, 3)`` RGB arrays, and\n    per-pixel factors are normally ``(H, W, 1)``. Operations update the\n    supplied collections instead of returning new images directly."
+        },
+        "endlineno": 629,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "class",
+        "lineno": 128,
+        "members": {
+          "adjust_tone": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 466,
+                "lineno": 466,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 471,
+                "lineno": 467,
+                "value": {
+                  "arguments": [
+                    "'adjust_tone'",
+                    {
+                      "cls": "ExprKeyword",
+                      "function": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "register_op"
+                      },
+                      "name": "required_attrs",
+                      "value": {
+                        "cls": "ExprList",
+                        "elements": [
+                          "'buffer'"
+                        ]
+                      }
+                    },
+                    {
+                      "cls": "ExprKeyword",
+                      "function": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "register_op"
+                      },
+                      "name": "required_params",
+                      "value": {
+                        "cls": "ExprList",
+                        "elements": [
+                          "'brightness'",
+                          "'contrast'"
+                        ]
+                      }
+                    }
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "register_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 506,
+              "lineno": 473,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Fine-tune the finished map's overall brightness and contrast.\n\nUse this near the end of the pipeline to improve tonal balance after\nshading and overlays have been combined. Brightness shifts the image\nlighter or darker; contrast increases or reduces the separation between\nlight and dark colors. Large changes can flatten or clip detail."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "brightness:\n    Offset added to all RGB channels in 0\u2013255 units. Zero is neutral;\n    positive values lighten the image and negative values darken it.\n    Use small changes to avoid clipping.\n\ncontrast:\n    Contrast multiplier around middle gray. One is neutral; values\n    below 1 soften differences and values above 1 strengthen them.\n    Zero produces uniform middle gray. Must be nonnegative."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Brightness is applied before contrast, which is centered on\n127.5. The result is clipped to 0\u2013255. Both parameters are required\nand must be finite."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Named mutable RGB working buffers.",
+                      "name": "buffers"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Named RGB surfaces.",
+                      "name": "surfaces"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Available factor arrays.",
+                      "name": "factors"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Selected spatial factor, if any.",
+                      "name": "factor"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Operation specification identifying buffer and parameters.",
+                      "name": "spec"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context, including target image dimensions.",
+                      "name": "ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Replaces the buffer with the tone-adjusted image.",
+                      "name": "None"
+                    }
+                  ]
+                }
+              ],
+              "value": "Fine-tune the finished map's overall brightness and contrast.\n\nUse this near the end of the pipeline to improve tonal balance after\nshading and overlays have been combined. Brightness shifts the image\nlighter or darker; contrast increases or reduces the separation between\nlight and dark colors. Large changes can flatten or clip detail.\n\nConfiguration:\n    brightness:\n        Offset added to all RGB channels in 0\u2013255 units. Zero is neutral;\n        positive values lighten the image and negative values darken it.\n        Use small changes to avoid clipping.\n\n    contrast:\n        Contrast multiplier around middle gray. One is neutral; values\n        below 1 soften differences and values above 1 strengthen them.\n        Zero produces uniform middle gray. Must be nonnegative.\n\nTechnical:\n    Brightness is applied before contrast, which is centered on\n    127.5. The result is clipped to 0\u2013255. Both parameters are required\n    and must be finite.\n\nArgs:\n    buffers: Named mutable RGB working buffers.\n    surfaces: Named RGB surfaces.\n    factors: Available factor arrays.\n    factor: Selected spatial factor, if any.\n    spec: Operation specification identifying buffer and parameters.\n    ctx: Rendering context, including target image dimensions.\n\nReturns:\n    None: Replaces the buffer with the tone-adjusted image."
+            },
+            "endlineno": 530,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 466,
+            "name": "adjust_tone",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "buffers"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "surfaces"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factors"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factor"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "spec"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "ctx"
+              }
+            ],
+            "path": "compositing_library.CompositingLibrary.adjust_tone",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L466-L530"
+          },
+          "alpha_over_op": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 340,
+                "lineno": 340,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 341,
+                "lineno": 341,
+                "value": {
+                  "arguments": [
+                    "'alpha_over'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "register_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 365,
+              "lineno": 343,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Overlay a color surface with a per-pixel blend factor.\n\nUse ``alpha_over`` when an environmental mask or other factor determines\nhow much of a new surface appears over the current map. A factor of 0\npreserves the map; 1 shows the new surface; intermediate values blend.\nIt currently produces the same result as ``blend_overlay``."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "This is an alias of ``blend_overlay`` implemented as linear RGB\ninterpolation, not premultiplied-alpha compositing. It uses the\nfirst ``spec.input_surfaces`` entry and updates ``spec.buffer``."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Named mutable RGB working buffers.",
+                      "name": "buffers"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Named RGB surfaces.",
+                      "name": "surfaces"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Available factor arrays.",
+                      "name": "factors"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Per-pixel overlay contribution.",
+                      "name": "factor"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Operation specification identifying buffer and surface.",
+                      "name": "spec"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context, including target image dimensions.",
+                      "name": "ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Replaces the selected buffer with the blend.",
+                      "name": "None"
+                    }
+                  ]
+                }
+              ],
+              "value": "Overlay a color surface with a per-pixel blend factor.\n\nUse ``alpha_over`` when an environmental mask or other factor determines\nhow much of a new surface appears over the current map. A factor of 0\npreserves the map; 1 shows the new surface; intermediate values blend.\nIt currently produces the same result as ``blend_overlay``.\n\nTechnical:\n    This is an alias of ``blend_overlay`` implemented as linear RGB\n    interpolation, not premultiplied-alpha compositing. It uses the\n    first ``spec.input_surfaces`` entry and updates ``spec.buffer``.\n\nArgs:\n    buffers: Named mutable RGB working buffers.\n    surfaces: Named RGB surfaces.\n    factors: Available factor arrays.\n    factor: Per-pixel overlay contribution.\n    spec: Operation specification identifying buffer and surface.\n    ctx: Rendering context, including target image dimensions.\n\nReturns:\n    None: Replaces the selected buffer with the blend."
+            },
+            "endlineno": 373,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 340,
+            "name": "alpha_over_op",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "buffers"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "surfaces"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factors"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factor"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "spec"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "ctx"
+              }
+            ],
+            "path": "compositing_library.CompositingLibrary.alpha_over_op",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L340-L373"
+          },
+          "blend_buffers": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 375,
+                "lineno": 375,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 376,
+                "lineno": 376,
+                "value": {
+                  "arguments": [
+                    "'blend_buffers'",
+                    {
+                      "cls": "ExprKeyword",
+                      "function": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "register_op"
+                      },
+                      "name": "required_attrs",
+                      "value": {
+                        "cls": "ExprList",
+                        "elements": [
+                          "'buffer'",
+                          "'merge_buffer'",
+                          "'factor'"
+                        ]
+                      }
+                    }
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "register_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 399,
+              "lineno": 378,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Combine two working map images using a spatial factor.\n\nUse this when different branches of the rendering pipeline have produced\nseparate images that should be merged. A factor of 0 keeps the first\nbuffer, 1 selects the second, and intermediate values blend them.\nThe second buffer remains available for reuse."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "``spec.buffer`` is the base image and ``spec.merge_buffer`` is the\nsecond image. The result replaces ``spec.buffer``."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Named mutable RGB working buffers.",
+                      "name": "buffers"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Named RGB surfaces.",
+                      "name": "surfaces"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Available factor arrays.",
+                      "name": "factors"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Per-pixel blend factor.",
+                      "name": "factor"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Operation specification identifying both buffers.",
+                      "name": "spec"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context, including target image dimensions.",
+                      "name": "ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Replaces the base buffer with the merged image.",
+                      "name": "None"
+                    }
+                  ]
+                }
+              ],
+              "value": "Combine two working map images using a spatial factor.\n\nUse this when different branches of the rendering pipeline have produced\nseparate images that should be merged. A factor of 0 keeps the first\nbuffer, 1 selects the second, and intermediate values blend them.\nThe second buffer remains available for reuse.\n\nTechnical:\n    ``spec.buffer`` is the base image and ``spec.merge_buffer`` is the\n    second image. The result replaces ``spec.buffer``.\n\nArgs:\n    buffers: Named mutable RGB working buffers.\n    surfaces: Named RGB surfaces.\n    factors: Available factor arrays.\n    factor: Per-pixel blend factor.\n    spec: Operation specification identifying both buffers.\n    ctx: Rendering context, including target image dimensions.\n\nReturns:\n    None: Replaces the base buffer with the merged image."
+            },
+            "endlineno": 408,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 375,
+            "name": "blend_buffers",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "buffers"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "surfaces"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factors"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factor"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "spec"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "ctx"
+              }
+            ],
+            "path": "compositing_library.CompositingLibrary.blend_buffers",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L375-L408"
+          },
+          "blend_overlay_op": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 306,
+                "lineno": 306,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 307,
+                "lineno": 307,
+                "value": {
+                  "arguments": [
+                    "'blend_overlay'"
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "register_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 331,
+              "lineno": 309,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Overlay a color surface onto the current map using a factor.\n\nUse this to introduce snow, vegetation, water, or other mapped colors\nwithout replacing the entire image. A factor of 0 leaves the existing\nmap untouched; 1 fully applies the overlay; intermediate values blend\nthe two colors smoothly."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Interpolates between ``spec.buffer`` and the first surface in\n``spec.input_surfaces``. It is equivalent to ``alpha_over`` in the\ncurrent implementation; it is not premultiplied-alpha compositing."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Named mutable RGB working buffers.",
+                      "name": "buffers"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Named RGB surfaces.",
+                      "name": "surfaces"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Available factor arrays.",
+                      "name": "factors"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Per-pixel overlay contribution.",
+                      "name": "factor"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Operation specification identifying buffer and surface.",
+                      "name": "spec"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context, including target image dimensions.",
+                      "name": "ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Replaces the selected buffer with the blend.",
+                      "name": "None"
+                    }
+                  ]
+                }
+              ],
+              "value": "Overlay a color surface onto the current map using a factor.\n\nUse this to introduce snow, vegetation, water, or other mapped colors\nwithout replacing the entire image. A factor of 0 leaves the existing\nmap untouched; 1 fully applies the overlay; intermediate values blend\nthe two colors smoothly.\n\nTechnical:\n    Interpolates between ``spec.buffer`` and the first surface in\n    ``spec.input_surfaces``. It is equivalent to ``alpha_over`` in the\n    current implementation; it is not premultiplied-alpha compositing.\n\nArgs:\n    buffers: Named mutable RGB working buffers.\n    surfaces: Named RGB surfaces.\n    factors: Available factor arrays.\n    factor: Per-pixel overlay contribution.\n    spec: Operation specification identifying buffer and surface.\n    ctx: Rendering context, including target image dimensions.\n\nReturns:\n    None: Replaces the selected buffer with the blend."
+            },
+            "endlineno": 338,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 306,
+            "name": "blend_overlay_op",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "buffers"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "surfaces"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factors"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factor"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "spec"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "ctx"
+              }
+            ],
+            "path": "compositing_library.CompositingLibrary.blend_overlay_op",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L306-L338"
+          },
+          "blend_surfaces": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 205,
+                "lineno": 205,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 206,
+                "lineno": 206,
+                "value": {
+                  "arguments": [
+                    "'blend_surfaces'",
+                    {
+                      "cls": "ExprKeyword",
+                      "function": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "register_op"
+                      },
+                      "name": "required_attrs",
+                      "value": {
+                        "cls": "ExprList",
+                        "elements": [
+                          "'output_surface'",
+                          "'input_surfaces'",
+                          "'factor'"
+                        ]
+                      }
+                    }
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "register_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 229,
+              "lineno": 208,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Create a new surface by blending two existing color surfaces.\n\nUse this to combine alternate terrain palettes or other map treatments\naccording to a spatial factor. A factor of 0 shows the first surface; 1\nshows the second; intermediate values produce smooth transitions.\nNeither original surface is changed."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Reads the first two ``spec.input_surfaces`` and writes the result to\n``spec.output_surface`` using per-pixel linear interpolation."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Named mutable RGB working buffers.",
+                      "name": "buffers"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Named RGB surfaces.",
+                      "name": "surfaces"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Available factor arrays.",
+                      "name": "factors"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Per-pixel blend factor.",
+                      "name": "factor"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Operation specification with source and output names.",
+                      "name": "spec"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context, including target image dimensions.",
+                      "name": "ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Adds the blended result to the surface collection.",
+                      "name": "None"
+                    }
+                  ]
+                }
+              ],
+              "value": "Create a new surface by blending two existing color surfaces.\n\nUse this to combine alternate terrain palettes or other map treatments\naccording to a spatial factor. A factor of 0 shows the first surface; 1\nshows the second; intermediate values produce smooth transitions.\nNeither original surface is changed.\n\nTechnical:\n    Reads the first two ``spec.input_surfaces`` and writes the result to\n    ``spec.output_surface`` using per-pixel linear interpolation.\n\nArgs:\n    buffers: Named mutable RGB working buffers.\n    surfaces: Named RGB surfaces.\n    factors: Available factor arrays.\n    factor: Per-pixel blend factor.\n    spec: Operation specification with source and output names.\n    ctx: Rendering context, including target image dimensions.\n\nReturns:\n    None: Adds the blended result to the surface collection."
+            },
+            "endlineno": 239,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 205,
+            "name": "blend_surfaces",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "buffers"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "surfaces"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factors"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factor"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "spec"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "ctx"
+              }
+            ],
+            "path": "compositing_library.CompositingLibrary.blend_surfaces",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L205-L239"
+          },
+          "create_buffer": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 145,
+                "lineno": 145,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 146,
+                "lineno": 146,
+                "value": {
+                  "arguments": [
+                    "'create_buffer'",
+                    {
+                      "cls": "ExprKeyword",
+                      "function": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "register_op"
+                      },
+                      "name": "required_attrs",
+                      "value": {
+                        "cls": "ExprList",
+                        "elements": [
+                          "'buffer'"
+                        ]
+                      }
+                    }
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "register_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 175,
+              "lineno": 148,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Start a working image from a rendered surface or a solid color.\n\nUse an existing surface to begin a normal map composition, or fill the\nbuffer with a single color when building a background or testing an effect.\nLater pipeline operations can modify the new buffer independently."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "color:\n    Optional RGB fill color as ``[red, green, blue]`` in the 0\u2013255\n    range. For example, ``[255, 255, 255]`` creates white. Omit it\n    to copy the first input surface instead."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Writes to ``spec.buffer``. If ``color`` is absent, copies the first\n``spec.input_surfaces`` entry; a source surface is then required.\nThe generated solid-color buffer uses ``float32`` values."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Named mutable RGB working buffers.",
+                      "name": "buffers"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Named RGB surfaces.",
+                      "name": "surfaces"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Available factor arrays.",
+                      "name": "factors"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Selected spatial factor, if any.",
+                      "name": "factor"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Operation specification with buffer and source settings.",
+                      "name": "spec"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context, including target image dimensions.",
+                      "name": "ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Creates or replaces the named working buffer.",
+                      "name": "None"
+                    }
+                  ]
+                }
+              ],
+              "value": "Start a working image from a rendered surface or a solid color.\n\nUse an existing surface to begin a normal map composition, or fill the\nbuffer with a single color when building a background or testing an effect.\nLater pipeline operations can modify the new buffer independently.\n\nConfiguration:\n    color:\n        Optional RGB fill color as ``[red, green, blue]`` in the 0\u2013255\n        range. For example, ``[255, 255, 255]`` creates white. Omit it\n        to copy the first input surface instead.\n\nTechnical:\n    Writes to ``spec.buffer``. If ``color`` is absent, copies the first\n    ``spec.input_surfaces`` entry; a source surface is then required.\n    The generated solid-color buffer uses ``float32`` values.\n\nArgs:\n    buffers: Named mutable RGB working buffers.\n    surfaces: Named RGB surfaces.\n    factors: Available factor arrays.\n    factor: Selected spatial factor, if any.\n    spec: Operation specification with buffer and source settings.\n    ctx: Rendering context, including target image dimensions.\n\nReturns:\n    None: Creates or replaces the named working buffer."
+            },
+            "endlineno": 203,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 145,
+            "name": "create_buffer",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "buffers"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "surfaces"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factors"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factor"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "spec"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "ctx"
+              }
+            ],
+            "path": "compositing_library.CompositingLibrary.create_buffer",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L145-L203"
+          },
+          "gradient_fill": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 565,
+                "lineno": 565,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 566,
+                "lineno": 566,
+                "value": {
+                  "arguments": [
+                    "'gradient_fill'",
+                    {
+                      "cls": "ExprKeyword",
+                      "function": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "register_op"
+                      },
+                      "name": "required_params",
+                      "value": {
+                        "cls": "ExprList",
+                        "elements": [
+                          "'color_0'",
+                          "'color_1'"
+                        ]
+                      }
+                    }
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "register_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 602,
+              "lineno": 568,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Replace part of the map with a two-color spatial gradient.\n\nUse a continuous factor to create a smooth color transition inside a\nselected region, such as varying color across a water or terrain feature.\nThe factor chooses the color: 0 uses ``color_0`` and 1 uses ``color_1``.\nA separate mask determines which pixels are replaced."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "color_0:\n    Required RGB color at factor value 0, written as\n    ``[red, green, blue]`` in the 0\u2013255 range. Choose with\n    ``color_1`` to define the full transition.\n\ncolor_1:\n    Required RGB color at factor value 1, written as\n    ``[red, green, blue]`` in the 0\u2013255 range. Intermediate factor\n    values blend between the two colors."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Replaces pixels in ``spec.buffer`` where the separate\n``spec.mask_nm`` factor is greater than 0.1; other pixels remain\nunchanged. Both color parameters and the interpolation factor are\nrequired."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Named mutable RGB working buffers.",
+                      "name": "buffers"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Named RGB surfaces.",
+                      "name": "surfaces"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Available factor arrays, including the region mask.",
+                      "name": "factors"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Per-pixel color interpolation factor.",
+                      "name": "factor"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Operation specification with mask and color settings.",
+                      "name": "spec"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context, including target image dimensions.",
+                      "name": "ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Replaces pixels selected by the mask.",
+                      "name": "None"
+                    }
+                  ]
+                }
+              ],
+              "value": "Replace part of the map with a two-color spatial gradient.\n\nUse a continuous factor to create a smooth color transition inside a\nselected region, such as varying color across a water or terrain feature.\nThe factor chooses the color: 0 uses ``color_0`` and 1 uses ``color_1``.\nA separate mask determines which pixels are replaced.\n\nConfiguration:\n    color_0:\n        Required RGB color at factor value 0, written as\n        ``[red, green, blue]`` in the 0\u2013255 range. Choose with\n        ``color_1`` to define the full transition.\n\n    color_1:\n        Required RGB color at factor value 1, written as\n        ``[red, green, blue]`` in the 0\u2013255 range. Intermediate factor\n        values blend between the two colors.\n\nTechnical:\n    Replaces pixels in ``spec.buffer`` where the separate\n    ``spec.mask_nm`` factor is greater than 0.1; other pixels remain\n    unchanged. Both color parameters and the interpolation factor are\n    required.\n\nArgs:\n    buffers: Named mutable RGB working buffers.\n    surfaces: Named RGB surfaces.\n    factors: Available factor arrays, including the region mask.\n    factor: Per-pixel color interpolation factor.\n    spec: Operation specification with mask and color settings.\n    ctx: Rendering context, including target image dimensions.\n\nReturns:\n    None: Replaces pixels selected by the mask."
+            },
+            "endlineno": 629,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 565,
+            "name": "gradient_fill",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "buffers"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "surfaces"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factors"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factor"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "spec"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "ctx"
+              }
+            ],
+            "path": "compositing_library.CompositingLibrary.gradient_fill",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L565-L629"
+          },
+          "multiply_op": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 241,
+                "lineno": 241,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 242,
+                "lineno": 242,
+                "value": {
+                  "arguments": [
+                    "'multiply'",
+                    {
+                      "cls": "ExprKeyword",
+                      "function": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "register_op"
+                      },
+                      "name": "required_attrs",
+                      "value": {
+                        "cls": "ExprList",
+                        "elements": [
+                          "'buffer'",
+                          "'factor'"
+                        ]
+                      }
+                    }
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "register_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 277,
+              "lineno": 244,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Multiply RGB colors by a spatial factor, optionally tinting attenuation.\n\nA factor of one leaves the buffer unchanged. Below one it darkens the\nbuffer; above one it brightens the buffer, subject to RGB clipping.\nOptional ``tint`` changes the *color balance* of attenuation without\nintroducing a new surface or changing the factor signal."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "tint:\n    Optional RGB triplet ``[red, green, blue]`` in the range\n    0..255. Neutral grays (including ``[255, 255, 255]``) produce\n    ordinary multiplication. A cool blue-gray such as\n    ``[184, 196, 212]`` shifts attenuation toward blue while\n    approximately preserving its luminance. Omit for the exact\n    legacy multiplication calculation. All-black is invalid."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Tint is normalized to unit Rec. 709-weighted brightness; the\nrelative channel bias is weighted by ``clip(1-factor, 0, 1)``.\nFully illuminated pixels and pixels being brightened are untinted.\nBlack factors remain black. Neutral settings take the unmodified\nlegacy code path. Multiplication is clipped to 0..255 as before."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Named mutable RGB working buffers.",
+                      "name": "buffers"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Named RGB surfaces (unused).",
+                      "name": "surfaces"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Available factor arrays (unused).",
+                      "name": "factors"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Per-pixel scalar multiplier.",
+                      "name": "factor"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Operation specification containing buffer and optional tint.",
+                      "name": "spec"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context including target image dimensions.",
+                      "name": "ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Replaces the buffer with multiplied RGB values.",
+                      "name": "None"
+                    }
+                  ]
+                }
+              ],
+              "value": "Multiply RGB colors by a spatial factor, optionally tinting attenuation.\n\nA factor of one leaves the buffer unchanged. Below one it darkens the\nbuffer; above one it brightens the buffer, subject to RGB clipping.\nOptional ``tint`` changes the *color balance* of attenuation without\nintroducing a new surface or changing the factor signal.\n\nConfiguration:\n    tint:\n        Optional RGB triplet ``[red, green, blue]`` in the range\n        0..255. Neutral grays (including ``[255, 255, 255]``) produce\n        ordinary multiplication. A cool blue-gray such as\n        ``[184, 196, 212]`` shifts attenuation toward blue while\n        approximately preserving its luminance. Omit for the exact\n        legacy multiplication calculation. All-black is invalid.\n\nTechnical:\n    Tint is normalized to unit Rec. 709-weighted brightness; the\n    relative channel bias is weighted by ``clip(1-factor, 0, 1)``.\n    Fully illuminated pixels and pixels being brightened are untinted.\n    Black factors remain black. Neutral settings take the unmodified\n    legacy code path. Multiplication is clipped to 0..255 as before.\n\nArgs:\n    buffers: Named mutable RGB working buffers.\n    surfaces: Named RGB surfaces (unused).\n    factors: Available factor arrays (unused).\n    factor: Per-pixel scalar multiplier.\n    spec: Operation specification containing buffer and optional tint.\n    ctx: Rendering context including target image dimensions.\n\nReturns:\n    None: Replaces the buffer with multiplied RGB values."
+            },
+            "endlineno": 304,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 241,
+            "name": "multiply_op",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "buffers"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "surfaces"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factors"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factor"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "spec"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "ctx"
+              }
+            ],
+            "path": "compositing_library.CompositingLibrary.multiply_op",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L241-L304"
+          },
+          "output_buffer": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 532,
+                "lineno": 532,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 533,
+                "lineno": 533,
+                "value": {
+                  "arguments": [
+                    "'output_buffer'",
+                    {
+                      "cls": "ExprKeyword",
+                      "function": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "register_op"
+                      },
+                      "name": "required_attrs",
+                      "value": {
+                        "cls": "ExprList",
+                        "elements": [
+                          "'buffer'"
+                        ]
+                      }
+                    }
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "register_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 556,
+              "lineno": 535,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Select which working image becomes the final rendered map.\n\nPlace this operation after the desired blending, shading, and tone\nadjustments. It identifies the completed buffer for output; it does\nnot change the colors or recalculate pixels."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Assigns the buffer named by ``spec.buffer`` to the reserved\n``__final_output__`` entry. The source buffer must already exist.\nThe assignment shares the existing array rather than copying it."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Named mutable RGB working buffers.",
+                      "name": "buffers"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Named RGB surfaces.",
+                      "name": "surfaces"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Available factor arrays.",
+                      "name": "factors"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Selected spatial factor, if any.",
+                      "name": "factor"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Operation specification identifying the output buffer.",
+                      "name": "spec"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context, including target image dimensions.",
+                      "name": "ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Registers the final output buffer.",
+                      "name": "None"
+                    }
+                  ]
+                }
+              ],
+              "value": "Select which working image becomes the final rendered map.\n\nPlace this operation after the desired blending, shading, and tone\nadjustments. It identifies the completed buffer for output; it does\nnot change the colors or recalculate pixels.\n\nTechnical:\n    Assigns the buffer named by ``spec.buffer`` to the reserved\n    ``__final_output__`` entry. The source buffer must already exist.\n    The assignment shares the existing array rather than copying it.\n\nArgs:\n    buffers: Named mutable RGB working buffers.\n    surfaces: Named RGB surfaces.\n    factors: Available factor arrays.\n    factor: Selected spatial factor, if any.\n    spec: Operation specification identifying the output buffer.\n    ctx: Rendering context, including target image dimensions.\n\nReturns:\n    None: Registers the final output buffer."
+            },
+            "endlineno": 563,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 532,
+            "name": "output_buffer",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "buffers"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "surfaces"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factors"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factor"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "spec"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "ctx"
+              }
+            ],
+            "path": "compositing_library.CompositingLibrary.output_buffer",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L532-L563"
+          },
+          "specular_highlights": {
+            "analysis": "static",
+            "decorators": [
+              {
+                "endlineno": 410,
+                "lineno": 410,
+                "value": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "staticmethod"
+                }
+              },
+              {
+                "endlineno": 412,
+                "lineno": 411,
+                "value": {
+                  "arguments": [
+                    "'specular_highlights'",
+                    {
+                      "cls": "ExprKeyword",
+                      "function": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "register_op"
+                      },
+                      "name": "required_attrs",
+                      "value": {
+                        "cls": "ExprList",
+                        "elements": [
+                          "'buffer'",
+                          "'factor'"
+                        ]
+                      }
+                    },
+                    {
+                      "cls": "ExprKeyword",
+                      "function": {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "register_op"
+                      },
+                      "name": "required_params",
+                      "value": {
+                        "cls": "ExprList",
+                        "elements": [
+                          "'color'"
+                        ]
+                      }
+                    }
+                  ],
+                  "cls": "ExprCall",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "register_op"
+                  }
+                }
+              }
+            ],
+            "docstring": {
+              "endlineno": 447,
+              "lineno": 414,
+              "parsed": [
+                {
+                  "kind": "text",
+                  "value": "Add localized colored highlights to the map image.\n\nUse a highlight factor to simulate bright reflections or glints in\nselected areas, such as water. The factor controls where highlights\nappear; the configured color and intensity control their appearance.\nExcessive highlights may clip bright image areas."
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Configuration",
+                  "value": {
+                    "annotation": "configuration",
+                    "description": "color:\n    Required RGB highlight color as ``[red, green, blue]`` in the\n    0\u2013255 range. Pale colors produce gentler reflections; the factor\n    controls where the color is added.\n\nintensity:\n    Strength of the added highlight. Defaults to 1; 0 disables the\n    effect, values below 1 soften it, and values above 1 brighten it.\n    High values may clip highlights."
+                  }
+                },
+                {
+                  "kind": "admonition",
+                  "title": "Technical",
+                  "value": {
+                    "annotation": "technical",
+                    "description": "Reads ``color`` and ``intensity`` from ``spec.system_params`` rather\nthan ``spec.params``. Adds ``factor * color * intensity`` to the\ndestination buffer, then clips RGB channels to 0\u2013255."
+                  }
+                },
+                {
+                  "kind": "parameters",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Named mutable RGB working buffers.",
+                      "name": "buffers"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Named RGB surfaces.",
+                      "name": "surfaces"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Available factor arrays.",
+                      "name": "factors"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Per-pixel highlight strength.",
+                      "name": "factor"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Operation specification with system parameters.",
+                      "name": "spec"
+                    },
+                    {
+                      "annotation": null,
+                      "description": "Rendering context, including target image dimensions.",
+                      "name": "ctx"
+                    }
+                  ]
+                },
+                {
+                  "kind": "returns",
+                  "value": [
+                    {
+                      "annotation": null,
+                      "description": "Updates the buffer with added highlights.",
+                      "name": "None"
+                    }
+                  ]
+                }
+              ],
+              "value": "Add localized colored highlights to the map image.\n\nUse a highlight factor to simulate bright reflections or glints in\nselected areas, such as water. The factor controls where highlights\nappear; the configured color and intensity control their appearance.\nExcessive highlights may clip bright image areas.\n\nConfiguration:\n    color:\n        Required RGB highlight color as ``[red, green, blue]`` in the\n        0\u2013255 range. Pale colors produce gentler reflections; the factor\n        controls where the color is added.\n\n    intensity:\n        Strength of the added highlight. Defaults to 1; 0 disables the\n        effect, values below 1 soften it, and values above 1 brighten it.\n        High values may clip highlights.\n\nTechnical:\n    Reads ``color`` and ``intensity`` from ``spec.system_params`` rather\n    than ``spec.params``. Adds ``factor * color * intensity`` to the\n    destination buffer, then clips RGB channels to 0\u2013255.\n\nArgs:\n    buffers: Named mutable RGB working buffers.\n    surfaces: Named RGB surfaces.\n    factors: Available factor arrays.\n    factor: Per-pixel highlight strength.\n    spec: Operation specification with system parameters.\n    ctx: Rendering context, including target image dimensions.\n\nReturns:\n    None: Updates the buffer with added highlights."
+            },
+            "endlineno": 464,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "labels": [
+              "staticmethod"
+            ],
+            "lineno": 410,
+            "name": "specular_highlights",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "buffers"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "surfaces"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factors"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "factor"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "spec"
+              },
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "ctx"
+              }
+            ],
+            "path": "compositing_library.CompositingLibrary.specular_highlights",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "returns": null,
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L410-L464"
+          }
+        },
+        "name": "CompositingLibrary",
+        "path": "compositing_library.CompositingLibrary",
+        "relative_filepath": "landweaverserver/render/compositing_library.py",
+        "relative_package_filepath": "render/compositing_library.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L128-L629"
+      },
+      "Dict": {
+        "analysis": "static",
+        "endlineno": 16,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 16,
+        "name": "Dict",
+        "path": "compositing_library.Dict",
+        "runtime": true,
+        "target_path": "typing.Dict"
+      },
+      "JobError": {
+        "analysis": "static",
+        "endlineno": 18,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 18,
+        "name": "JobError",
+        "path": "compositing_library.JobError",
+        "runtime": true,
+        "target_path": "landweaverserver.common.errors.JobError"
+      },
+      "List": {
+        "analysis": "static",
+        "endlineno": 16,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 16,
+        "name": "List",
+        "path": "compositing_library.List",
+        "runtime": true,
+        "target_path": "typing.List"
+      },
+      "OpMetadata": {
+        "analysis": "static",
+        "bases": [],
+        "decorators": [
+          {
+            "endlineno": 26,
+            "lineno": 26,
+            "value": {
+              "arguments": [
+                {
+                  "cls": "ExprKeyword",
+                  "function": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "dataclass"
+                  },
+                  "name": "slots",
+                  "value": "True"
+                }
+              ],
+              "cls": "ExprCall",
+              "function": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "dataclass"
+              }
+            }
+          }
+        ],
+        "endlineno": 33,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "class",
+        "labels": [
+          "dataclass"
+        ],
+        "lineno": 26,
+        "members": {
+          "__init__": {
+            "decorators": [],
+            "endlineno": 0,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": true,
+            "is_wildcard_exposed": false,
+            "kind": "function",
+            "lineno": 0,
+            "name": "__init__",
+            "parameters": [
+              {
+                "annotation": null,
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "self"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "Callable"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "func"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "List"
+                  },
+                  "slice": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "str"
+                  }
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "required_attrs"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprSubscript",
+                  "left": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "List"
+                  },
+                  "slice": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "str"
+                  }
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "required_params"
+              },
+              {
+                "annotation": {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "str"
+                },
+                "default": null,
+                "kind": "positional or keyword",
+                "name": "description"
+              }
+            ],
+            "path": "compositing_library.OpMetadata.__init__",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "returns": "None",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L0-L0"
+          },
+          "description": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "str"
+            },
+            "endlineno": 33,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 33,
+            "name": "description",
+            "path": "compositing_library.OpMetadata.description",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L33-L33"
+          },
+          "func": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprName",
+              "member": null,
+              "name": "Callable"
+            },
+            "endlineno": 28,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 28,
+            "name": "func",
+            "path": "compositing_library.OpMetadata.func",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L28-L28"
+          },
+          "required_attrs": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "List"
+              },
+              "slice": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "str"
+              }
+            },
+            "endlineno": 30,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 30,
+            "name": "required_attrs",
+            "path": "compositing_library.OpMetadata.required_attrs",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L30-L30"
+          },
+          "required_params": {
+            "analysis": "static",
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "List"
+              },
+              "slice": {
+                "cls": "ExprName",
+                "member": null,
+                "name": "str"
+              }
+            },
+            "endlineno": 32,
+            "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+            "is_class_private": false,
+            "is_deprecated": false,
+            "is_exported": false,
+            "is_imported": false,
+            "is_private": false,
+            "is_public": true,
+            "is_special": false,
+            "is_wildcard_exposed": false,
+            "kind": "attribute",
+            "labels": [
+              "instance-attribute"
+            ],
+            "lineno": 32,
+            "name": "required_params",
+            "path": "compositing_library.OpMetadata.required_params",
+            "relative_filepath": "landweaverserver/render/compositing_library.py",
+            "relative_package_filepath": "render/compositing_library.py",
+            "runtime": true,
+            "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L32-L32"
+          }
+        },
+        "name": "OpMetadata",
+        "path": "compositing_library.OpMetadata",
+        "relative_filepath": "landweaverserver/render/compositing_library.py",
+        "relative_package_filepath": "render/compositing_library.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L26-L33"
+      },
+      "_NEUTRAL_TINT": {
+        "analysis": "static",
+        "endlineno": 95,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 95,
+        "name": "_NEUTRAL_TINT",
+        "path": "compositing_library._NEUTRAL_TINT",
+        "relative_filepath": "landweaverserver/render/compositing_library.py",
+        "relative_package_filepath": "render/compositing_library.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L95-L95",
+        "value": {
+          "arguments": [
+            "3",
+            "255.0",
+            {
+              "cls": "ExprKeyword",
+              "function": {
+                "cls": "ExprAttribute",
+                "values": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "np"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "full"
+                  }
+                ]
+              },
+              "name": "dtype",
+              "value": {
+                "cls": "ExprAttribute",
+                "values": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "np"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float32"
+                  }
+                ]
+              }
+            }
+          ],
+          "cls": "ExprCall",
+          "function": {
+            "cls": "ExprAttribute",
+            "values": [
+              {
+                "cls": "ExprName",
+                "member": null,
+                "name": "np"
+              },
+              {
+                "cls": "ExprName",
+                "member": null,
+                "name": "full"
+              }
+            ]
+          }
+        }
+      },
+      "_TINT_LUMA_WEIGHTS": {
+        "analysis": "static",
+        "endlineno": 94,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "attribute",
+        "labels": [
+          "module-attribute"
+        ],
+        "lineno": 94,
+        "name": "_TINT_LUMA_WEIGHTS",
+        "path": "compositing_library._TINT_LUMA_WEIGHTS",
+        "relative_filepath": "landweaverserver/render/compositing_library.py",
+        "relative_package_filepath": "render/compositing_library.py",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L94-L94",
+        "value": {
+          "arguments": [
+            {
+              "cls": "ExprList",
+              "elements": [
+                "0.2126",
+                "0.7152",
+                "0.0722"
+              ]
+            },
+            {
+              "cls": "ExprKeyword",
+              "function": {
+                "cls": "ExprAttribute",
+                "values": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "np"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "array"
+                  }
+                ]
+              },
+              "name": "dtype",
+              "value": {
+                "cls": "ExprAttribute",
+                "values": [
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "np"
+                  },
+                  {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "float32"
+                  }
+                ]
+              }
+            }
+          ],
+          "cls": "ExprCall",
+          "function": {
+            "cls": "ExprAttribute",
+            "values": [
+              {
+                "cls": "ExprName",
+                "member": null,
+                "name": "np"
+              },
+              {
+                "cls": "ExprName",
+                "member": null,
+                "name": "array"
+              }
+            ]
+          }
+        }
+      },
+      "_lerp_math": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 648,
+          "lineno": 648,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Internal optimized lerp math."
+            }
+          ],
+          "value": "Internal optimized lerp math."
+        },
+        "endlineno": 649,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 647,
+        "name": "_lerp_math",
+        "parameters": [
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "current"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "target"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "factor"
+          }
+        ],
+        "path": "compositing_library._lerp_math",
+        "relative_filepath": "landweaverserver/render/compositing_library.py",
+        "relative_package_filepath": "render/compositing_library.py",
+        "returns": null,
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L647-L649"
+      },
+      "_require_buffer": {
+        "analysis": "static",
+        "decorators": [],
+        "endlineno": 662,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 652,
+        "name": "_require_buffer",
+        "parameters": [
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "buffers"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "key"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "context"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "spec"
+          }
+        ],
+        "path": "compositing_library._require_buffer",
+        "relative_filepath": "landweaverserver/render/compositing_library.py",
+        "relative_package_filepath": "render/compositing_library.py",
+        "returns": null,
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L652-L662"
+      },
+      "_require_factor": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 76,
+          "lineno": 76,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Require a factor when the operation has no meaningful fallback."
+            }
+          ],
+          "value": "Require a factor when the operation has no meaningful fallback."
+        },
+        "endlineno": 81,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 75,
+        "name": "_require_factor",
+        "parameters": [
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "factor"
+          },
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "spec"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_factor",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "op"
+          }
+        ],
+        "path": "compositing_library._require_factor",
+        "relative_filepath": "landweaverserver/render/compositing_library.py",
+        "relative_package_filepath": "render/compositing_library.py",
+        "returns": "None",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L75-L81"
+      },
+      "_require_input_surfaces": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 66,
+          "lineno": 66,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Require configured surface references needed by a compositing operation."
+            }
+          ],
+          "value": "Require configured surface references needed by a compositing operation."
+        },
+        "endlineno": 72,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 65,
+        "name": "_require_input_surfaces",
+        "parameters": [
+          {
+            "annotation": null,
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "spec"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_input_surfaces",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "op"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_input_surfaces",
+              "name": "int"
+            },
+            "default": "1",
+            "kind": "positional or keyword",
+            "name": "count"
+          }
+        ],
+        "path": "compositing_library._require_input_surfaces",
+        "relative_filepath": "landweaverserver/render/compositing_library.py",
+        "relative_package_filepath": "render/compositing_library.py",
+        "returns": "None",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L65-L72"
+      },
+      "_require_param": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 85,
+          "lineno": 85,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Require a compositing parameter that has no safe default."
+            }
+          ],
+          "value": "Require a compositing parameter that has no safe default."
+        },
+        "endlineno": 89,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 84,
+        "name": "_require_param",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_param",
+              "name": "dict"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "params"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_param",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "key"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_require_param",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "op"
+          }
+        ],
+        "path": "compositing_library._require_param",
+        "relative_filepath": "landweaverserver/render/compositing_library.py",
+        "relative_package_filepath": "render/compositing_library.py",
+        "returns": "None",
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L84-L89"
+      },
+      "_tint_channel_ratios": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 109,
+          "lineno": 99,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Validate an RGB tint and return approximate luminance-neutral ratios."
+            },
+            {
+              "kind": "parameters",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": "_tint_channel_ratios",
+                    "name": "object"
+                  },
+                  "description": "Three numeric RGB components, each between zero and 255.",
+                  "name": "value"
+                }
+              ]
+            },
+            {
+              "kind": "returns",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprAttribute",
+                    "values": [
+                      {
+                        "cls": "ExprName",
+                        "member": "_tint_channel_ratios",
+                        "name": "np"
+                      },
+                      {
+                        "cls": "ExprName",
+                        "member": null,
+                        "name": "ndarray"
+                      }
+                    ]
+                  },
+                  "description": "np.ndarray: Three channel multipliers with weighted mean equal to one.",
+                  "name": ""
+                }
+              ]
+            },
+            {
+              "kind": "raises",
+              "value": [
+                {
+                  "annotation": {
+                    "cls": "ExprName",
+                    "member": null,
+                    "name": "JobError"
+                  },
+                  "description": "If the tint is malformed, out of range, or black."
+                }
+              ]
+            }
+          ],
+          "value": "Validate an RGB tint and return approximate luminance-neutral ratios.\n\nArgs:\n    value: Three numeric RGB components, each between zero and 255.\n\nReturns:\n    np.ndarray: Three channel multipliers with weighted mean equal to one.\n\nRaises:\n    JobError: If the tint is malformed, out of range, or black."
+        },
+        "endlineno": 125,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 98,
+        "name": "_tint_channel_ratios",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_tint_channel_ratios",
+              "name": "object"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "value"
+          }
+        ],
+        "path": "compositing_library._tint_channel_ratios",
+        "relative_filepath": "landweaverserver/render/compositing_library.py",
+        "relative_package_filepath": "render/compositing_library.py",
+        "returns": {
+          "cls": "ExprAttribute",
+          "values": [
+            {
+              "cls": "ExprName",
+              "member": "_tint_channel_ratios",
+              "name": "np"
+            },
+            {
+              "cls": "ExprName",
+              "member": null,
+              "name": "ndarray"
+            }
+          ]
+        },
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L98-L125"
+      },
+      "_validate_spatial": {
+        "analysis": "static",
+        "decorators": [],
+        "endlineno": 643,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": true,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": false,
+        "kind": "function",
+        "lineno": 633,
+        "name": "_validate_spatial",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprAttribute",
+              "values": [
+                {
+                  "cls": "ExprName",
+                  "member": "_validate_spatial",
+                  "name": "np"
+                },
+                {
+                  "cls": "ExprName",
+                  "member": null,
+                  "name": "ndarray"
+                }
+              ]
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "arr"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_validate_spatial",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "label"
+          },
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "_validate_spatial",
+              "name": "tuple"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "target_hw"
+          }
+        ],
+        "path": "compositing_library._validate_spatial",
+        "relative_filepath": "landweaverserver/render/compositing_library.py",
+        "relative_package_filepath": "render/compositing_library.py",
+        "returns": null,
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L633-L643"
+      },
+      "dataclass": {
+        "analysis": "static",
+        "endlineno": 14,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 14,
+        "name": "dataclass",
+        "path": "compositing_library.dataclass",
+        "runtime": true,
+        "target_path": "dataclasses.dataclass"
+      },
+      "np": {
+        "analysis": "static",
+        "endlineno": 20,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 20,
+        "name": "np",
+        "path": "compositing_library.np",
+        "runtime": true,
+        "target_path": "numpy"
+      },
+      "print_once": {
+        "analysis": "static",
+        "endlineno": 21,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 21,
+        "name": "print_once",
+        "path": "compositing_library.print_once",
+        "runtime": true,
+        "target_path": "landweaverserver.render.utils.print_once"
+      },
+      "register_op": {
+        "analysis": "static",
+        "decorators": [],
+        "docstring": {
+          "endlineno": 40,
+          "lineno": 40,
+          "parsed": [
+            {
+              "kind": "text",
+              "value": "Register a compositing operation, preserving its failure context."
+            }
+          ],
+          "value": "Register a compositing operation, preserving its failure context."
+        },
+        "endlineno": 62,
+        "filepath": "/Users/mike/Documents/PyCharm/LandWeaverServer/landweaverserver/render/compositing_library.py",
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": false,
+        "is_private": false,
+        "is_public": true,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "function",
+        "lineno": 39,
+        "name": "register_op",
+        "parameters": [
+          {
+            "annotation": {
+              "cls": "ExprName",
+              "member": "register_op",
+              "name": "str"
+            },
+            "default": null,
+            "kind": "positional or keyword",
+            "name": "name"
+          },
+          {
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": "register_op",
+                "name": "List"
+              },
+              "slice": {
+                "cls": "ExprName",
+                "member": "register_op",
+                "name": "str"
+              }
+            },
+            "default": "None",
+            "kind": "positional or keyword",
+            "name": "required_attrs"
+          },
+          {
+            "annotation": {
+              "cls": "ExprSubscript",
+              "left": {
+                "cls": "ExprName",
+                "member": "register_op",
+                "name": "List"
+              },
+              "slice": {
+                "cls": "ExprName",
+                "member": "register_op",
+                "name": "str"
+              }
+            },
+            "default": "None",
+            "kind": "positional or keyword",
+            "name": "required_params"
+          }
+        ],
+        "path": "compositing_library.register_op",
+        "relative_filepath": "landweaverserver/render/compositing_library.py",
+        "relative_package_filepath": "render/compositing_library.py",
+        "returns": null,
+        "runtime": true,
+        "source_link": "https://github.com/corb555/ThematicRender/blob/54babd63fe550ddec8c5d480b6186b4a99e0ef5e/landweaverserver/render/compositing_library.py#L39-L62"
+      },
+      "wraps": {
+        "analysis": "static",
+        "endlineno": 15,
+        "inherited": false,
+        "is_class_private": false,
+        "is_deprecated": false,
+        "is_exported": false,
+        "is_imported": true,
+        "is_private": false,
+        "is_public": false,
+        "is_special": false,
+        "is_wildcard_exposed": true,
+        "kind": "alias",
+        "lineno": 15,
+        "name": "wraps",
+        "path": "compositing_library.wraps",
+        "runtime": true,
+        "target_path": "functools.wraps"
+      }
+    },
+    "name": "compositing_library",
+    "path": "compositing_library",
+    "relative_filepath": "landweaverserver/render/compositing_library.py",
+    "relative_package_filepath": "render/compositing_library.py",
+    "runtime": true
+  }
+}

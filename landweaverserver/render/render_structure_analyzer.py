@@ -30,7 +30,6 @@ SURFACE_OPERATIONS = frozenset({"blend_surfaces"})
 CREATE_OPERATIONS = frozenset({"create_buffer"})
 MERGE_OPERATIONS = frozenset({"blend_buffers"})
 OUTPUT_OPERATIONS = frozenset({"output_buffer"})
-SURFACE_HELP_NAMES = {"ramp": "ramp_operator", "theme": "theme_operator"}
 
 
 def _json_value(value: Any) -> Any:
@@ -337,10 +336,10 @@ class RenderStructureAnalyzer:
                                           label=f"Noise: {noise}"), ident, "noise_input")
         for name in sorted(self.required_modifiers):
             modifier = self.cfg.modifiers.get(name)
-            if modifier is not None and modifier.noise_id and modifier.noise_id != "none":
-                self.required_noise.add(str(modifier.noise_id))
-                self._edge(self._node("noise", str(modifier.noise_id),
-                                      label=f"Noise: {modifier.noise_id}"),
+            if modifier is not None and modifier.shift_noise_id and modifier.shift_noise_id != "none":
+                self.required_noise.add(str(modifier.shift_noise_id))
+                self._edge(self._node("noise", str(modifier.shift_noise_id),
+                                      label=f"Noise: {modifier.shift_noise_id}"),
                            f"modifier:{name}", "noise_input")
 
     def _theme(self) -> dict:
@@ -453,10 +452,10 @@ class RenderStructureAnalyzer:
                               "operation": spec.op if spec else MISSING,
                               "description": _desc(spec.desc if spec else None),
                               "documentation_key": self.surface_help.get(spec.op) if spec else None,
-                              "noise_profile_id": f"noise:{spec.noise_id}" if spec and spec.noise_id else None,
+                              "noise_profile_id": f"noise:{spec.shift_noise_id}" if spec and spec.shift_noise_id else None,
                               "parameters": {"max_rgb_shift": spec.max_rgb_shift,
                                              "rgb_shift_vector": spec.rgb_shift_vector,
-                                             "shift_noise_id": spec.noise_id} if spec else {}})
+                                             "shift_noise_id": spec.shift_noise_id} if spec else {}})
         noises = []
         for name in sorted(self.required_noise):
             spec = self.cfg.noises.get(name)

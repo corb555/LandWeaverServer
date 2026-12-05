@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any, Self, TYPE_CHECKING
 
 from landweaverserver.common.keys import (FactorSpec, NoiseSpec, SourceKey, SourceRndrSpec,
-                                          SurfaceModifierSpec, SurfaceSpec, _BlendSpec, )
+                                          SurfaceModifierSpec, SurfaceSpec, BlendSpec, )
 from landweaverserver.common.yml_reader import ConfigLoader, ConfigValidationError, ConfigValidationMessage
 from landweaverserver.contract.schema import RENDER_SCHEMA
 from landweaverserver.render.config_document import ConfigDocument
@@ -218,7 +218,7 @@ class RenderConfig(ConfigDocument):
                                                                   modifier_data["max_rgb_shift"]),
                                                               rgb_shift_vector=tuple(modifier_data[
                                                                                          "rgb_shift_vector"]),
-                                                              noise_id=modifier_data[
+                                                              shift_noise_id=modifier_data[
                                                                   "shift_noise_id"],
                                                               desc=modifier_data.get("desc", ""), )
 
@@ -300,29 +300,29 @@ class RenderConfig(ConfigDocument):
 
     @staticmethod
     def _build_pipeline_specs(
-            definitions: dict[str, Any], ) -> list[_BlendSpec]:
-        pipeline_specs: list[_BlendSpec] = []
+            definitions: dict[str, Any], ) -> list[BlendSpec]:
+        pipeline_specs: list[BlendSpec] = []
 
         for step_index, step_data in enumerate(definitions.get("pipeline", [])):
             if step_data.get("hidden"):
                 continue
 
-            pipeline_specs.append(_BlendSpec(name=step_data.get("name", ""),
-                                             source_index=step_index,
-                                             desc=step_data.get("desc", ""),
-                                             enabled=bool(step_data.get("enabled", True)),
-                                             op=step_data["op"], factor=step_data.get("factor"),
-                                             input_surfaces=list(
+            pipeline_specs.append(BlendSpec(name=step_data.get("name", ""),
+                                            source_index=step_index,
+                                            desc=step_data.get("desc", ""),
+                                            enabled=bool(step_data.get("enabled", True)),
+                                            op=step_data["op"], factor=step_data.get("factor"),
+                                            input_surfaces=list(
                                                  step_data.get("input_surfaces", [])),
-                                             output_surface=step_data.get("output_surface"),
-                                             buffer=step_data.get("buffer", "canvas"),
-                                             merge_buffer=step_data.get("merge_buffer"),
-                                             bias=float(step_data.get("bias", 0.0)),
-                                             scale=float(step_data.get("scale", 1.0)),
-                                             contrast=float(step_data.get("contrast", 0.0)),
-                                             params=step_data.get("params", {}),
-                                             system_params=step_data.get("system_params", {}),
-                                             mask_nm=step_data.get("mask_nm"), ))
+                                            output_surface=step_data.get("output_surface"),
+                                            buffer=step_data.get("buffer", "canvas"),
+                                            merge_buffer=step_data.get("merge_buffer"),
+                                            bias=float(step_data.get("bias", 0.0)),
+                                            scale=float(step_data.get("scale", 1.0)),
+                                            contrast=float(step_data.get("contrast", 0.0)),
+                                            params=step_data.get("params", {}),
+                                            system_params=step_data.get("system_params", {}),
+                                            mask_nm=step_data.get("mask_nm"), ))
 
         return pipeline_specs
 
