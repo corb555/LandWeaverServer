@@ -31,13 +31,6 @@ class ColorRamp:
         - update(): Marks the file as having unsaved changes.
         - interpolate(idx): Return an interpolated color row for insertion above row_idx.
         - delete(idx): Removes the color mapping row at the specified index in `_data`.
-
-        Notes:
-        - Position of comment lines is not preserved
-
-        - ability to create a desaturated variant of the color text file.
-        - ability to create an HSV modified variant of the color text file.  This can be
-        used to create an "arid" ramp from a "humid" ramp
         """
 
     def __init__(self, verbose=3):

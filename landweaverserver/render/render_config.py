@@ -36,7 +36,7 @@ class RenderConfig(ConfigDocument):
             "item_name_field": "name",
         },
         "source_specs": {"navigation": "none", "editor": "yaml", "item_label": ""},
-        "output": {"navigation": "none", "editor": "yaml", "item_label": ""},
+        "output": {"navigation": "none", "editor": "form", "item_label": ""},
         "noise_profiles": {"navigation": "items", "editor": "form", "item_label": "Noise Profile"},
         "theme_factors": {"navigation": "items", "editor": "form", "item_label": "Theme Factor"},
     }
@@ -53,6 +53,7 @@ class RenderConfig(ConfigDocument):
         self._raster_source_resolver = SourceResolver(self.data, self.config_path)
         self._validate_source_mode()
         self._validate_surface_color_ramps()
+        self._validate_output()
         self._build_runtime_model()
 
     @classmethod
@@ -98,6 +99,36 @@ class RenderConfig(ConfigDocument):
             cls, config_path, data, *, schema, validator_class=None, ):
         return cls(config_path=config_path, data=data, )
 
+
+    def _validate_output(self) -> None:
+        """Reject predictors incompatible with uncompressed output."""
+        output = self.data["output"]
+        if output["compress"] == "none" and output["predictor"] != 1:
+            raise ConfigValidationError(
+                "Invalid render output configuration.",
+                config_path=self.config_path,
+                validation_messages=[ConfigValidationMessage(
+                    section="output", location="output.predictor",
+                    message="Uncompressed output requires predictor 1.",
+                    suggestion="Set predictor to 1 or select lossless compression.",
+                )],
+            )
+
+    @property
+    def output(self) -> dict[str, Any]:
+        """Return a copy of the validated GeoTIFF encoding settings.
+
+        Configuration:
+            compress: Lossless compression: none, deflate, lzw, or zstd.
+                ZSTD requires support in the installed GDAL build.
+            predictor: 1 disables prediction; 2 enables horizontal differencing.
+                Uncompressed output requires 1.
+            bigtiff: BigTIFF creation policy: YES, NO, IF_NEEDED, or IF_SAFER.
+
+        Returns:
+            Explicit output encoding settings, independent of raster geometry.
+        """
+        return dict(self.data["output"])
 
     def _validate_surface_color_ramps(self) -> None:
         """Validate explicit ramp references for all active surfaces.

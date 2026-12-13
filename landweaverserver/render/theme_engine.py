@@ -88,6 +88,15 @@ class ThemeEngine:
         cfg: Render configuration supplying theme metadata and category settings.
 
     Configuration:
+        sources:
+            In theme_composite.sources, list the logical name of the categorical
+            theme raster used to calculate the composite influence mask (for
+            example, [theme]). The operation reads the first listed source;
+            supply one raster whose category IDs correspond to the QML palette.
+            Per-category masks are refined using theme_factors, combined by
+            maximum influence, and gated by the source validity mask. The
+            resulting factor contains influence values, not category IDs.
+
         enabled:
             Determines whether a configured category participates in theme
             processing. Defaults to true. When false, the category is omitted

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from html import escape
 from typing import Any, Dict, List
 
 from landweaverserver.render.utils import GenMarkdown
@@ -93,34 +94,76 @@ def validate_configuration(config_dict: Dict[str, Any]) -> List[str]:
     return errors
 
 
+# Small, document-specific palette derived from the LandWeaver stylesheet.
+# Do not import the Qt stylesheet into the rendering server.
+REPORT_ACCENT = "#434b56"
+REPORT_ACCENT_TEXT = "#eef2f5"
+REPORT_WARNING = "#e57373"
+
+
+def _report_heading(md: GenMarkdown, title: str, level: int, anchor: str) -> None:
+    """Emit a  Markdown heading with a stable navigation anchor.
+
+    Args:
+        md: Markdown document builder.
+        title: Human-readable heading text.
+        level: Markdown heading level.
+        anchor: Unique, report-local navigation identifier.
+    """
+    md.header(
+        f'<a name="{anchor}" id="{anchor}"></a>'
+        f'<span style="background-color:{REPORT_ACCENT}; '
+        f'color:{REPORT_ACCENT_TEXT};">{escape(title)}</span>',
+        level,
+    )
+
+
 def generate_render_report(config_dict: Dict[str, Any], errors: List[str]) -> str:
-    """Generates  a detailed description of the render settings and pipeline in Markdown."""
+    """Generate a navigable,  Markdown rendering report.
+
+    Args:
+        config_dict: Raw rendering configuration.
+        errors: Configuration validation messages.
+
+    Returns:
+        Markdown with a linked table of contents and active pipeline steps.
+    """
     md = GenMarkdown()
-    md.header("Land Weaver Render Settings", 1)
+    _report_heading(md, "LandWeaver Render Settings", 1, "render-settings")
 
     anchor = config_dict.get("anchor", "None")
     md.bullet(f"{md.bold('Anchor:')} `{anchor}` (Spatial Reference)")
 
-    md.header("Warnings & Errors", 2)
-    if errors:
-        for err in errors:
-            md.bullet(f"⚠️ {err}")
+    pipeline = [step for step in config_dict.get("pipeline", []) if not step.get("hidden")]
+    active_steps = [(i, step) for i, step in enumerate(pipeline) if step.get("enabled", True)]
+
+    md.header("Contents", 2)
+    md.bullet("[Warnings & Errors](#warnings-errors)")
+    md.bullet("[Compositing Sequence](#compositing-sequence)")
+    for i, step in active_steps:
+        # Use numeric IDs rather than deriving anchors from user descriptions.
+        target = step.get("output_surface") or step.get("buffer")
+        desc = step.get("desc", "No description")
+        label = escape(f"Step {i}) [{target}] {desc}").replace("[", "&#91;").replace("]", "&#93;")
+        md.text(f"    - [{label}](#step-{i})")
     md.text("---")
 
-    md.header("1. Compositing Sequence", 2)
-    pipeline = [s for s in config_dict.get("pipeline", []) if not s.get("hidden")]
+    _report_heading(md, "Warnings & Errors", 2, "warnings-errors")
+    if errors:
+        for err in errors:
+            md.bullet(f'<span style="color:{REPORT_WARNING};">⚠️ {escape(err)}</span>')
+    else:
+        md.text("No validation errors.")
+    md.text("---")
 
-    for i, step in enumerate(pipeline):
-        if not step.get("enabled", True):
-            continue
-
+    _report_heading(md, "1. Compositing Sequence", 2, "compositing-sequence")
+    for i, step in active_steps:
         target = step.get("output_surface") or step.get("buffer")
         desc = step.get("desc", "No description")
         op = step.get("op", "unknown")
 
-        md.header(f"Step {i}) [{target}] {desc}", 3)
+        _report_heading(md, f"Step {i}) [{target}] {desc}", 3, f"step-{i}")
         md.bullet(f"{md.bold('Op:')} `{op}`")
-
         if step.get("factor"):
             md.bullet(f"{md.bold('Factor:')} `{step.get('factor')}`")
 

@@ -3,6 +3,7 @@ from datetime import datetime
 from pathlib import Path
 from queue import Empty
 import time
+import math
 import traceback
 from types import SimpleNamespace
 from typing import List, Callable, Optional, TypeAlias, Counter
@@ -419,9 +420,9 @@ class PipelineOrchestrator:
         """Notify the client that the output is ready."""
         self._send_client(CompleteResponse(request_id=request_id, path=str(path)).to_dict())
 
-    def send_client_progress(self, request_id: str, progress: float, message: str = "") -> None:
+    def send_client_progress(self, request_id: str, progress: float, remaining:int, message: str = "") -> None:
         """Send a rendering progress update to the client."""
-        self._send_client(ProgressResponse(request_id=request_id, progress=progress,
+        self._send_client(ProgressResponse(request_id=request_id, progress=progress,remaining=remaining,
                                           message=message).to_dict())
 
     def _send_client(self, payload: dict) -> None:
@@ -789,7 +790,11 @@ class PipelineOrchestrator:
         self.stats.print_report(orchestrator=self, interval=1.0)
 
     def _pulse_client_progress(self) -> None:
-        """Send a progress heartbeat to the client if a job is actively rendering."""
+        """Send render progress and estimated remaining whole seconds.
+
+        A remaining value of -1 indicates that throughput is not yet known.
+        The estimate covers tile processing, not writer finalization.
+        """
         if not self.job_control.busy or self.cancelling_job_id is not None:
             return
 
@@ -803,7 +808,17 @@ class PipelineOrchestrator:
         raw_pct = (job.tiles_written / job.total_tiles) * 100.0 if job.total_tiles > 0 else 0.0
         pct = round(min(99.99, max(0.01, raw_pct)), 2)
 
-        self.send_client_progress(request_id=job.manifest.request_id, progress=pct)
+        # Estimate remaining time from actual completed-tile throughput.
+        tiles_remaining = max(0, job.total_tiles - job.tiles_written)
+        elapsed = job.elapsed
+        if tiles_remaining == 0:
+            remaining = 0
+        elif job.tiles_written > 0 and math.isfinite(elapsed) and elapsed > 0:
+            remaining = math.ceil(tiles_remaining * elapsed / job.tiles_written)
+        else:
+            remaining = -1  # ETA unavailable until at least one tile is written.
+
+        self.send_client_progress(request_id=job.manifest.request_id, progress=pct, remaining=remaining)
         self.last_progress_pulse = now
 
     def _verify_required_sources(self, job_manifest) -> None:

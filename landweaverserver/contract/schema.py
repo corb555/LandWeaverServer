@@ -14,6 +14,10 @@ HEADER_KEYS = ["name", "desc", "enabled", "op", "factor", "sources", "input_surf
 #  200 = descriptions / bottom
 # Lower numbers display earlier; equal priorities retain source ordering.
 # These hints affect only the UI, never YAML field order or validation.
+# Numeric min/max define the supported range for validation and sliders alike.
+# Optional meta.slider_step controls interaction precision, not validation.
+# Optional meta.slider_legend labels the min, midpoint and max of a slider.
+# Optional meta.item_labels labels positions in a fixed-length list.
 
 # Registry of valid builders and ops to prevent typos in YAML
 FACTOR_OPS = ["mapped_signal", "density", "raw_source", "theme_composite", "categorical_mask",
@@ -50,36 +54,37 @@ NOISE_PROFILE_REFERENCE_META = {"references": "noise_profiles"}
 # Shared mask refinement controls, independent of the selected noise profile.
 MASK_COVERAGE_REDUCTION = {
     "type": "number", "required": False, "min": 0.0, "max": 1.0,
-    "meta": {"tooltip": "Baseline fraction of coverage removed; independent of noise variation."},
+    "meta": {"slider_legend": {"min": "Retain all", "max": "Remove all"}, "tooltip": "Baseline fraction of coverage removed; independent of noise."},
 }
 MASK_NOISE_STRENGTH = {
-    "type": "number", "required": False, "min": 0.0,
+    "type": "number", "required": False, "min": 0, "max": 5,
     "dependencies": ["coverage_reduction"],
-    "meta": {"tooltip": "Signed noise multiplier. One gives 0.1 standard deviation for normalized noise at full coverage."},
+    "meta": {"slider_legend": {"min": "None", "max": "Strong"}, "slider_step": 0.05, "tooltip": "Nonnegative multiplier of signed noise. One gives 0.1 standard deviation for normalized noise at full coverage."},
 }
 
 MAPPED_SIGNAL_PARAMS = {
+    "gamma": {"type": "number", "required": False, "min": 0.1, "max": 5.0,
+              "meta": {"slider_legend": {"min": "Brighter", "max": "Darker"}, "slider_step": 0.05}},
     "zero_at": {"type": "number", "required": True, "meta": {}},
     "full_at": {"type": "number", "required": True, "meta": {}},
     "band": {"type": "integer", "required": False, "min": 1, "meta": {}},
-    "blur_px": {"type": "number", "required": False, "min": 0.0, "meta": {}},
+    "blur_px": {"type": "number", "required": False, "min": 0, "max": 100, "meta": {"slider_legend": {"min": "Sharp", "max": "Soft"}, "slider_step": 0.1}},
     "noise_id": {"type": "string", "required": False, "empty": False,
                   "meta": {**NOISE_PROFILE_REFERENCE_META}},
     "coverage_reduction": MASK_COVERAGE_REDUCTION,
     "noise_strength": MASK_NOISE_STRENGTH,
-    # Zero is neutral: signal**0 == 1.
-    "noise_atten_power": {"type": "number", "required": False, "min": 0.0, "meta": {}}, "contrast": {
+    "noise_atten_power": {"type": "number", "required": False, "min": 0, "max": 5, "meta": {"slider_legend": {"min": "Uniform", "max": "Protect edges"}, "slider_step": 0.05}}, "contrast": {
         "type": "number", "required": False, "min": 0.0, "max": 10.0,
-        "meta": {},
+        "meta": {"slider_legend": {"min": "Flat", "max": "Sharp"}},
     }, "strength": {
-        "type": "number", "required": False, "min": 0.0,
-        "meta": {"tooltip": (
+        "type": "number", "required": False, "min": 0, "max": 3,
+        "meta": {"slider_legend": {"min": "Off", "mid": "Moderate", "max": "Strong"}, "slider_step": 0.01, "tooltip": (
             "Multiplies the refined signal before clipping to 0..1. "
             "Values above 1.0 amplify the signal and may cause saturation."
         )},
     }, "preserve_zero": {"type": "boolean", "required": False, "meta": {}}, "default_fill": {
         "type": "number", "required": False, "min": 0.0, "max": 1.0,
-        "meta": {},
+        "meta": {"slider_legend": {"min": "Zero fill", "max": "Full fill"}},
     },
 }
 
@@ -89,7 +94,7 @@ DENSITY_PARAMS = {
     "noise_id": {"type": "string", "required": True, "empty": False,
                  "meta": {**NOISE_PROFILE_REFERENCE_META}},
     "cluster_sharpness": {"type": "number", "required": True, "min": 0.0, "max": 100.0,
-                          "meta": {"tooltip": "0 = continuous canopy; higher values narrow cluster opacity transitions without changing expected density."}},
+                          "meta": {"slider_legend": {"min": "Continuous", "max": "Clustered"}}},
 }
 
 
@@ -115,43 +120,39 @@ CONSTRAINED_SIGNAL_PARAMS = {
 
 PROTECTED_SHAPING_PARAMS = {
     "input_scale": {"type": "number", "required": False, "min": 0.000001, "meta": {}},
-    "gamma": {"type": "number", "required": False, "min": 0.0, "meta": {}},
-    "low_start": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {}},
-    "low_end": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {}},
-    "high_start": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {}},
-    "high_end": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {}},
-    "protect_lows": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {}},
+    "gamma": {"type": "number", "required": False, "min": 0.1, "max": 5, "meta": {"slider_legend": {"min": "Brighter", "max": "Darker"}, "slider_step": 0.05}},
+    "low_start": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {"slider_legend": {"min": "Dark", "max": "Bright"}}},
+    "low_end": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {"slider_legend": {"min": "Dark", "max": "Bright"}}},
+    "high_start": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {"slider_legend": {"min": "Dark", "max": "Bright"}}},
+    "high_end": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {"slider_legend": {"min": "Dark", "max": "Bright"}}},
+    "protect_lows": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {"slider_legend": {"min": "None", "mid": "Partial", "max": "Full"}}},
     "min_brightness": {
         "type": "number", "required": False, "min": 0.0, "max": 1.0,
-        "meta": {"tooltip": (
-            "Hard minimum shading multiplier (0–1). Unlike protect_lows, "
-            "this guarantees a brightness floor for this shading factor. "
-            "Other factors can still darken the final color."
-        )},
+        "meta": {"slider_legend": {"min": "Allow black", "max": "No shading"}, },
     },
-    "protect_highs": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {}},
-    "strength": {"type": "number", "required": False, "min": 0.0, "max": 1.0, "meta": {}},
+    "protect_highs": {"type": "number", "required": True, "min": 0.0, "max": 1.0, "meta": {"slider_legend": {"min": "None", "mid": "Partial", "max": "Full"}}},
+    "strength": {"type": "number", "required": False, "min": 0.0, "max": 1.0, "meta": {"slider_legend": {"min": "Off", "mid": "Partial", "max": "Full"}}},
 }
 
 NOISE_OVERLAY_PARAMS = {
     "mask_factor": {"type": "string", "required": False, "empty": False,
                     "meta": {"references": "factors"}},
-    "scale": {"type": "number", "required": False, "min": 0.000001, "meta": {}},
-    "intensity": {"type": "number", "required": False, "min": 0.0, "max": 1.0, "meta": {}},
+    "scale": {"type": "number", "required": False, "min": 0.1, "max": 20, "meta": {"slider_step": 0.1}},
+    "intensity": {"type": "number", "required": False, "min": 0.0, "max": 1.0, "meta": {"slider_legend": {"min": "Off", "max": "Full"}}},
 }
 
 SPECULAR_HIGHLIGHTS_PARAMS = {
     "mask_factor": {"type": "string", "required": False, "empty": False,
                     "meta": {"references": "factors"}},
-    "scale": {"type": "number", "required": False, "min": 0.000001, "meta": {}},
-    "floor": {"type": "number", "required": False, "min": 0.0, "max": 1.0, "meta": {}},
-    "sensitivity": {"type": "number", "required": False, "min": 0.1, "meta": {}},
+    "scale": {"type": "number", "required": False, "min": 0.1, "max": 20, "meta": {"slider_step": 0.1}},
+    "floor": {"type": "number", "required": False, "min": 0.0, "max": 1.0, "meta": {"slider_legend": {"min": "Fewer patches", "max": "More patches"}}},
+    "sensitivity": {"type": "number", "required": False, "min": 0.1, "max": 10, "meta": {"slider_legend": {"min": "Selective", "max": "Inclusive"}, "slider_step": 0.1}},
 }
 
 PROXIMITY_POWER_PARAMS = {
-    "blur_sigma": {"type": "number", "required": False, "min": 0.0, "meta": {}},
+    "blur_sigma": {"type": "number", "required": False, "min": 0, "max": 100, "meta": {"slider_legend": {"min": "Sharp", "max": "Soft"}, "slider_step": 0.1}},
     "max_range_px": {"type": "number", "required": False, "min": 0.000001, "meta": {}},
-    "sensitivity": {"type": "number", "required": False, "min": 0.01, "meta": {}},
+    "sensitivity": {"type": "number", "required": False, "min": 0.01, "max": 10, "meta": {"slider_legend": {"min": "Interior", "max": "Boundary"}, "slider_step": 0.01}},
     "mask_factor": {"type": "string", "required": False, "empty": False,
                     "meta": {"references": "factors"}},
 }
@@ -159,7 +160,7 @@ PROXIMITY_POWER_PARAMS = {
 EDGE_FADE_PARAMS = {
     "label": {"type": "string", "required": False, "empty": False, "meta": {}},
     "ramp_width": {"type": "number", "required": False, "min": 0.1, "meta": {}},
-    "sensitivity": {"type": "number", "required": False, "min": 0.01, "meta": {}},
+    "sensitivity": {"type": "number", "required": False, "min": 0.01, "max": 10, "meta": {"slider_legend": {"min": "Gradual", "max": "Rapid"}, "slider_step": 0.01}},
 }
 
 SNOW_MASK_PARAMS = {
@@ -175,8 +176,8 @@ SNOW_MASK_PARAMS = {
     },
     "noise_scale": {
         "type": "number", "required": False,
-        "min": 1e-06, 
-        "meta": {
+        "min": 0.1, "max": 10, 
+        "meta": {"slider_step": 0.1, 
             "group": "Noise",
             "tooltip": "Spatial scale multiplier; changes feature size, not configured strength.",
         },
@@ -206,8 +207,8 @@ SNOW_MASK_PARAMS = {
     },
     "line_feather_px": {
         "type": "number", "required": False,
-        "min": 0.0, 
-        "meta": {
+        "min": 0, "max": 100, 
+        "meta": {"slider_legend": {"min": "Sharp", "max": "Soft"}, "slider_step": 0.1, 
             "group": "Snowline",
             "tooltip": "Gaussian smoothing in output pixels, before transition variation. Zero disables it.",
         },
@@ -223,7 +224,7 @@ SNOW_MASK_PARAMS = {
     "transition_coverage": {
         "type": "number", "required": False,
         "min": 0.0, "max": 1.0,
-        "meta": {
+        "meta": {"slider_legend": {"min": "Bare", "mid": "Partial", "max": "Full"}, 
             "group": "Transition",
             "tooltip": "Baseline opacity multiplier in the transition zone. Defaults to one.",
         },
@@ -231,23 +232,23 @@ SNOW_MASK_PARAMS = {
     "transition_variation": {
         "type": "number", "required": False,
         "min": 0.0, "max": 1.0,
-        "meta": {
+        "meta": {"slider_legend": {"min": "Uniform", "max": "Varied"}, 
             "group": "Transition",
             "tooltip": "Signed noise multiplier for opacity. Zero removes texture, not baseline coverage reduction.",
         },
     },
     "slope_median_px": {
         "type": "integer", "required": False,
-        "min": 0, 
-        "meta": {
+        "min": 0, "max": 15, 
+        "meta": {"slider_legend": {"min": "Off", "max": "Strong"}, "slider_step": 1, 
             "group": "Slope Retention",
             "tooltip": "Median slope filter window in pixels. Zero or one disables filtering.",
         },
     },
     "slope_blur_px": {
         "type": "number", "required": False,
-        "min": 0.0, 
-        "meta": {
+        "min": 0, "max": 10, 
+        "meta": {"slider_legend": {"min": "Sharp", "max": "Soft"}, "slider_step": 0.01, 
             "group": "Slope Retention",
             "tooltip": "Gaussian slope smoothing after median filtering, in pixels. Zero disables it.",
         },
@@ -255,7 +256,7 @@ SNOW_MASK_PARAMS = {
     "slope_start_deg": {
         "type": "number", "required": False,
         "min": 0.0, "max": 90.0,
-        "meta": {
+        "meta": {"slider_legend": {"min": "Flat", "mid": "45°", "max": "Vertical"}, 
             "group": "Slope Retention",
             "tooltip": "Angle where snow retention begins to decrease.",
         },
@@ -263,7 +264,7 @@ SNOW_MASK_PARAMS = {
     "slope_full_deg": {
         "type": "number", "required": False,
         "min": 0.0, "max": 90.0,
-        "meta": {
+        "meta": {"slider_legend": {"min": "Flat", "mid": "45°", "max": "Vertical"}, 
             "group": "Slope Retention",
             "tooltip": "Angle where minimum retention is reached; must exceed slope_start_deg.",
         },
@@ -271,7 +272,7 @@ SNOW_MASK_PARAMS = {
     "slope_min_retention": {
         "type": "number", "required": False,
         "min": 0.0, "max": 1.0,
-        "meta": {
+        "meta": {"slider_legend": {"min": "Bare", "mid": "Partial", "max": "Full"}, 
             "group": "Slope Retention",
             "tooltip": "Fraction retained on steepest slopes. One disables slope reduction.",
         },
@@ -280,13 +281,13 @@ SNOW_MASK_PARAMS = {
     'snow_start_m': {'type': 'number', 'required': False, 'meta': {'group': 'Legacy Snow'}},
     'elevation_fade_m': {'type': 'number', 'required': False, 'min': 0.0, 'meta': {'group': 'Legacy Snow'}},
     'snowline_jitter_m': {'type': 'number', 'required': False, 'min': 0.0, 'meta': {'group': 'Legacy Snow'}},
-    'edge_feather_px': {'type': 'number', 'required': False, 'min': 0.0, 'meta': {'group': 'Legacy Snow'}},
-    'steep_start_deg': {'type': 'number', 'required': False, 'min': 0.0, 'meta': {'group': 'Legacy Snow'}},
-    'steep_full_deg': {'type': 'number', 'required': False, 'min': 0.0, 'meta': {'group': 'Legacy Snow'}},
-    'steep_min_retention': {'type': 'number', 'required': False, 'min': 0.0, 'max': 1.0, 'meta': {'group': 'Legacy Snow'}},
+    'edge_feather_px': {'type': 'number', 'required': False, 'min': 0, "max": 100, 'meta': {"slider_legend": {"min": "Sharp", "max": "Soft"}, "slider_step": 0.1, 'group': 'Legacy Snow'}},
+    'steep_start_deg': {"max": 90.0, 'type': 'number', 'required': False, 'min': 0.0, 'meta': {"slider_legend": {"min": "Flat", "mid": "45°", "max": "Vertical"}, 'group': 'Legacy Snow'}},
+    'steep_full_deg': {"max": 90.0, 'type': 'number', 'required': False, 'min': 0.0, 'meta': {"slider_legend": {"min": "Flat", "mid": "45°", "max": "Vertical"}, 'group': 'Legacy Snow'}},
+    'steep_min_retention': {'type': 'number', 'required': False, 'min': 0.0, 'max': 1.0, 'meta': {"slider_legend": {"min": "Bare", "mid": "Partial", "max": "Full"}, 'group': 'Legacy Snow'}},
     'snow_noise_width_m': {'type': 'number', 'required': False, 'min': 0.0, 'meta': {'group': 'Legacy Snow'}},
-    'snow_coverage': {'type': 'number', 'required': False, 'min': 0.0, 'max': 1.0, 'meta': {'group': 'Legacy Snow', 'tooltip': 'Baseline snow coverage within the interior modulation band. Omit to retain legacy coupled coverage and variation.'}},
-    'snow_noise_strength': {'type': 'number', 'required': False, 'min': 0.0, 'max': 1.0, 'meta': {'group': 'Legacy Snow', 'tooltip': 'Spatial variation in interior snow coverage. With explicit snow_coverage, zero disables variation but retains baseline coverage.'}},
+    'snow_coverage': {'type': 'number', 'required': False, 'min': 0.0, 'max': 1.0, 'meta': {"slider_legend": {"min": "Bare", "mid": "Partial", "max": "Full"}, 'group': 'Legacy Snow', 'tooltip': 'Baseline snow coverage within the interior modulation band. Omit to retain legacy coupled coverage and variation.'}},
+    'snow_noise_strength': {'type': 'number', 'required': False, 'min': 0.0, 'max': 1.0, 'meta': {"slider_legend": {"min": "Uniform", "max": "Varied"}, 'group': 'Legacy Snow', 'tooltip': 'Spatial variation in interior snow coverage. With explicit snow_coverage, zero disables variation but retains baseline coverage.'}},
 }
 
 
@@ -298,15 +299,15 @@ RASTER_CALCULATOR_PARAMS = {}
 TERRAIN_SHADING_PARAMS = {
     "s1_strength": {
         "type": "number", "required": True, "min": 0.0, "max": 1.0,
-        "meta": {"tooltip": "Detail shading contribution: 0 = off, 1 = full."},
+        "meta": {"slider_legend": {"min": "Off", "mid": "Partial", "max": "Full"}, "tooltip": "Detail shading contribution: 0 = off, 1 = full."},
     },
     "s2_strength": {
         "type": "number", "required": True, "min": 0.0, "max": 1.0,
-        "meta": {"tooltip": "Broad shading contribution: 0 = off, 1 = full. Fractional values are supported."},
+        "meta": {"slider_legend": {"min": "Off", "mid": "Partial", "max": "Full"}, "tooltip": "Broad shading contribution: 0 = off, 1 = full. Fractional values are supported."},
     },
     "shadow_strength": {
         "type": "number", "required": True, "min": 0.0, "max": 3.0,
-        "meta": {"tooltip": (
+        "meta": {"slider_legend": {"min": "Off", "mid": "Moderate", "max": "Strong"}, "tooltip": (
             "Overall shadow intensity: 0 = off, 1 = baseline, above 1 = darker. "
             "Always respects min_brightness."
         )},
@@ -318,7 +319,7 @@ TERRAIN_SHADING_PARAMS = {
     },
     "min_brightness": {
         "type": "number", "required": True, "min": 0.0, "max": 1.0,
-        "meta": {"tooltip": (
+        "meta": {"slider_legend": {"min": "Unrestricted", "max": "No shading"}, "tooltip": (
             "Minimum illumination multiplier after strength adjustment. "
             "Smooth fixed-range compression, not hard clipping."
         )},
@@ -340,15 +341,15 @@ CLIFF_MASK_PARAMS = {
     },
     "slope_start_deg": {
         **SNOW_MASK_PARAMS["slope_start_deg"], "required": True,
-        "meta": {"group": "Slope", "tooltip": "Angle where cliff coverage begins."},
+        "meta": {"slider_legend": {"min": "Flat", "mid": "45°", "max": "Vertical"}, "group": "Slope", "tooltip": "Angle where cliff coverage begins."},
     },
     "slope_full_deg": {
         **SNOW_MASK_PARAMS["slope_full_deg"], "required": True,
-        "meta": {"group": "Slope", "tooltip": "Angle where maximum cliff coverage is reached; must exceed slope_start_deg."},
+        "meta": {"slider_legend": {"min": "Flat", "mid": "45°", "max": "Vertical"}, "group": "Slope", "tooltip": "Angle where maximum cliff coverage is reached; must exceed slope_start_deg."},
     },
     "slope_max_coverage": {
         "type": "number", "required": False, "min": 0.0, "max": 1.0,
-        "meta": {"group": "Slope", "tooltip": "Maximum rock coverage on steep slopes. Defaults to one."},
+        "meta": {"slider_legend": {"min": "None", "mid": "Partial", "max": "Full"}, "group": "Slope", "tooltip": "Maximum rock coverage on steep slopes. Defaults to one."},
     },
 }
 
@@ -362,71 +363,9 @@ FACTOR_PARAM_SCHEMAS = {
     "terrain_shading": TERRAIN_SHADING_PARAMS,
 }
 
-# Presentation schemas for operation-specific compositing settings.  The
-# generic pipeline envelope remains unchanged for Cerberus validation; the
-# schema-to-form-model layer selects these definitions using the sibling op.
-# Keep operation-specific fields separate to avoid offering irrelevant controls.
-COMPOSITING_PARAM_SCHEMAS = {
-    "create_buffer": {
-        "color": {
-            "type": "list", "required": False,
-            "minlength": 3, "maxlength": 3,
-            "schema": {"type": "number", "min": 0, "max": 255},
-            "meta": {},
-        },
-    },
-    "adjust_tone": {
-        "brightness": {
-            "type": "number", "required": True,
-            "meta": {},
-        },
-        "contrast": {
-            "type": "number", "required": True, "min": 0,
-            "meta": {},
-        },
-    },
-    "gradient_fill": {
-        "color_0": {
-            "type": "list", "required": True,
-            "minlength": 3, "maxlength": 3,
-            "schema": {"type": "number", "min": 0, "max": 255},
-            "meta": {},
-        },
-        "color_1": {
-            "type": "list", "required": True,
-            "minlength": 3, "maxlength": 3,
-            "schema": {"type": "number", "min": 0, "max": 255},
-            "meta": {},
-        },
-    },
-}
-
-# The specular_highlights implementation consumes spec.system_params rather
-# than spec.params.  Keep those descriptions on the corresponding field; do
-# not put them under ordinary params, where they would not reach the operation.
-COMPOSITING_SYSTEM_PARAM_SCHEMAS = {
-    "specular_highlights": {
-        "color": {
-            "type": "list", "required": True,
-            "minlength": 3, "maxlength": 3,
-            "schema": {"type": "number", "min": 0, "max": 255},
-            "meta": {},
-        },
-        "intensity": {
-            "type": "number", "required": False, "min": 0,
-            "meta": {},
-        },
-    },
-}
-
-# Every allowed compositing op must be selectable, including those without
-# documented dictionary parameters.
-COMPOSITING_PARAM_SCHEMAS = {
-    op: COMPOSITING_PARAM_SCHEMAS.get(op, {}) for op in BLEND_OPS
-}
-COMPOSITING_SYSTEM_PARAM_SCHEMAS = {
-    op: COMPOSITING_SYSTEM_PARAM_SCHEMAS.get(op, {}) for op in BLEND_OPS
-}
+# Compositing parameter presentation definitions are published by the operation
+# registry in catalog.json and bound by the Render editor. The server schema
+# intentionally validates only the generic dictionary envelope.
 
 # Theme categories use refine_signal() plus their own appearance controls.
 # Keep this separate from ordinary factor-op params: sharing implementation does
@@ -434,8 +373,8 @@ COMPOSITING_SYSTEM_PARAM_SCHEMAS = {
 THEME_FACTOR_PARAMS = {
     "enabled": {"type": "boolean", "required": True,
                 "meta": {"priority": 0}},
-    "blur_px": {"type": "number", "required": False, "min": 0.0,
-                "meta": {}},
+    "blur_px": {"type": "number", "required": False, "min": 0, "max": 100,
+                "meta": {"slider_legend": {"min": "Sharp", "max": "Soft"}, "slider_step": 0.1}},
     "coverage_reduction": MASK_COVERAGE_REDUCTION,
     "noise_strength": MASK_NOISE_STRENGTH,
     "noise_id": {"type": "string", "required": False, "empty": False,
@@ -443,23 +382,25 @@ THEME_FACTOR_PARAMS = {
                           }},
     "contrast": {
         "type": "number", "required": False, "min": 0.0, "max": 10.0,
-        "meta": {},
+        "meta": {"slider_legend": {"min": "Flat", "max": "Sharp"}},
     },
     "strength": {
         "type": "number", "required": False, "min": 0.0, "max": 1.0,
-        "meta": {},
+        "meta": {"slider_legend": {"min": "Off", "mid": "Partial", "max": "Full"}},
     },
     "smoothing_radius": {"type": "number", "required": False, "min": 0.0,
                          "meta": {}},
     "shift_noise_id": {"type": "string", "required": False, "nullable": True,
                        "meta": {**NOISE_PROFILE_REFERENCE_META,
                                 }},
-    "max_rgb_shift": {"type": "number", "required": False, "min": 0.0,
-                      "meta": {}},
+    "max_rgb_shift": {"type": "number", "required": False, "min": 0, "max": 255,
+                      "meta": {"slider_legend": {"min": "None", "max": "Strong"}, "slider_step": 1}},
     "rgb_shift_vector": {
         "type": "list", "required": False, "minlength": 3, "maxlength": 3,
-        "schema": {"type": "number", "min": -1.0, "max": 1.0},
-        "meta": {},
+        "schema": {"type": "number", "min": -1.0, "max": 1.0,
+                   "meta": {"slider_step": 0.01, "slider_legend": {
+                       "min": "Subtract", "mid": "|", "max": "Add"}}},
+        "meta": {"item_labels": ["R", "G", "B"]},
     },
 }
 
@@ -496,6 +437,26 @@ RENDER_SCHEMA: dict[str, Any] = {
     "anchor": {"type": "string", "required": True},
     "debug_factors": {"type": "string", "allowed": ["true", "false"], "required": False},
     "refine_signal": {"type": "boolean", "required": False, "default": True},
+
+    "output": {
+        "type": "dict", "required": True, "allow_unknown": False,
+        "schema": {
+            "compress": {
+                "type": "string", "required": True,
+                "allowed": ["none", "deflate", "lzw", "zstd"],
+                "meta": {"tooltip": "Lossless GeoTIFF compression. ZSTD requires GDAL codec support."},
+            },
+            "predictor": {
+                "type": "integer", "required": True, "allowed": [1, 2],
+                "meta": {"tooltip": "1: no prediction; 2: horizontal differencing. Use 1 without compression."},
+            },
+            "bigtiff": {
+                "type": "string", "required": True,
+                "allowed": ["YES", "NO", "IF_NEEDED", "IF_SAFER"],
+                "meta": {"tooltip": "BigTIFF creation policy. Quote YES and NO in YAML."},
+            },
+        },
+    },
 
     "files": {
         "type": "dict", "required": True, "valuesrules": {"type": "string"},
@@ -557,9 +518,13 @@ RENDER_SCHEMA: dict[str, Any] = {
         "type": "dict", "required": False, "valuesrules": {
             "type": "dict", "meta": {"help_context_field": "op"}, "schema": {
                 "op": {"type": "string", "required": True, "meta": {"priority": 0}},
-                "max_rgb_shift": {"type": "float", "required": True, "meta": {}}, "rgb_shift_vector": {
-                    "type": "list", "minlength": 3, "maxlength": 3, "schema": {"type": "float"},
-                    "meta": {}
+                "max_rgb_shift": {"max": 255.0, "min": 0.0, "type": "float", "required": True, "meta": {"slider_legend": {"min": "None", "max": "Strong"}}},
+                "rgb_shift_vector": {
+                    "type": "list", "minlength": 3, "maxlength": 3,
+                    "schema": {"max": 1.0, "min": -1.0, "type": "float",
+                               "meta": {"slider_step": 0.01, "slider_legend": {
+                                   "min": "Subtract", "mid": "|", "max": "Add"}}},
+                    "meta": {"item_labels": ["R", "G", "B"]}
                 }, "shift_noise_id": {"type": "string", "required": True,
                                     "meta": {**NOISE_PROFILE_REFERENCE_META}},
                 "desc": {"type": "string", "required": False, "meta": {"priority": 200}}, **LIFECYCLE_RULES,
@@ -602,16 +567,16 @@ RENDER_SCHEMA: dict[str, Any] = {
         "type": "dict", "required": False, "valuesrules": {
             "type": "dict", "schema": {
                 "sigmas": {
-                    "type": "list", "schema": {"type": "float"}, "required": True,
+                    "type": "list", "schema": {"max": 500.0, "min": 0.1, "type": "float"}, "required": True,
                     "meta": {},
                 },
                 "weights": {
-                    "type": "list", "schema": {"type": "float"}, "required": True,
+                    "type": "list", "schema": {"type": "float","max": 1.0, "min": 0.0,}, "required": True,
                     "meta": {},
                 },
                 "stretch": {
                     "type": "list", "minlength": 2, "maxlength": 2,
-                    "schema": {"type": "float"},
+                    "schema": {"min": 1e-06, "type": "float"},
                     "meta": {},
                 },
                 "seed_offset": {
@@ -648,30 +613,19 @@ RENDER_SCHEMA: dict[str, Any] = {
                     "type": "dict", "required": False,
                     "meta": {
                         "schema_selected_by": "op",
-                        "schemas": COMPOSITING_PARAM_SCHEMAS,
                     },
                 },
                 "system_params": {
                     "type": "dict", "required": False,
                     "meta": {
                         "schema_selected_by": "op",
-                        "schemas": COMPOSITING_SYSTEM_PARAM_SCHEMAS,
                     },
                 }, **PIPELINE_LIFECYCLE_RULES,
             }
         }
     },
 
-    "outputZZ": {
-        "type": "dict", "required": False, "default": {}, "schema": {
-            "creation_options": {
-                "type": "dict", "required": False, "default": {}, "valuesrules": {
-                    "anyof": [{"type": "string"}, {"type": "integer"}, {"type": "float"},
-                              {"type": "boolean"}]
-                },
-            },
-        },
-    }, "ramps": {
+    "ramps": {
         "type": "dict", "required": False, "valuesrules": {
             "type": "string", "empty": False,
         },

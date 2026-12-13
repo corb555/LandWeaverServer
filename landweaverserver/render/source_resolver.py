@@ -24,6 +24,22 @@ class SourceResolver:
     Exactly one of ``sources`` and ``manifest`` must be configured. Resource
     existence is checked on request, not during ordinary configuration editing.
 
+    Configuration:
+        step:
+            Consuming LiteBuild workflow step whose REQUIRES mapping supplies
+            the semantic raster dependencies. Set manifest.step to the exact
+            step name, for example Render-LandWeaver. The current default is
+            LandWeaver. The loaded manifest must match both this step and the
+            requested render region/profile.
+
+        sources:
+            In manifest mode, manifest.sources is the list of logical raster
+            names available to the renderer. Each name must correspond to a
+            dependency in the selected step's REQUIRES mapping. Use these
+            names in factor and surface references, not raster filenames.
+            Standalone mode instead declares a top-level sources mapping of
+            logical names to filename suffixes; the modes are mutually exclusive.
+
     Args:
         data: Validated render configuration mapping.
         config_path: Configuration file path used in validation diagnostics.

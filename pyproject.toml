@@ -43,7 +43,7 @@ Repository = "https://github.com/corb555/LandWeaverServer"
 
 [tool.setuptools.package-data]
 landweaverserver = [
-    "resources/help.json",
+    "resources/catalog.json",
 ]
 
 
@@ -85,7 +85,10 @@ source-roots = [
     "landweaverserver/render",
     "landweaverserver/common"
 ]
-output = "landweaverserver/resources/help.json"
+output = "landweaverserver/resources/catalog.json"
+parameter-schema-exporters = [
+    "landweaverserver.render.compositing_library:export_parameter_schemas"
+]
 
 
 [tool.publish.jobs]

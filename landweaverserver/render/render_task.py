@@ -5,6 +5,7 @@ LOGGER = logging.getLogger(__name__)
 
 from landweaverserver.common.ipc_packets import RenderPacket, WriterPacket, window_from_rect
 from landweaverserver.pipeline.worker_contexts import WorkerContext
+from landweaverserver.render.pixel_trace import PixelTrace, contains_pixel
 import numpy as np
 import rasterio
 from rasterio.windows import Window
@@ -51,8 +52,15 @@ def render_task(*, packet, ctx, workspace, out_pool, pool_map):
         factors_in = _slice_collection(factors_2d, slices)
 
         stage = "compositing pipeline"
+        trace = None
+        if ctx.trace_pixel is not None:
+            tile_window = window_from_rect(packet.window_rect)
+            if contains_pixel(tile_window, ctx.trace_pixel):
+                if ctx.pixel_trace_path is None:
+                    raise ValueError("Pixel Trace output path is missing.")
+                trace = PixelTrace(ctx.trace_pixel, tile_window, ctx.pixel_trace_path)
         img_block = workspace.compositor.run_pipeline(
-            surfaces_in, factors_in, ctx.pipeline,
+            surfaces_in, factors_in, ctx.pipeline, trace=trace,
         )
         img_block = img_block[:, :h, :w]
 

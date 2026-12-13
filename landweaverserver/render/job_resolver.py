@@ -10,6 +10,7 @@ from landweaverserver.render.input_manifest import InputManifest
 from landweaverserver.render.resource_resolver import derive_resources
 from rasterio.windows import Window
 from landweaverserver.render.preview_extent import calculate_preview_window
+from landweaverserver.render.pixel_trace import resolve_trace_pixel, TRACE_FILENAME
 
 class JobResolver:
     def __init__(self, config_loader: Callable[[Path], RenderConfig], render_system):
@@ -157,7 +158,8 @@ class JobResolver:
         # 5. Use timestamp-based full-render reuse decision.
         # In manifest mode, both freshness and rendering resolve semantic source paths
         # through the same validated manifest. Never consult legacy suffixes.
-        reuse_output = self.can_reuse_output(
+        trace_target = params.get("pixel_trace")
+        reuse_output = trace_target is None and self.can_reuse_output(
             render_cfg=render_cfg, config_path=config_path, build_dir=build_dir,
             region=region, final_out_path=final_out_path,
             render_fraction=render_fraction, build_manifest=build_manifest,
@@ -172,6 +174,8 @@ class JobResolver:
         envelope: Optional[Window] = None
         write_offset = (0, 0)
         source_metadata = {}
+        trace_pixel = None
+        pixel_trace_path = None
 
         # 5. Hashing
         geography_hash, final_hashes = self.render_system.resolve_job_hashes(render_cfg, resources)
@@ -182,7 +186,7 @@ class JobResolver:
         # 6. Path Validation and Profile Building
         try:
             with IOManager(render_cfg, resources.sources, resources.anchor_key) as io:
-                profile = self.build_output_profile(io)
+                profile = self.build_output_profile(io, render_cfg)
 
                 for source_key in resources.sources:
                     try:
@@ -204,6 +208,11 @@ class JobResolver:
                         })
                         write_offset = (int(envelope.row_off), int(envelope.col_off))
 
+                if trace_target is not None:
+                    trace_pixel = resolve_trace_pixel(trace_target, io.anchor_src, envelope)
+                    pixel_trace_path = final_out_path.parent / TRACE_FILENAME
+                    pixel_trace_path.unlink(missing_ok=True)
+
         except ConfigError:
             # Preserve structured configuration diagnostics unchanged.
             raise
@@ -223,6 +232,8 @@ class JobResolver:
         manifest.write_offset = write_offset
         manifest.render_params = (render_fraction, row_focal, col_focal)
         manifest.source_metadata = source_metadata
+        manifest.trace_pixel = trace_pixel
+        manifest.pixel_trace_path = pixel_trace_path
         manifest.manifest_status = ManifestStatus.READY
 
     @staticmethod
@@ -308,20 +319,27 @@ class JobResolver:
         return final_path.with_name(f"{final_path.stem}.{job_id}.tmp")
 
     @staticmethod
-    def build_output_profile(io: "IOManager") -> dict:
+    def build_output_profile(io: "IOManager", render_cfg: RenderConfig) -> dict:
         """
-        Generate the Rasterio profile for the output GeoTIFF.
+        Assemble the GeoTIFF profile from anchor geometry and explicit encoding.
 
         Args:
             io: Open IO manager for the anchor dataset.
+            render_cfg: Validated render configuration containing output settings.
 
         Returns:
             Raster output profile dictionary.
         """
         anchor = io.anchor_src
-        return {
+        output = render_cfg.output
+        profile = {
             "driver": "GTiff", "height": anchor.height, "width": anchor.width, "count": 3,
             "dtype": "uint8", "crs": anchor.crs, "transform": anchor.transform, "tiled": True,
-            "blockxsize": 256, "blockysize": 256, "compress": "deflate", "predictor": 2,
+            "blockxsize": 256, "blockysize": 256,
+            "compress": output["compress"], "bigtiff": output["bigtiff"],
             "nodata": None,
         }
+        # GDAL prediction applies only to compressed TIFFs.
+        if output["compress"] != "none":
+            profile["predictor"] = output["predictor"]
+        return profile

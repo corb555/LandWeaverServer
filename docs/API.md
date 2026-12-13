@@ -238,7 +238,7 @@ Name | Type | Description | Default
 Name | Description
 ---- | -----------
 [`BlendSpec`](#landweaverserver.common.keys.BlendSpec) | Configure one ordered step of the rendering compositing pipeline.
-[`FactorSpec`](#landweaverserver.common.keys.FactorSpec) | Define a named raster signal used to control rendering effects.
+[`FactorSpec`](#landweaverserver.common.keys.FactorSpec) | Define a raster signal used to control rendering effects.
 [`FileKey`](#landweaverserver.common.keys.FileKey) | Non-source file keys stored under `cfg['files']`.
 [`NoiseSpec`](#landweaverserver.common.keys.NoiseSpec) | Describe the spatial scales and pattern of a named noise profile.
 [`RequiredResources`](#landweaverserver.common.keys.RequiredResources) | The master manifest produced by scanning the pipeline.
@@ -261,16 +261,16 @@ name:
     Unique step identity used for navigation and diagnostics.
 
 op:
-    Registered compositing operation to execute.
+    Compositing operation to execute.
 
 enabled:
     Whether the step executes; false skips it without removing the definition.
 
 desc:
-    Human-readable explanation of the step purpose.
+    Description.
 
 factor:
-    Named spatial factor controlling the operation; interpretation depends on the operation.
+    Named spatial factor controlling the operation.
 
 input_surfaces:
     Ordered names of source surfaces read by the operation.
@@ -313,13 +313,13 @@ hidden:
 FactorSpec(name: str, op: str, sources: Tuple[str, ...] = tuple(), files: Tuple[str, ...] = tuple(), required_factors: Tuple[str, ...] = tuple(), noise_id: Optional[str] = None, desc: str = '', categories: Dict[str, Any] = dict(), params: Dict[str, Any] = dict()) -> None
 ```
 
-Define a named raster signal used to control rendering effects.
+Define a raster signal used to control rendering effects.
 
 <details class="configuration" open markdown="1">
 <summary>Configuration</summary>
 
 op:
-    Registered factor operation that computes the signal.
+    Factor operation that computes the signal.
 
 sources:
     Ordered logical raster source identifiers; required inputs depend on the operation.
@@ -334,7 +334,7 @@ noise_id:
     Named noise profile used by operations that read a top-level noise reference.
 
 desc:
-    Human-readable explanation of the factor purpose.
+    Description.
 
 categories:
     Category configuration consumed by applicable factor operations.
@@ -469,10 +469,10 @@ Define a named color surface used by the compositing pipeline.
 <summary>Configuration</summary>
 
 op:
-    Registered surface operation, such as ramp or theme.
+    Surface operation, such as ramp or theme.
 
 desc:
-    Human-readable explanation of the surface purpose.
+    Description.
 
 files:
     Logical supporting-file keys declared under files.
@@ -768,7 +768,7 @@ Name | Description
 [`ClientMsgType`](#landweaverserver.contract.protocol.ClientMsgType) | Message types sent from the client to the server.
 [`CompleteResponse`](#landweaverserver.contract.protocol.CompleteResponse) | Successful completion of one client request.
 [`ErrorResponse`](#landweaverserver.contract.protocol.ErrorResponse) | Job warning/error, or a request-independent server error.
-[`ProgressResponse`](#landweaverserver.contract.protocol.ProgressResponse) | Optional Progress update.
+[`ProgressResponse`](#landweaverserver.contract.protocol.ProgressResponse) | Render progress in percent and estimated remaining whole seconds.
 [`RenderRequest`](#landweaverserver.contract.protocol.RenderRequest) | Payload  for a client ``render_request`` message.
 [`ReportCompleteResponse`](#landweaverserver.contract.protocol.ReportCompleteResponse) | Structured, metadata-only response for a report request.
 [`ReportRequest`](#landweaverserver.contract.protocol.ReportRequest) | Identify a server-side render configuration for metadata reporting.
@@ -852,10 +852,12 @@ Return a JSON-compatible server response.
 ##### `landweaverserver.contract.protocol.ProgressResponse`
 
 ```python
-ProgressResponse(request_id: str, progress: float, message: str = '') -> None
+ProgressResponse(request_id: str, progress: float, remaining: int, message: str = '') -> None
 ```
 
-Optional Progress update.
+Render progress in percent and estimated remaining whole seconds.
+
+A remaining value of -1 indicates that the estimate is unavailable.
 
 **Functions:**
 
@@ -883,7 +885,7 @@ Return a JSON-compatible server response.
 ##### `landweaverserver.contract.protocol.RenderRequest`
 
 ```python
-RenderRequest(config_file: str, config_dir: str, region: str, output_suffix: str, manifest_file: str | None = None, render_fraction: float = 1.0, preview_center_vertical: float = 0.5, preview_center_horizontal: float = 0.5) -> None
+RenderRequest(config_file: str, config_dir: str, region: str, output_suffix: str, manifest_file: str | None = None, render_fraction: float = 1.0, preview_center_vertical: float = 0.5, preview_center_horizontal: float = 0.5, pixel_trace: dict[str, float] | None = None) -> None
 ```
 
 Payload  for a client ``render_request`` message.
@@ -911,6 +913,7 @@ Name | Type | Description
 [`preview_center_horizontal`](#landweaverserver.contract.protocol.RenderRequest.preview_center_horizontal) | <code>[float](#float)</code> | Normalized horizontal preview position from left (0.0) to
 [`region`](#landweaverserver.contract.protocol.RenderRequest.region) | <code>[str](#str)</code> | Identifier for the render region/output family.
 [`output_suffix`](#landweaverserver.contract.protocol.RenderRequest.output_suffix) | <code>[str](#str)</code> | Identifier appended according to the output naming contract.
+[`pixel_trace`](#landweaverserver.contract.protocol.RenderRequest.pixel_trace) | <code>[dict](#dict)[[str](#str), [float](#float)] \| None</code> | Optional WGS84 latitude/longitude target for a trace preview.
 
 **Functions:**
 
@@ -1414,7 +1417,7 @@ Put the pipeline in an IDLE state.
 ##### `landweaverserver.pipeline.job_control.JobManifest`
 
 ```python
-JobManifest(job_id: str, request_id: str, manifest_status: ManifestStatus = ManifestStatus.FAILED, render_cfg: RenderConfig | None = None, resources: RequiredResources | None = None, reuse_output: bool | None = None, final_out_path: Path | None = None, temp_out_path: Path | None = None, profile: dict | None = None, region_id: str | None = None, envelope: Optional[Window] = None, write_offset: Tuple[int, int] | None = None, render_params: Tuple[float, float, float] | None = None, source_metadata: dict[SourceKey, dict[str, int]] | None = None) -> None
+JobManifest(job_id: str, request_id: str, manifest_status: ManifestStatus = ManifestStatus.FAILED, render_cfg: RenderConfig | None = None, resources: RequiredResources | None = None, reuse_output: bool | None = None, final_out_path: Path | None = None, temp_out_path: Path | None = None, profile: dict | None = None, region_id: str | None = None, envelope: Optional[Window] = None, write_offset: Tuple[int, int] | None = None, render_params: Tuple[float, float, float] | None = None, source_metadata: dict[SourceKey, dict[str, int]] | None = None, trace_pixel: tuple[int, int] | None = None, pixel_trace_path: Path | None = None) -> None
 ```
 
 Render job description populated exclusively by JobResolver.
@@ -1698,7 +1701,7 @@ Send a formatted error or warning notification to the client proxy.
 ###### `landweaverserver.pipeline.pipeline_orchestrator.PipelineOrchestrator.send_client_progress`
 
 ```python
-send_client_progress(request_id: str, progress: float, message: str = '') -> None
+send_client_progress(request_id: str, progress: float, remaining: int, message: str = '') -> None
 ```
 
 Send a rendering progress update to the client.
@@ -2518,7 +2521,7 @@ create the IOManager and open the file handles.
 ##### `landweaverserver.pipeline.worker_contexts.WorkerContext`
 
 ```python
-WorkerContext(job_id: str, render_cfg: RenderConfig, themes: Any, compositor: Any, pipeline: Any, anchor_key: SourceKey, surface_inputs: Set[Any], resources: Any, noise_registry: Any) -> None
+WorkerContext(job_id: str, render_cfg: RenderConfig, themes: Any, compositor: Any, pipeline: Any, anchor_key: SourceKey, surface_inputs: Set[Any], resources: Any, noise_registry: Any, trace_pixel: tuple[int, int] | None = None, pixel_trace_path: Path | None = None) -> None
 ```
 
 Job settings for worker execution.
@@ -2588,6 +2591,7 @@ Name | Description
 [`job_resolver`](#landweaverserver.render.job_resolver) | 
 [`noise_engine`](#landweaverserver.render.noise_engine) | Generate and manage shared-memory caches for production noise.
 [`noise_library`](#landweaverserver.render.noise_library) | Generate and sample configurable seamless noise for raster rendering.
+[`pixel_trace`](#landweaverserver.render.pixel_trace) | Collect actual RGB neighborhoods for one render tile.
 [`preview_extent`](#landweaverserver.render.preview_extent) | Shared raster preview geometry for Render and Build workflows.
 [`qml_palette`](#landweaverserver.render.qml_palette) | 
 [`render_config`](#landweaverserver.render.render_config) | Render-specific configuration document.
@@ -2655,13 +2659,6 @@ mappings and metadata.
 - update(): Marks the file as having unsaved changes.
 - interpolate(idx): Return an interpolated color row for insertion above row_idx.
 - delete(idx): Removes the color mapping row at the specified index in `_data`.
-
-Notes:
-- Position of comment lines is not preserved
-
-- ability to create a desaturated variant of the color text file.
-- ability to create an HSV modified variant of the color text file.  This can be
-used to create an "arid" ramp from a "humid" ramp
 
 **Functions:**
 
@@ -3179,7 +3176,7 @@ Name | Description
 ###### `landweaverserver.render.compositing_engine.CompositingEngine.run_pipeline`
 
 ```python
-run_pipeline(surfaces: Dict[SurfaceKey, np.ndarray], factors: Dict[str, np.ndarray], pipeline: List[BlendSpec]) -> np.ndarray
+run_pipeline(surfaces: Dict[SurfaceKey, np.ndarray], factors: Dict[str, np.ndarray], pipeline: List[BlendSpec], *, trace: PixelTrace | None = None) -> np.ndarray
 ```
 
 Executes the compositing pipeline for a single tile.
@@ -3191,6 +3188,7 @@ Name | Type | Description | Default
 `surfaces` | <code>[Dict](#typing.Dict)[[SurfaceKey](#landweaverserver.common.keys.SurfaceKey), [ndarray](#numpy.ndarray)]</code> | Dictionary of synthesized RGB arrays (H, W, 3). | *required*
 `factors` | <code>[Dict](#typing.Dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Dictionary of alpha masks (H, W, 1). | *required*
 `pipeline` | <code>[List](#typing.List)[[BlendSpec](#landweaverserver.common.keys.BlendSpec)]</code> | List of BlendSpecs defining the logic chain. | *required*
+`trace` | <code>[PixelTrace](#landweaverserver.render.pixel_trace.PixelTrace) \| None</code> | Optional collector belonging to the target tile. | <code>None</code>
 
 **Returns:**
 
@@ -3226,6 +3224,7 @@ Name | Description
 
 Name | Description
 ---- | -----------
+[`export_parameter_schemas`](#landweaverserver.render.compositing_library.export_parameter_schemas) | Publish registered compositing contracts under their catalog keys.
 [`register_op`](#landweaverserver.render.compositing_library.register_op) | Register a compositing operation, preserving its failure context.
 
 ##### `landweaverserver.render.compositing_library.CompositingLibrary`
@@ -3258,7 +3257,7 @@ Name | Description
 [`blend_buffers`](#landweaverserver.render.compositing_library.CompositingLibrary.blend_buffers) | Combine two working map images using a spatial factor.
 [`blend_overlay`](#landweaverserver.render.compositing_library.CompositingLibrary.blend_overlay) | Overlay a color surface onto the current map using a factor.
 [`blend_surfaces`](#landweaverserver.render.compositing_library.CompositingLibrary.blend_surfaces) | Create a new surface by blending two existing color surfaces.
-[`create_buffer`](#landweaverserver.render.compositing_library.CompositingLibrary.create_buffer) | Start a working image from a rendered surface or a solid color.
+[`create_buffer`](#landweaverserver.render.compositing_library.CompositingLibrary.create_buffer) | Start a buffer from a rendered surface or a solid color.
 [`gradient_fill`](#landweaverserver.render.compositing_library.CompositingLibrary.gradient_fill) | Replace part of the map with a two-color spatial gradient.
 [`multiply`](#landweaverserver.render.compositing_library.CompositingLibrary.multiply) | Multiply RGB colors by a spatial factor, optionally tinting attenuation.
 [`output_buffer`](#landweaverserver.render.compositing_library.CompositingLibrary.output_buffer) | Select which working image becomes the final rendered map.
@@ -3478,7 +3477,7 @@ Name | Type | Description
 create_buffer(buffers, surfaces, factors, factor, spec, ctx)
 ```
 
-Start a working image from a rendered surface or a solid color.
+Start a buffer from a rendered surface or a solid color.
 
 Use an existing surface to begin a normal map composition, or fill the
 buffer with a single color when building a background or testing an effect.
@@ -3721,13 +3720,49 @@ Name | Type | Description
 ---- | ---- | -----------
 `None` |  | Updates the buffer with added highlights.
 
+##### `landweaverserver.render.compositing_library.export_parameter_schemas`
+
+```python
+export_parameter_schemas() -> dict[str, Any]
+```
+
+Publish registered compositing contracts under their catalog keys.
+
+**Returns:**
+
+Type | Description
+---- | -----------
+<code>[dict](#dict)[[str](#str), [Any](#typing.Any)]</code> | Operation contracts with separate ``params`` and ``system_params``
+<code>[dict](#dict)[[str](#str), [Any](#typing.Any)]</code> | namespaces, including empty schemas for parameterless operations.
+
 ##### `landweaverserver.render.compositing_library.register_op`
 
 ```python
-register_op(name: str, required_attrs: List[str] = None, required_params: List[str] = None)
+register_op(name: str, required_attrs: List[str] | None = None, *, param_schema: dict[str, dict[str, Any]] | None = None, system_param_schema: dict[str, dict[str, Any]] | None = None)
 ```
 
 Register a compositing operation, preserving its failure context.
+
+**Parameters:**
+
+Name | Type | Description | Default
+---- | ---- | ----------- | -------
+`name` | <code>[str](#str)</code> | Registered operation name. | *required*
+`required_attrs` | <code>[List](#typing.List)[[str](#str)] \| None</code> | Required attributes on the operation specification. | <code>None</code>
+`param_schema` | <code>[dict](#dict)[[str](#str), [dict](#dict)[[str](#str), [Any](#typing.Any)]] \| None</code> | Optional Cerberus field rules for operation parameters, including presentation metadata. Registration stores a separate copy; it does not perform runtime parameter validation. | <code>None</code>
+`system_param_schema` | <code>[dict](#dict)[[str](#str), [dict](#dict)[[str](#str), [Any](#typing.Any)]] \| None</code> | Corresponding rules for ``spec.system_params``. | <code>None</code>
+
+**Returns:**
+
+Type | Description
+---- | -----------
+ | Decorator that registers the operation and wraps its implementation.
+
+**Raises:**
+
+Type | Description
+---- | -----------
+<code>[TypeError](#TypeError)</code> | If the parameter schema is not a dictionary of field rules.
 
 #### `landweaverserver.render.config_document`
 
@@ -4910,9 +4945,9 @@ terrain_shading(data_2d, masks_2d, name, lib_ctx)
 Combine detail and broad hillshades into a bounded darkening factor.
 
 Each source independently contributes shadow attenuation. The selected
-blend mode combines the two adjusted illumination fields. A fixed power
-curve then shapes the combined field, followed by global shadow strength
-and fixed-range minimum-brightness protection.
+blend mode combines the two adjusted illumination fields. Global shadow
+strength shapes the combined field, followed by a hard minimum-brightness
+limit.
 
 <details class="configuration" open markdown="1">
 <summary>Configuration</summary>
@@ -4931,10 +4966,10 @@ blend_mode:
     ``darken`` selects the darker adjusted source per pixel;
     ``multiply`` allows attenuation from both sources to accumulate.
 min_brightness:
-    Minimum multiplier in [0, 1] at full shadow strength. Shadows
-    are remapped smoothly into the protected range, not clipped.
-    This constrains this factor; other compositor operations can
-    independently darken the canvas.
+    Hard lower bound on the output shading factor in [0, 1].
+    Values below the bound are clipped to it; values at or above
+    it remain unchanged. Zero permits black shadows; one disables
+    terrain shading. This does not limit final RGB brightness.
 input_scale:
     Encoding divisor for both sources, default 255 for uint8
     hillshades. Not an artistic strength control.
@@ -4946,10 +4981,12 @@ input_scale:
 
 The input rasters encode neutral illumination as 1 after scaling.
 Invalid source pixels contribute neutral illumination, never zero.
-A fixed exponent of 2 emphasizes shadows. Overall strength is an
-additional power exponent with neutral value 1, making strengths
-above 1 darker without negative illumination or clipping. No
-image-wide or per-tile histogram normalization occurs.
+Overall shadow strength is the sole power exponent, with neutral
+value 1. Values below 1 lighten intermediate illumination and
+values above 1 darken it. Zero disables shading. The final factor
+is clipped from below at ``min_brightness``, without remapping
+the remaining tonal range. No image-wide or per-tile histogram
+normalization occurs.
 Legacy tone controls are rejected rather than silently ignored.
 
 </details>
@@ -5192,7 +5229,7 @@ JobResolver(config_loader: Callable[[Path], RenderConfig], render_system: Callab
 
 Name | Description
 ---- | -----------
-[`build_output_profile`](#landweaverserver.render.job_resolver.JobResolver.build_output_profile) | Generate the Rasterio profile for the output GeoTIFF.
+[`build_output_profile`](#landweaverserver.render.job_resolver.JobResolver.build_output_profile) | Assemble the GeoTIFF profile from anchor geometry and explicit encoding.
 [`build_temp_output_path`](#landweaverserver.render.job_resolver.JobResolver.build_temp_output_path) | Build a temporary output path in the same directory as the final output.
 [`can_reuse_output`](#landweaverserver.render.job_resolver.JobResolver.can_reuse_output) | Return whether an existing full-render output is current.
 [`create_job_manifest`](#landweaverserver.render.job_resolver.JobResolver.create_job_manifest) | Existing orchestrator entry point until Step 3 integrates two-phase setup.
@@ -5216,16 +5253,17 @@ Parse the client json job request and create a job manifest
 ###### `landweaverserver.render.job_resolver.JobResolver.build_output_profile`
 
 ```python
-build_output_profile(io: IOManager) -> dict
+build_output_profile(io: IOManager, render_cfg: RenderConfig) -> dict
 ```
 
-Generate the Rasterio profile for the output GeoTIFF.
+Assemble the GeoTIFF profile from anchor geometry and explicit encoding.
 
 **Parameters:**
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
 `io` | <code>[IOManager](#landweaverserver.pipeline.io_manager.IOManager)</code> | Open IO manager for the anchor dataset. | *required*
+`render_cfg` | <code>[RenderConfig](#landweaverserver.render.render_config.RenderConfig)</code> | Validated render configuration containing output settings. | *required*
 
 **Returns:**
 
@@ -5883,6 +5921,131 @@ Type | Description
 ---- | -----------
 <code>[ValueError](#ValueError)</code> | If the field is nonfinite or has negligible variance.
 
+#### `landweaverserver.render.pixel_trace`
+
+Collect actual RGB neighborhoods for one render tile.
+
+**Classes:**
+
+Name | Description
+---- | -----------
+[`PixelTrace`](#landweaverserver.render.pixel_trace.PixelTrace) | Capture nine samples at most per RGB array, without retaining array views.
+
+**Functions:**
+
+Name | Description
+---- | -----------
+[`contains_pixel`](#landweaverserver.render.pixel_trace.contains_pixel) | Check half-open window bounds so each pixel has exactly one owner.
+[`resolve_trace_pixel`](#landweaverserver.render.pixel_trace.resolve_trace_pixel) | Resolve a validated geographic target to a global anchor pixel.
+
+##### `landweaverserver.render.pixel_trace.PixelTrace`
+
+```python
+PixelTrace(pixel: tuple[int, int], window: Window, path: Path) -> None
+```
+
+Capture nine samples at most per RGB array, without retaining array views.
+
+**Parameters:**
+
+Name | Type | Description | Default
+---- | ---- | ----------- | -------
+`pixel` | <code>[tuple](#tuple)[[int](#int), [int](#int)]</code> | Global column and row of the target. | *required*
+`window` | <code>[Window](#rasterio.windows.Window)</code> | Owning tile's interior window in the same grid. | *required*
+`path` | <code>[Path](#pathlib.Path)</code> | Diagnostic output path resolved during job preparation. | *required*
+
+**Functions:**
+
+Name | Description
+---- | -----------
+[`capture_inputs`](#landweaverserver.render.pixel_trace.PixelTrace.capture_inputs) | Capture existing referenced surfaces on first use.
+[`capture_step`](#landweaverserver.render.pixel_trace.PixelTrace.capture_step) | Record the destination and effective factor of an executed step.
+[`factor_details`](#landweaverserver.render.pixel_trace.PixelTrace.factor_details) | Return the conditioned center factor and diagnostic activity.
+[`finish`](#landweaverserver.render.pixel_trace.PixelTrace.finish) | Capture converted CHW output and write the diagnostic once.
+[`sample`](#landweaverserver.render.pixel_trace.PixelTrace.sample) | Extract a 3×3 HWC RGB neighborhood, retaining processing precision.
+
+###### `landweaverserver.render.pixel_trace.PixelTrace.capture_inputs`
+
+```python
+capture_inputs(step, surfaces: dict) -> None
+```
+
+Capture existing referenced surfaces on first use.
+
+###### `landweaverserver.render.pixel_trace.PixelTrace.capture_step`
+
+```python
+capture_step(step, surfaces: dict, buffers: dict, factor: np.ndarray | None = None) -> None
+```
+
+Record the destination and effective factor of an executed step.
+
+###### `landweaverserver.render.pixel_trace.PixelTrace.factor_details`
+
+```python
+factor_details(op: str, factor: np.ndarray | None) -> tuple[float | None, bool]
+```
+
+Return the conditioned center factor and diagnostic activity.
+
+Only known neutral operations may be suppressed. Non-finite factors
+never establish inactivity. Edge samples use the owning tile only.
+
+###### `landweaverserver.render.pixel_trace.PixelTrace.finish`
+
+```python
+finish(step, output: np.ndarray) -> None
+```
+
+Capture converted CHW output and write the diagnostic once.
+
+###### `landweaverserver.render.pixel_trace.PixelTrace.sample`
+
+```python
+sample(rgb: np.ndarray) -> list
+```
+
+Extract a 3×3 HWC RGB neighborhood, retaining processing precision.
+
+Unavailable or non-finite samples are represented by None. Sampling is
+restricted to the tile interior even if the array has extra padding.
+
+##### `landweaverserver.render.pixel_trace.contains_pixel`
+
+```python
+contains_pixel(window: Window, pixel: tuple[int, int]) -> bool
+```
+
+Check half-open window bounds so each pixel has exactly one owner.
+
+##### `landweaverserver.render.pixel_trace.resolve_trace_pixel`
+
+```python
+resolve_trace_pixel(target: dict, anchor: dict, envelope: Window | None) -> tuple[int, int]
+```
+
+Resolve a validated geographic target to a global anchor pixel.
+
+**Parameters:**
+
+Name | Type | Description | Default
+---- | ---- | ----------- | -------
+`target` | <code>[dict](#dict)</code> | WGS84 latitude and longitude from the validated request. | *required*
+`anchor` |  | Authoritative anchor raster dataset. | *required*
+`envelope` | <code>[Window](#rasterio.windows.Window) \| None</code> | Requested preview window, or None for the full raster. | *required*
+
+**Returns:**
+
+Type | Description
+---- | -----------
+<code>[tuple](#tuple)[[int](#int), [int](#int)]</code> | Zero-based column and row in the full anchor grid.
+
+**Raises:**
+
+Type | Description
+---- | -----------
+<code>[ValueError](#ValueError)</code> | If the target cannot be projected or is outside the render.
+
 #### `landweaverserver.render.preview_extent`
 
 Shared raster preview geometry for Render and Build workflows.
@@ -6130,6 +6293,7 @@ Name | Type | Description
 ---- | ---- | -----------
 [`manifest_sources`](#landweaverserver.render.render_config.RenderConfig.manifest_sources) | <code>[list](#list)[[str](#str)]</code> | Return the declared semantic raster source names.
 [`manifest_step`](#landweaverserver.render.render_config.RenderConfig.manifest_step) | <code>[str](#str)</code> | Return the configured consuming LiteBuild step.
+[`output`](#landweaverserver.render.render_config.RenderConfig.output) | <code>[dict](#dict)[[str](#str), [Any](#typing.Any)]</code> | Return a copy of the validated GeoTIFF encoding settings.
 [`uses_manifest`](#landweaverserver.render.render_config.RenderConfig.uses_manifest) | <code>[bool](#bool)</code> | Whether the configuration uses LiteBuild manifest sources.
 
 ###### `landweaverserver.render.render_config.RenderConfig.manifest_sources`
@@ -6147,6 +6311,31 @@ manifest_step: str
 ```
 
 Return the configured consuming LiteBuild step.
+
+###### `landweaverserver.render.render_config.RenderConfig.output`
+
+```python
+output: dict[str, Any]
+```
+
+Return a copy of the validated GeoTIFF encoding settings.
+
+<details class="configuration" open markdown="1">
+<summary>Configuration</summary>
+
+compress: Lossless compression: none, deflate, lzw, or zstd.
+    ZSTD requires support in the installed GDAL build.
+predictor: 1 disables prediction; 2 enables horizontal differencing.
+    Uncompressed output requires 1.
+bigtiff: BigTIFF creation policy: YES, NO, IF_NEEDED, or IF_SAFER.
+
+</details>
+
+**Returns:**
+
+Type | Description
+---- | -----------
+<code>[dict](#dict)[[str](#str), [Any](#typing.Any)]</code> | Explicit output encoding settings, independent of raster geometry.
 
 ###### `landweaverserver.render.render_config.RenderConfig.uses_manifest`
 
@@ -6305,7 +6494,7 @@ Name | Description
 
 Name | Description
 ---- | -----------
-[`generate_render_report`](#landweaverserver.render.render_report.generate_render_report) | Generates  a detailed description of the render settings and pipeline in Markdown.
+[`generate_render_report`](#landweaverserver.render.render_report.generate_render_report) | Generate a navigable,  Markdown rendering report.
 [`validate_configuration`](#landweaverserver.render.render_report.validate_configuration) | Performs a logical audit of the compositing sequence using a raw dictionary.
 
 ##### `landweaverserver.render.render_report.RenderConfigError`
@@ -6320,7 +6509,20 @@ Raised when the render configuration is logically invalid or missing files.
 generate_render_report(config_dict: Dict[str, Any], errors: List[str]) -> str
 ```
 
-Generates  a detailed description of the render settings and pipeline in Markdown.
+Generate a navigable,  Markdown rendering report.
+
+**Parameters:**
+
+Name | Type | Description | Default
+---- | ---- | ----------- | -------
+`config_dict` | <code>[Dict](#typing.Dict)[[str](#str), [Any](#typing.Any)]</code> | Raw rendering configuration. | *required*
+`errors` | <code>[List](#typing.List)[[str](#str)]</code> | Configuration validation messages. | *required*
+
+**Returns:**
+
+Type | Description
+---- | -----------
+<code>[str](#str)</code> | Markdown with a linked table of contents and active pipeline steps.
 
 ##### `landweaverserver.render.render_report.validate_configuration`
 
@@ -6387,7 +6589,7 @@ Return the complete structural model using only configuration metadata.
 
 Type | Description
 ---- | -----------
-<code>[dict](#dict)[[str](#str), [Any](#typing.Any)]</code> | Versioned dictionary compatible with Render Structural Report v1.
+<code>[dict](#dict)[[str](#str), [Any](#typing.Any)]</code> | Versioned dictionary compatible with Render Structural Report.
 
 ##### `landweaverserver.render.render_structure_analyzer.generate_render_structure`
 
@@ -6554,6 +6756,26 @@ validated build manifest; standalone suffixes are never used as fallback.
 
 Exactly one of ``sources`` and ``manifest`` must be configured. Resource
 existence is checked on request, not during ordinary configuration editing.
+
+<details class="configuration" open markdown="1">
+<summary>Configuration</summary>
+
+step:
+    Consuming LiteBuild workflow step whose REQUIRES mapping supplies
+    the semantic raster dependencies. Set manifest.step to the exact
+    step name, for example Render-LandWeaver. The current default is
+    LandWeaver. The loaded manifest must match both this step and the
+    requested render region/profile.
+
+sources:
+    In manifest mode, manifest.sources is the list of logical raster
+    names available to the renderer. Each name must correspond to a
+    dependency in the selected step's REQUIRES mapping. Use these
+    names in factor and surface references, not raster filenames.
+    Standalone mode instead declares a top-level sources mapping of
+    logical names to filename suffixes; the modes are mutually exclusive.
+
+</details>
 
 **Parameters:**
 
@@ -6891,7 +7113,7 @@ Name | Description
 
 Name | Description
 ---- | -----------
-[`color_mottle`](#landweaverserver.render.surface_library.color_mottle) | Add natural-looking color variation to a rendered surface.
+[`color_mottle`](#landweaverserver.render.surface_library.color_mottle) | Apply spatially varying additive RGB shifts to a surface.
 [`ramp`](#landweaverserver.render.surface_library.ramp) | Color continuous geographic values with a color ramp.
 [`register_modifier`](#landweaverserver.render.surface_library.register_modifier) | Register a named color modifier for use by rendering operations.
 [`surface_op`](#landweaverserver.render.surface_library.surface_op) | Register a renderer for a named surface operation.
@@ -6930,38 +7152,59 @@ Name | Type | Description
 color_mottle(img_block, noise_signal, profile, baked_vector)
 ```
 
-Add natural-looking color variation to a rendered surface.
+Apply spatially varying additive RGB shifts to a surface.
 
-The ``color_mottle`` modifier introduces noise-driven RGB shifts across
-a surface. It breaks up broad, flat-looking areas while keeping the
-underlying geographic classifications intact.
+The ``color_mottle`` modifier uses a noise pattern to vary the RGB
+values of affected pixels.
 
-**Best for:** Adding texture to large areas of vegetation, rock, or soil.
+Used for adding spatial color variation and texture across
+surfaces.
+
+For each affected pixel, an RGB shift is calculated
+and added to the existing pixel color::
+
+    RGB shift = max_rgb_shift * rgb_shift_vector * noise_value
+    new RGB = original RGB + RGB shift
+
+The noise value ranges from 0 to 1.
+Each RGB vector component range from -1 to 1.
+Consequently, the modifier can increase channel values or
+decrease them up to max_rgb_shift change.
+
+Equal vector components produce uniform RGB brightening. Unequal
+components introduce color variation. The effect can range from
+subtle texture to pronounced color shifts.
 
 **Set up:** Three settings control the effect:
 
-- ``shift_noise_id`` selects the noise pattern and patch size.
-- ``rgb_shift_vector`` controls the direction of red, green, and blue shifts.
-- ``max_rgb_shift`` controls the overall strength.
-
-**Tip:** Start with a small maximum shift. Increase it until the texture
-is visible without overpowering the underlying palette.
+- ``shift_noise_id`` controls the spatial pattern and patch size.
+- ``rgb_shift_vector`` controls the relative RGB channel contributions.
+- ``max_rgb_shift`` controls the maximum  shift.
 
 <details class="configuration" open markdown="1">
 <summary>Configuration</summary>
 
 shift_noise_id:
-    Noise profile controlling the shape, size, and distribution of
-    the color patches. Choose a profile suited to the texture scale.
+    Noise profile controlling the shape, size, and distribution
+    of the color patches. Noise values range from 0 (no shift)
+    to 1 (full configured shift).
 
 rgb_shift_vector:
-    Three relative RGB shift directions. Positive values increase
-    a channel; negative values decrease it. Balance the channels to
-    avoid an unwanted overall color cast.
+    Three multipliers for the red, green, and blue channels,
+    each ranging from -1 to 1. A value of 0 leaves the channel
+    unchanged; a value of 1 applies the full noise-scaled shift.
+
+    Examples::
+
+        [1.0, 1.0, 1.0]  Equal increase in all channels
+        [1.0, 0.0, 0.0]  Red channel only
+        [1.0, 0.5, 0.0]  Red and green in a 2:1 ratio
 
 max_rgb_shift:
-    Maximum strength of the noise-driven RGB shift. Start small for
-    subtle texture; larger values produce more pronounced mottling.
+    Maximum additive increase in any RGB channel
+    in RGB  units (0-255). The actual increase is multiplied
+    by the channel's vector component and the pixel's noise
+    value. Larger values produce stronger color shifts.
 
 </details>
 
@@ -7257,6 +7500,15 @@ Name | Type | Description | Default
 
 <details class="configuration" open markdown="1">
 <summary>Configuration</summary>
+
+sources:
+    In theme_composite.sources, list the logical name of the categorical
+    theme raster used to calculate the composite influence mask (for
+    example, [theme]). The operation reads the first listed source;
+    supply one raster whose category IDs correspond to the QML palette.
+    Per-category masks are refined using theme_factors, combined by
+    maximum influence, and gated by the source validity mask. The
+    resulting factor contains influence values, not category IDs.
 
 enabled:
     Determines whether a configured category participates in theme
@@ -7673,8 +7925,64 @@ Hermite smoothstep.
 Name | Description
 ---- | -----------
 [`test_density`](#landweaverserver.tests.test_density) | Tests for continuous canopy opacity and noise calibration.
+[`test_pixel_trace`](#landweaverserver.tests.test_pixel_trace) | Pixel Trace geometry, capture and real compositing regression tests.
 
 #### `landweaverserver.tests.test_density`
 
 Tests for continuous canopy opacity and noise calibration.
+
+#### `landweaverserver.tests.test_pixel_trace`
+
+Pixel Trace geometry, capture and real compositing regression tests.
+
+**Classes:**
+
+Name | Description
+---- | -----------
+[`PixelTraceTests`](#landweaverserver.tests.test_pixel_trace.PixelTraceTests) | 
+
+##### `landweaverserver.tests.test_pixel_trace.PixelTraceTests`
+
+Bases: <code>[TestCase](#unittest.TestCase)</code>
+
+**Functions:**
+
+Name | Description
+---- | -----------
+[`test_global_pixel_resolution`](#landweaverserver.tests.test_pixel_trace.PixelTraceTests.test_global_pixel_resolution) | Resolve against the anchor, not the cropped preview origin.
+[`test_half_open_ownership`](#landweaverserver.tests.test_pixel_trace.PixelTraceTests.test_half_open_ownership) | Boundary pixels belong to one tile, including partial edge tiles.
+[`test_neighborhood_clipping_and_nonfinite`](#landweaverserver.tests.test_pixel_trace.PixelTraceTests.test_neighborhood_clipping_and_nonfinite) | Preserve positions, float values, and bounds without reading halo.
+[`test_real_pipeline_and_final_conversion`](#landweaverserver.tests.test_pixel_trace.PixelTraceTests.test_real_pipeline_and_final_conversion) | Tracing preserves output and records only executed RGB operations.
+
+###### `landweaverserver.tests.test_pixel_trace.PixelTraceTests.test_global_pixel_resolution`
+
+```python
+test_global_pixel_resolution()
+```
+
+Resolve against the anchor, not the cropped preview origin.
+
+###### `landweaverserver.tests.test_pixel_trace.PixelTraceTests.test_half_open_ownership`
+
+```python
+test_half_open_ownership()
+```
+
+Boundary pixels belong to one tile, including partial edge tiles.
+
+###### `landweaverserver.tests.test_pixel_trace.PixelTraceTests.test_neighborhood_clipping_and_nonfinite`
+
+```python
+test_neighborhood_clipping_and_nonfinite()
+```
+
+Preserve positions, float values, and bounds without reading halo.
+
+###### `landweaverserver.tests.test_pixel_trace.PixelTraceTests.test_real_pipeline_and_final_conversion`
+
+```python
+test_real_pipeline_and_final_conversion()
+```
+
+Tracing preserves output and records only executed RGB operations.
 

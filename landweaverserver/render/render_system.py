@@ -75,7 +75,9 @@ class RenderSystem:
                                    anchor_key=manifest.resources.anchor_key,
                                    surface_inputs=manifest.resources.surface_inputs,
                                    resources=manifest.resources, noise_registry=self.noise_engine,
-                                   job_id=manifest.job_id)
+                                   job_id=manifest.job_id,
+                                   trace_pixel=manifest.trace_pixel,
+                                   pixel_trace_path=manifest.pixel_trace_path)
 
         # 5. Assemble Writer Context
         writer_ctx = WriterContext(output_path=manifest.temp_out_path,

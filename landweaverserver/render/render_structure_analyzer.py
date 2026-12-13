@@ -492,7 +492,7 @@ class RenderStructureAnalyzer:
         """Return the complete structural model using only configuration metadata.
 
         Returns:
-            Versioned dictionary compatible with Render Structural Report v1.
+            Versioned dictionary compatible with Render Structural Report.
         """
         self._pipeline()
         self._expand_resources()

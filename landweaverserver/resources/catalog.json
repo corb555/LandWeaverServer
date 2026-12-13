@@ -5,7 +5,7 @@
     "challenge.generate_challenge_nonce": "Generate a cryptographically strong per-connection nonce.",
     "challenge.get_shared_secret": "Return the pre-shared secret from the environment.",
     "challenge.verify_challenge_response": "Verify a client response against the expected HMAC.",
-    "color_ramp.ColorRamp": "Functionality for managing GDALDEM color text files, which are used to define color reliefs for elevation data. These files consist of rows specifying color mappings for elevation levels. This class adds support for GDALDEM color files: load, save, update elevation-color.\n\nColor File Format:\n- Each line in the file can be one of the following:\n    1. A metadata line, beginning with \"#\" (comment) or \"nv\" (no-data value).\n    2. A color mapping line, with the format:\n       \"<elevation> <red> <green> <blue> [<alpha>]\"\n       - `<elevation>`: Integer or float representing the elevation level.\n       - `<red>`, `<green>`, `<blue>`: Integers (0-255) representing the RGB color.\n       - `<alpha>` (optional): Integer (0-255) representing the opacity.\n\nAttributes:\n- misc_lines: A list to store metadata lines such as comments or 'nv' lines.\n- _data: The base color data. A list of tuples, where each tuple represents an elevation\nlevel and its associated color values.\n\nMethods:\n- load(path): Loads and parses the GDAL color text file, storing color mappings in\n`_data` and metadata in `misc_lines`.\n- save(): Saves the current state  to the GDAL color text file, including both color\nmappings and metadata.\n- update(): Marks the file as having unsaved changes.\n- interpolate(idx): Return an interpolated color row for insertion above row_idx.\n- delete(idx): Removes the color mapping row at the specified index in `_data`.\n\nNotes:\n- Position of comment lines is not preserved\n\n- ability to create a desaturated variant of the color text file.\n- ability to create an HSV modified variant of the color text file.  This can be\nused to create an \"arid\" ramp from a \"humid\" ramp",
+    "color_ramp.ColorRamp": "Functionality for managing GDALDEM color text files, which are used to define color reliefs for elevation data. These files consist of rows specifying color mappings for elevation levels. This class adds support for GDALDEM color files: load, save, update elevation-color.\n\nColor File Format:\n- Each line in the file can be one of the following:\n    1. A metadata line, beginning with \"#\" (comment) or \"nv\" (no-data value).\n    2. A color mapping line, with the format:\n       \"<elevation> <red> <green> <blue> [<alpha>]\"\n       - `<elevation>`: Integer or float representing the elevation level.\n       - `<red>`, `<green>`, `<blue>`: Integers (0-255) representing the RGB color.\n       - `<alpha>` (optional): Integer (0-255) representing the opacity.\n\nAttributes:\n- misc_lines: A list to store metadata lines such as comments or 'nv' lines.\n- _data: The base color data. A list of tuples, where each tuple represents an elevation\nlevel and its associated color values.\n\nMethods:\n- load(path): Loads and parses the GDAL color text file, storing color mappings in\n`_data` and metadata in `misc_lines`.\n- save(): Saves the current state  to the GDAL color text file, including both color\nmappings and metadata.\n- update(): Marks the file as having unsaved changes.\n- interpolate(idx): Return an interpolated color row for insertion above row_idx.\n- delete(idx): Removes the color mapping row at the specified index in `_data`.",
     "color_ramp.ColorRamp.format_gdal_line": "Format the elevation and colors into a tuple",
     "color_ramp.ColorRamp.interpolate": "Return a color row interpolated between idx row and the previous row unless:\n1) If there is only one row, return a duplicate of that row.\n2) If idx is the first row, extrapolate using the first and next row.",
     "color_ramp.ColorRamp.update_line": "Update a line in _data with a new elevation and/or new colors. This can update the colors or the elevation or both.",
@@ -34,7 +34,7 @@
     "compositing_library.CompositingLibrary.blend_buffers": "Combine two working map images using a spatial factor.\n\nUse this when different branches of the rendering pipeline have produced separate images that should be merged. A factor of 0 keeps the first buffer, 1 selects the second, and intermediate values blend them. The second buffer remains available for reuse.",
     "compositing_library.CompositingLibrary.blend_overlay": "Overlay a color surface onto the current map using a factor.\n\nUse this to introduce snow, vegetation, water, or other mapped colors without replacing the entire image. A factor of 0 leaves the existing map untouched; 1 fully applies the overlay; intermediate values blend the two colors smoothly.",
     "compositing_library.CompositingLibrary.blend_surfaces": "Create a new surface by blending two existing color surfaces.\n\nUse this to combine alternate terrain palettes or other map treatments according to a spatial factor. A factor of 0 shows the first surface; 1 shows the second; intermediate values produce smooth transitions. Neither original surface is changed.",
-    "compositing_library.CompositingLibrary.create_buffer": "Start a working image from a rendered surface or a solid color.\n\nUse an existing surface to begin a normal map composition, or fill the buffer with a single color when building a background or testing an effect. Later pipeline operations can modify the new buffer independently.",
+    "compositing_library.CompositingLibrary.create_buffer": "Start a buffer from a rendered surface or a solid color.\n\nUse an existing surface to begin a normal map composition, or fill the buffer with a single color when building a background or testing an effect. Later pipeline operations can modify the new buffer independently.",
     "compositing_library.CompositingLibrary.create_buffer.Configuration.color": "Optional RGB fill color as ``[red, green, blue]`` in the 0–255 range. For example, ``[255, 255, 255]`` creates white. Omit it to copy the first input surface instead.",
     "compositing_library.CompositingLibrary.gradient_fill": "Replace part of the map with a two-color spatial gradient.\n\nUse a continuous factor to create a smooth color transition inside a selected region, such as varying color across a water or terrain feature. The factor chooses the color: 0 uses ``color_0`` and 1 uses ``color_1``. A separate mask determines which pixels are replaced.",
     "compositing_library.CompositingLibrary.gradient_fill.Configuration.color_0": "Required RGB color at factor value 0, written as ``[red, green, blue]`` in the 0–255 range. Choose with ``color_1`` to define the full transition.",
@@ -45,6 +45,7 @@
     "compositing_library.CompositingLibrary.specular_highlights": "Add localized colored highlights to the map image.\n\nUse a highlight factor to simulate bright reflections or glints in selected areas, such as water. The factor controls where highlights appear; the configured color and intensity control their appearance. Excessive highlights may clip bright image areas.",
     "compositing_library.CompositingLibrary.specular_highlights.Configuration.color": "Required RGB highlight color as ``[red, green, blue]`` in the 0–255 range. Pale colors produce gentler reflections; the factor controls where the color is added.",
     "compositing_library.CompositingLibrary.specular_highlights.Configuration.intensity": "Strength of the added highlight. Defaults to 1; 0 disables the effect, values below 1 soften it, and values above 1 brighten it. High values may clip highlights.",
+    "compositing_library.export_parameter_schemas": "Publish registered compositing contracts under their catalog keys.",
     "compositing_library.register_op": "Register a compositing operation, preserving its failure context.",
     "config_document": "Generic, validated YAML configuration document for server-side reading.",
     "config_document.ConfigDocument": "Validated YAML configuration for server-side use.\n\nThe document is schema-agnostic. A Cerberus schema is supplied when the configuration is loaded, allowing the same class to be used for render, pipeline, and other LandWeaver configuration files.",
@@ -149,10 +150,10 @@
     "factor_library.FactorLibrary.specular_highlights.Configuration.mask_factor": "Optional factor limiting highlights to selected areas. Zero blocks the effect; one permits it; omission permits highlights everywhere.",
     "factor_library.FactorLibrary.specular_highlights.Configuration.scale": "Sampling scale of the highlight noise (default 6). Changes the size and distribution of bright patches.",
     "factor_library.FactorLibrary.specular_highlights.Configuration.sensitivity": "Controls highlight selectivity (default 2). Higher values retain more medium-strength highlights; lower values concentrate on the brightest patches.",
-    "factor_library.FactorLibrary.terrain_shading": "Combine detail and broad hillshades into a bounded darkening factor.\n\nEach source independently contributes shadow attenuation. The selected blend mode combines the two adjusted illumination fields. A fixed power curve then shapes the combined field, followed by global shadow strength and fixed-range minimum-brightness protection.",
+    "factor_library.FactorLibrary.terrain_shading": "Combine detail and broad hillshades into a bounded darkening factor.\n\nEach source independently contributes shadow attenuation. The selected blend mode combines the two adjusted illumination fields. Global shadow strength shapes the combined field, followed by a hard minimum-brightness limit.",
     "factor_library.FactorLibrary.terrain_shading.Configuration.blend_mode": "``darken`` selects the darker adjusted source per pixel; ``multiply`` allows attenuation from both sources to accumulate.",
     "factor_library.FactorLibrary.terrain_shading.Configuration.input_scale": "Encoding divisor for both sources, default 255 for uint8 hillshades. Not an artistic strength control.",
-    "factor_library.FactorLibrary.terrain_shading.Configuration.min_brightness": "Minimum multiplier in [0, 1] at full shadow strength. Shadows are remapped smoothly into the protected range, not clipped. This constrains this factor; other compositor operations can independently darken the canvas.",
+    "factor_library.FactorLibrary.terrain_shading.Configuration.min_brightness": "Hard lower bound on the output shading factor in [0, 1]. Values below the bound are clipped to it; values at or above it remain unchanged. Zero permits black shadows; one disables terrain shading. This does not limit final RGB brightness.",
     "factor_library.FactorLibrary.terrain_shading.Configuration.s1_strength": "Source 1 influence in [0, 1]. Zero disables source 1 shading; one uses its full source attenuation.",
     "factor_library.FactorLibrary.terrain_shading.Configuration.s2_strength": "Source 2 influence in [0, 1]. Zero disables source 2 shading; one uses its full source attenuation.",
     "factor_library.FactorLibrary.terrain_shading.Configuration.shadow_strength": "Overall shadow intensity in [0, 3]. Zero disables shading; one applies the baseline combined illumination. Values above one deepen shadows while retaining the minimum brightness.",
@@ -172,7 +173,7 @@
     "ipc_packets.packet_ids": "Extract packet identifiers safely.",
     "ipc_packets.send_cancel_error": "Send a recoverable job-level error.",
     "ipc_packets.send_fatal_error": "Send a fatal process-level error.",
-    "job_resolver.JobResolver.build_output_profile": "Generate the Rasterio profile for the output GeoTIFF.",
+    "job_resolver.JobResolver.build_output_profile": "Assemble the GeoTIFF profile from anchor geometry and explicit encoding.",
     "job_resolver.JobResolver.build_temp_output_path": "Build a temporary output path in the same directory as the final output.",
     "job_resolver.JobResolver.can_reuse_output": "Return whether an existing full-render output is current.\n\nCompare the output modification time against the render configuration, the build manifest (in manifest mode), declared files, and resolved raster sources. Preview renders are never reused.",
     "job_resolver.JobResolver.create_job_manifest": "Existing orchestrator entry point until Step 3 integrates two-phase setup.",
@@ -182,26 +183,26 @@
     "keys.BlendSpec.Configuration.bias": "Offset added after scaling; nonzero bias clips the result to 0..1.",
     "keys.BlendSpec.Configuration.buffer": "Named working image read or written by the operation; defaults to canvas.",
     "keys.BlendSpec.Configuration.contrast": "Contrast adjustment around 0.5 after scaling and bias. Zero is neutral; nonzero values use gain 1 + 10 * contrast and clip to 0..1.",
-    "keys.BlendSpec.Configuration.desc": "Human-readable explanation of the step purpose.",
+    "keys.BlendSpec.Configuration.desc": "Description.",
     "keys.BlendSpec.Configuration.enabled": "Whether the step executes; false skips it without removing the definition.",
-    "keys.BlendSpec.Configuration.factor": "Named spatial factor controlling the operation; interpretation depends on the operation.",
+    "keys.BlendSpec.Configuration.factor": "Named spatial factor controlling the operation.",
     "keys.BlendSpec.Configuration.hidden": "Exclude the step from the runtime pipeline.",
     "keys.BlendSpec.Configuration.input_surfaces": "Ordered names of source surfaces read by the operation.",
     "keys.BlendSpec.Configuration.mask_nm": "Named factor used by operations that support a region mask.",
     "keys.BlendSpec.Configuration.merge_buffer": "Name of the second working buffer for a buffer merge.",
     "keys.BlendSpec.Configuration.name": "Unique step identity used for navigation and diagnostics.",
-    "keys.BlendSpec.Configuration.op": "Registered compositing operation to execute.",
+    "keys.BlendSpec.Configuration.op": "Compositing operation to execute.",
     "keys.BlendSpec.Configuration.output_surface": "Name of the new surface produced by an operation that writes a surface.",
     "keys.BlendSpec.Configuration.params": "Operation-specific configuration settings.",
     "keys.BlendSpec.Configuration.scale": "Multiplier applied to the selected factor before bias and contrast; 1 is neutral.",
     "keys.BlendSpec.Configuration.system_params": "Separate operation-specific system settings, such as specular highlight color and intensity.",
-    "keys.FactorSpec": "Define a named raster signal used to control rendering effects.",
+    "keys.FactorSpec": "Define a raster signal used to control rendering effects.",
     "keys.FactorSpec.Configuration.categories": "Category configuration consumed by applicable factor operations.",
-    "keys.FactorSpec.Configuration.desc": "Human-readable explanation of the factor purpose.",
+    "keys.FactorSpec.Configuration.desc": "Description.",
     "keys.FactorSpec.Configuration.files": "Logical supporting-file keys required by the factor.",
     "keys.FactorSpec.Configuration.hidden": "Exclude this definition from the runtime factor collection.",
     "keys.FactorSpec.Configuration.noise_id": "Named noise profile used by operations that read a top-level noise reference.",
-    "keys.FactorSpec.Configuration.op": "Registered factor operation that computes the signal.",
+    "keys.FactorSpec.Configuration.op": "Factor operation that computes the signal.",
     "keys.FactorSpec.Configuration.params": "Operation-specific settings; consult the selected operation for their meanings.",
     "keys.FactorSpec.Configuration.required_factors": "Other factor identifiers required before this factor can be evaluated.",
     "keys.FactorSpec.Configuration.sources": "Ordered logical raster source identifiers; required inputs depend on the operation.",
@@ -227,12 +228,12 @@
     "keys.SurfaceModifierSpec.Configuration.shift_noise_id": "Named noise profile controlling the spatial pattern of RGB shifts.",
     "keys.SurfaceSpec": "Define a named color surface used by the compositing pipeline.",
     "keys.SurfaceSpec.Configuration.color_ramp": "Logical file key for the color ramp used by a ramp surface.",
-    "keys.SurfaceSpec.Configuration.desc": "Human-readable explanation of the surface purpose.",
+    "keys.SurfaceSpec.Configuration.desc": "Description.",
     "keys.SurfaceSpec.Configuration.files": "Logical supporting-file keys declared under files.",
     "keys.SurfaceSpec.Configuration.hidden": "Exclude this definition from the runtime surface collection.",
     "keys.SurfaceSpec.Configuration.input_factor": "Named factor supplying values to a surface operation.",
     "keys.SurfaceSpec.Configuration.modifiers": "Configured modifier references applied to the surface.",
-    "keys.SurfaceSpec.Configuration.op": "Registered surface operation, such as ramp or theme.",
+    "keys.SurfaceSpec.Configuration.op": "Surface operation, such as ramp or theme.",
     "keys.SurfaceSpec.Configuration.required_factors": "Additional factor dependencies required by the surface.",
     "keys.SurfaceSpec.Configuration.source": "Logical input raster identifier where required by the operation.",
     "noise_engine": "Generate and manage shared-memory caches for production noise.",
@@ -265,6 +266,15 @@
     "noise_library.generate_noise_profile": "Generate the production noise field without shared memory.\n\nThe returned core includes the same roll/mix and center offset used by shared-memory rendering, so these parameters also describe its exact content for client-side freshness comparisons.",
     "noise_library.noise_statistics": "Measure the complete production core before periodic padding.",
     "noise_library.normalize_noise": "Standardize a complete unpadded noise field without clipping.",
+    "pixel_trace": "Collect actual RGB neighborhoods for one render tile.",
+    "pixel_trace.PixelTrace": "Capture nine samples at most per RGB array, without retaining array views.",
+    "pixel_trace.PixelTrace.capture_inputs": "Capture existing referenced surfaces on first use.",
+    "pixel_trace.PixelTrace.capture_step": "Record the destination and effective factor of an executed step.",
+    "pixel_trace.PixelTrace.factor_details": "Return the conditioned center factor and diagnostic activity.\n\nOnly known neutral operations may be suppressed. Non-finite factors never establish inactivity. Edge samples use the owning tile only.",
+    "pixel_trace.PixelTrace.finish": "Capture converted CHW output and write the diagnostic once.",
+    "pixel_trace.PixelTrace.sample": "Extract a 3×3 HWC RGB neighborhood, retaining processing precision.\n\nUnavailable or non-finite samples are represented by None. Sampling is restricted to the tile interior even if the array has extra padding.",
+    "pixel_trace.contains_pixel": "Check half-open window bounds so each pixel has exactly one owner.",
+    "pixel_trace.resolve_trace_pixel": "Resolve a validated geographic target to a global anchor pixel.",
     "preview_extent": "Shared raster preview geometry for Render and Build workflows.\n\nBookmarks are normalized row/column positions. These functions calculate a window around that position and, when needed, convert it to the source CRS's geographic bounds for GDAL's ``-te xmin ymin xmax ymax`` argument.",
     "preview_extent.RasterGeometry": "Minimal raster metadata required for preview geometry.",
     "preview_extent.calculate_preview_extent": "Calculate a preview extent suitable for GDAL ``-te``.\n\nThe returned coordinates use ``src.transform`` and the source raster's CRS. No reprojection or spatial padding is performed. Build callers must supply a source whose CRS matches the target ``Dem-Canonical.te`` CRS.",
@@ -293,7 +303,7 @@
     "render_config.RenderConfig.resolve_source": "Resolve a raster source through :class:`RasterSourceResolver`.",
     "render_config.RenderConfig.source_suffix": "Return a standalone source suffix through :class:`RasterSourceResolver`.",
     "render_report.RenderConfigError": "Raised when the render configuration is logically invalid or missing files.",
-    "render_report.generate_render_report": "Generates  a detailed description of the render settings and pipeline in Markdown.",
+    "render_report.generate_render_report": "Generate a navigable,  Markdown rendering report.",
     "render_report.validate_configuration": "Performs a logical audit of the compositing sequence using a raw dictionary. This can be used by the Editor on in-memory data, or the Server on loaded YAML. Ignores any item with `hidden: True`.",
     "render_structure_analyzer": "Describe the active LandWeaver rendering structure without raster processing.\n\nThe report is an informational projection of a validated ``RenderConfig``. It never audits the configuration, opens imagery, creates engines, or resolves files. Unavailable definitions receive ``\"missing\"`` as their description.",
     "render_structure_analyzer.RenderStructureAnalyzer": "Create a presentation-ready, metadata-only structural summary.",
@@ -310,6 +320,8 @@
     "resource_resolver.derive_resources": "Determine and resolve every resource required by one render job.",
     "source_resolver": "Resolve raster sources declared by standalone or LiteBuild configurations.",
     "source_resolver.SourceResolver": "Resolve named raster inputs from one of two exclusive source modes.\n\nThe ``sources`` section declares suffixes for standalone raster files. An input path is constructed from the build directory, region name, and configured suffix. The alternative ``manifest`` section names LiteBuild semantic dependency names. In manifest mode, raster paths are obtained from a validated build manifest; standalone suffixes are never used as fallback.\n\nExactly one of ``sources`` and ``manifest`` must be configured. Resource existence is checked on request, not during ordinary configuration editing.",
+    "source_resolver.SourceResolver.Configuration.sources": "In manifest mode, manifest.sources is the list of logical raster names available to the renderer. Each name must correspond to a dependency in the selected step's REQUIRES mapping. Use these names in factor and surface references, not raster filenames. Standalone mode instead declares a top-level sources mapping of logical names to filename suffixes; the modes are mutually exclusive.",
+    "source_resolver.SourceResolver.Configuration.step": "Consuming LiteBuild workflow step whose REQUIRES mapping supplies the semantic raster dependencies. Set manifest.step to the exact step name, for example Render-LandWeaver. The current default is LandWeaver. The loaded manifest must match both this step and the requested render region/profile.",
     "source_resolver.SourceResolver.iterate_sources": "Yield configured logical raster names and their resolved paths.",
     "source_resolver.SourceResolver.resolve_source": "Resolve one raster source using the configuration-declared mechanism.\n\nA manifest-enabled configuration requires an already validated LiteBuild manifest, supplied during job preparation. Standalone configurations retain the original region + suffix filename convention. No fallback is permitted. This method only resolves paths; it never opens raster datasets.",
     "source_resolver.SourceResolver.source_suffix": "Look up the filename suffix for a standalone raster source.",
@@ -327,10 +339,10 @@
     "surface_engine.strip_alpha_or_fail": "Normalize a ramp color table to RGB.",
     "surface_library": "Create the RGB color surfaces used in the final map.\n\nChoose a surface operation based on the kind of geographic data you want colorized:\n\n- **Theme** (``theme``): Color discrete categories, such as vegetation,\n  geology, or land cover, using their assigned theme colors.\n- **Ramp** (``ramp``): Color continuous values, such as elevation or\n  precipitation, using a configured color ramp.\n\nAfter a surface is created, the **Color Mottle** (``color_mottle``) modifier can add subtle, noise-driven color variation to large uniform areas without changing their geographic classifications.",
     "surface_library.SurfaceContext": "Provide the resources shared by surface operations for one render tile.",
-    "surface_library.color_mottle": "Add natural-looking color variation to a rendered surface.\n\nThe ``color_mottle`` modifier introduces noise-driven RGB shifts across a surface. It breaks up broad, flat-looking areas while keeping the underlying geographic classifications intact.\n\n**Best for:** Adding texture to large areas of vegetation, rock, or soil.\n\n**Set up:** Three settings control the effect:\n\n- ``shift_noise_id`` selects the noise pattern and patch size.\n- ``rgb_shift_vector`` controls the direction of red, green, and blue shifts.\n- ``max_rgb_shift`` controls the overall strength.\n\n**Tip:** Start with a small maximum shift. Increase it until the texture is visible without overpowering the underlying palette.",
-    "surface_library.color_mottle.Configuration.max_rgb_shift": "Maximum strength of the noise-driven RGB shift. Start small for subtle texture; larger values produce more pronounced mottling.",
-    "surface_library.color_mottle.Configuration.rgb_shift_vector": "Three relative RGB shift directions. Positive values increase a channel; negative values decrease it. Balance the channels to avoid an unwanted overall color cast.",
-    "surface_library.color_mottle.Configuration.shift_noise_id": "Noise profile controlling the shape, size, and distribution of the color patches. Choose a profile suited to the texture scale.",
+    "surface_library.color_mottle": "Apply spatially varying additive RGB shifts to a surface.\n\nThe ``color_mottle`` modifier uses a noise pattern to vary the RGB values of affected pixels.\n\nUsed for adding spatial color variation and texture across surfaces.\n\nFor each affected pixel, an RGB shift is calculated and added to the existing pixel color::\n\n    RGB shift = max_rgb_shift * rgb_shift_vector * noise_value\n    new RGB = original RGB + RGB shift\n\nThe noise value ranges from 0 to 1. Each RGB vector component range from -1 to 1. Consequently, the modifier can increase channel values or decrease them up to max_rgb_shift change.\n\nEqual vector components produce uniform RGB brightening. Unequal components introduce color variation. The effect can range from subtle texture to pronounced color shifts.\n\n**Set up:** Three settings control the effect:\n\n- ``shift_noise_id`` controls the spatial pattern and patch size.\n- ``rgb_shift_vector`` controls the relative RGB channel contributions.\n- ``max_rgb_shift`` controls the maximum  shift.",
+    "surface_library.color_mottle.Configuration.max_rgb_shift": "Maximum additive increase in any RGB channel in RGB  units (0-255). The actual increase is multiplied by the channel's vector component and the pixel's noise value. Larger values produce stronger color shifts.",
+    "surface_library.color_mottle.Configuration.rgb_shift_vector": "Three multipliers for the red, green, and blue channels, each ranging from -1 to 1. A value of 0 leaves the channel unchanged; a value of 1 applies the full noise-scaled shift.\n\nExamples::\n\n    [1.0, 1.0, 1.0]  Equal increase in all channels\n    [1.0, 0.0, 0.0]  Red channel only\n    [1.0, 0.5, 0.0]  Red and green in a 2:1 ratio",
+    "surface_library.color_mottle.Configuration.shift_noise_id": "Noise profile controlling the shape, size, and distribution of the color patches. Noise values range from 0 (no shift) to 1 (full configured shift).",
     "surface_library.ramp": "Color continuous geographic values with a color ramp.\n\nA ``ramp`` surface maps values from an ``input_factor`` onto a selected ``color_ramp``. Each pixel's factor value determines its color, creating a gradual transition instead of separate category colors.\n\n**Best for:** Elevation, rainfall, terrain indices, and other smoothly varying data.\n\n**Set up:** Choose the factor to color and the ramp to apply. The ramp should suit the factor's value range.",
     "surface_library.ramp.Configuration.color_ramp": "Key of a color ramp declared under ``files``. The ramp maps input-factor values to the desired color progression.",
     "surface_library.ramp.Configuration.input_factor": "Continuous factor to color, such as elevation or rainfall. Its value range should be appropriate for the chosen ramp.",
@@ -353,6 +365,7 @@
     "theme_engine.ThemeEngine.Configuration.rgb_shift_vector": "Three numeric components specifying the direction and relative strength of noise-driven red, green, and blue channel changes. The default ``(0, 0, 0)`` produces no shift. Positive components raise a channel where the noise signal is positive; negative components lower it. The vector is multiplied by ``max_rgb_shift`` before being stored in the color lookup table. Use restrained values to introduce subtle color variation without changing the category's overall identity.",
     "theme_engine.ThemeEngine.Configuration.shift_noise_id": "Selects the noise profile used to vary a category's RGB color values in the final theme surface. Without a profile, the category keeps its QML base color. When set, the engine constructs a per-profile color-shift lookup table and samples that noise during rendering. The effect also requires ``max_rgb_shift`` above zero and a nonzero ``rgb_shift_vector``. This controls color texture, independently of the ``noise_id`` used for mask modulation.",
     "theme_engine.ThemeEngine.Configuration.smoothing_radius": "Configured smoothing value stored in each ``ThemeRuntimeSpec``. Zero is the default. The supplied ``theme_engine`` implementation records this value but does not directly use it when generating lookup tables or refining masks. Do not assume it currently changes rendered output without verifying a downstream consumer. It is distinct from ``blur_px``, which is directly applied as Gaussian smoothing by ``refine_signal``.",
+    "theme_engine.ThemeEngine.Configuration.sources": "In theme_composite.sources, list the logical name of the categorical theme raster used to calculate the composite influence mask (for example, [theme]). The operation reads the first listed source; supply one raster whose category IDs correspond to the QML palette. Per-category masks are refined using theme_factors, combined by maximum influence, and gated by the source validity mask. The resulting factor contains influence values, not category IDs.",
     "theme_engine.ThemeEngine.Configuration.strength": "Multiplies the category influence signal after blur, noise, and contrast have been applied in ``refine_signal``. The default is 1, which leaves the refined result unchanged. Smaller nonnegative values reduce the category's influence; zero removes it from competing coverage without changing its source ID. Theme strength is constrained to 0–1. Unlike ``contrast``, this is an overall amplitude control.",
     "theme_engine.ThemeEngine.build_tile_context": "Build tile-local theme state, omitting unconfigured or disabled categories.",
     "theme_engine.ThemeEngine.load_metadata": "Theme/Category rasters use a QML file to define theme IDs and colors. The processing parameters come from theme_factors in the render config.",
@@ -389,5 +402,197 @@
     "yml_reader.ConfigSyntaxError": "The YAML document contains invalid syntax.",
     "yml_reader.ConfigValidationError": "The document does not conform to the supplied schema.",
     "yml_reader.ConfigValidationMessage": "User-facing configuration validation result."
+  },
+  "parameter_schemas": {
+    "compositing_library.CompositingLibrary.adjust_tone": {
+      "params": {
+        "brightness": {
+          "type": "number",
+          "required": true,
+          "min": -255,
+          "max": 255,
+          "meta": {
+            "slider_legend": {
+              "min": "Darker",
+              "mid": "|",
+              "max": "Brighter"
+            },
+            "slider_step": 1
+          }
+        },
+        "contrast": {
+          "type": "number",
+          "required": true,
+          "min": 0,
+          "max": 3,
+          "meta": {
+            "slider_legend": {
+              "min": "Flat",
+              "max": "Sharp"
+            },
+            "slider_step": 0.01
+          }
+        }
+      },
+      "system_params": {}
+    },
+    "compositing_library.CompositingLibrary.alpha_over": {
+      "params": {},
+      "system_params": {}
+    },
+    "compositing_library.CompositingLibrary.blend_buffers": {
+      "params": {},
+      "system_params": {}
+    },
+    "compositing_library.CompositingLibrary.blend_overlay": {
+      "params": {},
+      "system_params": {}
+    },
+    "compositing_library.CompositingLibrary.blend_surfaces": {
+      "params": {},
+      "system_params": {}
+    },
+    "compositing_library.CompositingLibrary.create_buffer": {
+      "params": {
+        "color": {
+          "type": "list",
+          "required": false,
+          "minlength": 3,
+          "maxlength": 3,
+          "schema": {
+            "type": "number",
+            "min": 0,
+            "max": 255,
+            "meta": {
+              "slider_step": 1
+            }
+          },
+          "meta": {
+            "item_labels": [
+              "R",
+              "G",
+              "B"
+            ]
+          }
+        }
+      },
+      "system_params": {}
+    },
+    "compositing_library.CompositingLibrary.gradient_fill": {
+      "params": {
+        "color_0": {
+          "type": "list",
+          "required": true,
+          "minlength": 3,
+          "maxlength": 3,
+          "schema": {
+            "type": "number",
+            "min": 0,
+            "max": 255,
+            "meta": {
+              "slider_step": 1
+            }
+          },
+          "meta": {
+            "item_labels": [
+              "R",
+              "G",
+              "B"
+            ]
+          }
+        },
+        "color_1": {
+          "type": "list",
+          "required": true,
+          "minlength": 3,
+          "maxlength": 3,
+          "schema": {
+            "type": "number",
+            "min": 0,
+            "max": 255,
+            "meta": {
+              "slider_step": 1
+            }
+          },
+          "meta": {
+            "item_labels": [
+              "R",
+              "G",
+              "B"
+            ]
+          }
+        }
+      },
+      "system_params": {}
+    },
+    "compositing_library.CompositingLibrary.multiply": {
+      "params": {
+        "tint": {
+          "type": "list",
+          "required": false,
+          "minlength": 3,
+          "maxlength": 3,
+          "schema": {
+            "type": "number",
+            "min": 0,
+            "max": 255,
+            "meta": {
+              "slider_step": 1
+            }
+          },
+          "meta": {
+            "item_labels": [
+              "R",
+              "G",
+              "B"
+            ]
+          }
+        }
+      },
+      "system_params": {}
+    },
+    "compositing_library.CompositingLibrary.output_buffer": {
+      "params": {},
+      "system_params": {}
+    },
+    "compositing_library.CompositingLibrary.specular_highlights": {
+      "params": {},
+      "system_params": {
+        "color": {
+          "type": "list",
+          "required": true,
+          "minlength": 3,
+          "maxlength": 3,
+          "schema": {
+            "type": "number",
+            "min": 0,
+            "max": 255,
+            "meta": {
+              "slider_step": 1
+            }
+          },
+          "meta": {
+            "item_labels": [
+              "R",
+              "G",
+              "B"
+            ]
+          }
+        },
+        "intensity": {
+          "type": "number",
+          "required": false,
+          "min": 0,
+          "max": 3,
+          "meta": {
+            "slider_legend": {
+              "min": "Off",
+              "max": "Strong"
+            },
+            "slider_step": 0.01
+          }
+        }
+      }
+    }
   }
 }

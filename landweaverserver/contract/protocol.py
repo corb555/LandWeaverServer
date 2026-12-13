@@ -18,6 +18,7 @@ from dataclasses import asdict, dataclass
 from enum import IntEnum, StrEnum
 from pathlib import Path
 import re
+import math
 from typing import Any, Mapping
 
 SERVER_CONFIG = "config/land_weaver_settings.yml"
@@ -81,6 +82,25 @@ class Severity(IntEnum):
         return cls.UNKNOWN
 
 
+def _validate_pixel_trace(target: Any) -> None:
+    """Validate the optional trace target's canonical geographic payload."""
+    if not isinstance(target, dict) or set(target) != {"latitude", "longitude"}:
+        raise ValueError("pixel_trace requires exactly latitude and longitude.")
+    for key, limit in (("latitude", 90), ("longitude", 180)):
+        value = target[key]
+        if (type(value) not in (int, float) or not -limit <= value <= limit
+                or not math.isfinite(value)):
+            raise ValueError(f"pixel_trace.{key} must be finite and within ±{limit}.")
+
+
+def _check_pixel_trace(field, value, error) -> None:
+    """Apply the same validation at the Cerberus wire boundary."""
+    try:
+        _validate_pixel_trace(value)
+    except ValueError as exc:
+        error(field, str(exc))
+
+
 @dataclass(frozen=True, slots=True)
 class RenderRequest:
     """Payload  for a client ``render_request`` message.
@@ -108,6 +128,7 @@ class RenderRequest:
         right (1.0).
         region: Identifier for the render region/output family.
         output_suffix: Identifier appended according to the output naming contract.
+        pixel_trace: Optional WGS84 latitude/longitude target for a trace preview.
     """
 
     config_file: str
@@ -118,6 +139,7 @@ class RenderRequest:
     render_fraction: float = 1.0
     preview_center_vertical: float = 0.5
     preview_center_horizontal: float = 0.5
+    pixel_trace: dict[str, float] | None = None
 
     def __post_init__(self) -> None:
         """Validate request fields against the LandWeaver protocol contract.
@@ -166,13 +188,22 @@ class RenderRequest:
             raise ValueError(f"Preview horizontal position must be between Left and Right "
                              f"(0.0–1.0); got {self.preview_center_horizontal:g}.")
 
+        if self.pixel_trace is not None:
+            _validate_pixel_trace(self.pixel_trace)
+            object.__setattr__(self, "pixel_trace", dict(self.pixel_trace))
+
     def to_dict(self) -> dict[str, Any]:
         """Return the JSON-compatible ``params`` mapping sent on the wire.
 
         Returns:
             Dictionary containing the validated render-request fields.
         """
-        return asdict(self)
+        if self.pixel_trace is not None:
+            _validate_pixel_trace(self.pixel_trace)
+        payload = asdict(self)
+        if self.pixel_trace is None:
+            del payload["pixel_trace"]
+        return payload
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> "RenderRequest":
@@ -201,6 +232,9 @@ class RenderRequest:
             region = payload["region"]
             output_suffix = payload["output_suffix"]
             manifest_file = payload.get("manifest_file")
+            pixel_trace = payload.get("pixel_trace")
+            if "pixel_trace" in payload and pixel_trace is None:
+                raise ValueError("pixel_trace must be a dictionary when supplied.")
         except KeyError as exc:
             raise ValueError(
                 f"Missing required field in RenderRequest params: '{exc.args[0]}'") from exc
@@ -226,7 +260,7 @@ class RenderRequest:
                 render_fraction=float(render_fraction),
                        preview_center_vertical=float(preview_center_vertical),
                        preview_center_horizontal=float(preview_center_horizontal), region=region,
-                       output_suffix=output_suffix, )
+                       output_suffix=output_suffix, pixel_trace=pixel_trace, )
         except (TypeError, ValueError) as exc:
             raise ValueError(f"Invalid RenderRequest params: {exc}") from exc
 
@@ -295,10 +329,14 @@ def _validate_request_id(request_id: str | None) -> None:
 
 @dataclass(frozen=True, slots=True)
 class ProgressResponse:
-    """Optional Progress update."""
+    """Render progress in percent and estimated remaining whole seconds.
+
+    A remaining value of -1 indicates that the estimate is unavailable.
+    """
 
     request_id: str
     progress: float
+    remaining: int
     message: str = ""
 
     def __post_init__(self) -> None:
@@ -307,20 +345,22 @@ class ProgressResponse:
             raise ValueError("ProgressResponse requires request_id.")
         if not isinstance(self.progress, (int, float)) or isinstance(self.progress, bool):
             raise ValueError("Progress must be numeric.")
+        if type(self.remaining) is not int or self.remaining < -1:
+            raise ValueError("Progress remaining must be an integer greater than or equal to -1.")
         if not isinstance(self.message, str):
             raise ValueError("Progress message must be a string.")
 
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-compatible server response."""
         return {"msg": ServerMsgType.PROGRESS, "request_id": self.request_id,
-                "progress": self.progress, "message": self.message}
+                "progress": self.progress, "remaining": self.remaining, "message": self.message}
 
     @classmethod
     def from_dict(cls, payload: Mapping[str, Any]) -> "ProgressResponse":
         """Validate and decode a progress response."""
         _check_response_type(payload, ServerMsgType.PROGRESS)
         try:
-            return cls(request_id=payload["request_id"], progress=payload["progress"],
+            return cls(request_id=payload["request_id"], progress=payload["progress"], remaining=payload["remaining"],
                        message=payload.get("message", ""))
         except KeyError as exc:
             raise ValueError(f"Missing progress response field: {exc.args[0]}") from exc
@@ -466,6 +506,14 @@ RENDER_REQUEST_SCHEMA = {
             "config_dir": {
                 "type": "string", "regex": r"^/[^\x00\r\n]*$", "required": True,
                 "empty": False,
+            },
+            "pixel_trace": {
+                "type": "dict", "required": False, "allow_unknown": False,
+                "check_with": _check_pixel_trace,
+                "schema": {
+                    "latitude": {"type": "number", "required": True, "min": -90, "max": 90},
+                    "longitude": {"type": "number", "required": True, "min": -180, "max": 180},
+                },
             },
             "manifest_file": {
                 "type": "string", "regex": _CONFIG_FILENAME_PATTERN,

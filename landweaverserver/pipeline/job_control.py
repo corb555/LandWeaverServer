@@ -40,6 +40,8 @@ class JobManifest:
     write_offset: Tuple[int, int] | None = None
     render_params: Tuple[float, float, float] | None = None
     source_metadata: dict[SourceKey, dict[str, int]] | None = None
+    trace_pixel: tuple[int, int] | None = None
+    pixel_trace_path: Path | None = None
 
 
 @dataclass(slots=True)

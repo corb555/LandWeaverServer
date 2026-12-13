@@ -753,9 +753,9 @@ class FactorLibrary:
         """Combine detail and broad hillshades into a bounded darkening factor.
 
         Each source independently contributes shadow attenuation. The selected
-        blend mode combines the two adjusted illumination fields. A fixed power
-        curve then shapes the combined field, followed by global shadow strength
-        and fixed-range minimum-brightness protection.
+        blend mode combines the two adjusted illumination fields. Global shadow
+        strength shapes the combined field, followed by a hard minimum-brightness
+        limit.
 
         Configuration:
             s1_strength:
@@ -772,10 +772,10 @@ class FactorLibrary:
                 ``darken`` selects the darker adjusted source per pixel;
                 ``multiply`` allows attenuation from both sources to accumulate.
             min_brightness:
-                Minimum multiplier in [0, 1] at full shadow strength. Shadows
-                are remapped smoothly into the protected range, not clipped.
-                This constrains this factor; other compositor operations can
-                independently darken the canvas.
+                Hard lower bound on the output shading factor in [0, 1].
+                Values below the bound are clipped to it; values at or above
+                it remain unchanged. Zero permits black shadows; one disables
+                terrain shading. This does not limit final RGB brightness.
             input_scale:
                 Encoding divisor for both sources, default 255 for uint8
                 hillshades. Not an artistic strength control.
@@ -783,10 +783,12 @@ class FactorLibrary:
         Technical:
             The input rasters encode neutral illumination as 1 after scaling.
             Invalid source pixels contribute neutral illumination, never zero.
-            A fixed exponent of 2 emphasizes shadows. Overall strength is an
-            additional power exponent with neutral value 1, making strengths
-            above 1 darker without negative illumination or clipping. No
-            image-wide or per-tile histogram normalization occurs.
+            Overall shadow strength is the sole power exponent, with neutral
+            value 1. Values below 1 lighten intermediate illumination and
+            values above 1 darken it. Zero disables shading. The final factor
+            is clipped from below at ``min_brightness``, without remapping
+            the remaining tonal range. No image-wide or per-tile histogram
+            normalization occurs.
             Legacy tone controls are rejected rather than silently ignored.
 
         Args:
@@ -900,12 +902,10 @@ class FactorLibrary:
             np.minimum(detail, broad)
             if blend_mode == "darken" else detail * broad
         )
-        shadow_curve_exponent = 2.0
-        shaped = np.power(combined, shadow_curve_exponent)
-        # Zero disables shading; one retains the original shaped signal;
-        # strengths above one deepen shadows smoothly without clipping.
-        intensity = np.power(shaped, shadow_strength)
-        result = min_brightness + (1.0 - min_brightness) * intensity
+        # Zero disables shading; one retains the mixed illumination;
+        # strengths above one deepen shadows before minimum-brightness clipping.
+        intensity = np.power(combined, shadow_strength)
+        result = np.maximum(intensity, min_brightness)
         return np.asarray(result, dtype=np.float32)
 
     @staticmethod

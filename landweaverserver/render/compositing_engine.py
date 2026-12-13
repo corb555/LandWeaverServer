@@ -5,6 +5,7 @@ from landweaverserver.common.keys import SurfaceKey, BlendSpec
 from landweaverserver.render.compositing_library import COMPOSITING_REGISTRY
 import numpy as np
 from landweaverserver.render.utils import print_once
+from landweaverserver.render.pixel_trace import PixelTrace
 
 DEBUG = False
 
@@ -26,7 +27,7 @@ class CompositingEngine:
 
     def run_pipeline(
             self, surfaces: Dict[SurfaceKey, np.ndarray], factors: Dict[str, np.ndarray],
-            pipeline: List[BlendSpec]
+            pipeline: List[BlendSpec], *, trace: PixelTrace | None = None,
     ) -> np.ndarray:
         """Executes the compositing pipeline for a single tile.
 
@@ -34,6 +35,7 @@ class CompositingEngine:
             surfaces: Dictionary of synthesized RGB arrays (H, W, 3).
             factors: Dictionary of alpha masks (H, W, 1).
             pipeline: List of BlendSpecs defining the logic chain.
+            trace: Optional collector belonging to the target tile.
 
         Returns:
             A (3, H, W) uint8 array ready for the GeoTIFF writer.
@@ -68,6 +70,9 @@ class CompositingEngine:
             self._debug_step("before", i, step, surfaces=active_surfaces, buffers=buffers,
                 factor=factor)
 
+            if trace is not None:
+                trace.capture_inputs(step, active_surfaces)
+
             # DISPATCH TO COMPOSITING LIBRARY
             try:
                 operator.func(
@@ -95,6 +100,9 @@ class CompositingEngine:
                 print_once(f"output_buffer", f"DONE.  output_buffer {step.desc}")
                 break
 
+            if trace is not None:
+                trace.capture_step(step, active_surfaces, buffers, factor)
+
         # 5. FINALIZE FOR STORAGE
         # Extract the buffer designated by the 'output_buffer' op
         final_img = buffers.get("__final_output__")
@@ -108,6 +116,9 @@ class CompositingEngine:
         # ENGINE CONTRACT: Final conversion from (H, W, 3) float -> (3, H, W) uint8
         # We round and clip to prevent integer wrapping/overflow in the writer.
         output = np.round(final_img.transpose(2, 0, 1)).clip(0, 255).astype("uint8")
+
+        if trace is not None:
+            trace.finish(step, output)
 
         print_once("pipeline:final_output", "[Compositing FINAL]\n"
                                             f"  {_array_summary('final_img_hwc', final_img)}\n"

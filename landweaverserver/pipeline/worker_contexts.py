@@ -77,6 +77,8 @@ class WorkerContext:
     surface_inputs: Set[Any]
     resources: Any
     noise_registry: Any
+    trace_pixel: tuple[int, int] | None = None
+    pixel_trace_path: Path | None = None
 
     def open_local_resources(self):
         # Attach the noise library to shared memory

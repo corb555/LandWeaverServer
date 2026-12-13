@@ -230,36 +230,57 @@ def register_modifier(mod_id: str):
 
 @register_modifier("color_mottle")
 def color_mottle(img_block, noise_signal, profile, baked_vector):
-    """Add natural-looking color variation to a rendered surface.
+    """Apply spatially varying additive RGB shifts to a surface.
 
-    The ``color_mottle`` modifier introduces noise-driven RGB shifts across
-    a surface. It breaks up broad, flat-looking areas while keeping the
-    underlying geographic classifications intact.
+    The ``color_mottle`` modifier uses a noise pattern to vary the RGB
+    values of affected pixels.
 
-    **Best for:** Adding texture to large areas of vegetation, rock, or soil.
+    Used for adding spatial color variation and texture across
+    surfaces.
+
+    For each affected pixel, an RGB shift is calculated
+    and added to the existing pixel color::
+
+        RGB shift = max_rgb_shift * rgb_shift_vector * noise_value
+        new RGB = original RGB + RGB shift
+
+    The noise value ranges from 0 to 1.
+    Each RGB vector component range from -1 to 1.
+    Consequently, the modifier can increase channel values or
+    decrease them up to max_rgb_shift change.
+
+    Equal vector components produce uniform RGB brightening. Unequal
+    components introduce color variation. The effect can range from
+    subtle texture to pronounced color shifts.
 
     **Set up:** Three settings control the effect:
 
-    - ``shift_noise_id`` selects the noise pattern and patch size.
-    - ``rgb_shift_vector`` controls the direction of red, green, and blue shifts.
-    - ``max_rgb_shift`` controls the overall strength.
-
-    **Tip:** Start with a small maximum shift. Increase it until the texture
-    is visible without overpowering the underlying palette.
+    - ``shift_noise_id`` controls the spatial pattern and patch size.
+    - ``rgb_shift_vector`` controls the relative RGB channel contributions.
+    - ``max_rgb_shift`` controls the maximum  shift.
 
     Configuration:
         shift_noise_id:
-            Noise profile controlling the shape, size, and distribution of
-            the color patches. Choose a profile suited to the texture scale.
+            Noise profile controlling the shape, size, and distribution
+            of the color patches. Noise values range from 0 (no shift)
+            to 1 (full configured shift).
 
         rgb_shift_vector:
-            Three relative RGB shift directions. Positive values increase
-            a channel; negative values decrease it. Balance the channels to
-            avoid an unwanted overall color cast.
+            Three multipliers for the red, green, and blue channels,
+            each ranging from -1 to 1. A value of 0 leaves the channel
+            unchanged; a value of 1 applies the full noise-scaled shift.
+
+            Examples::
+
+                [1.0, 1.0, 1.0]  Equal increase in all channels
+                [1.0, 0.0, 0.0]  Red channel only
+                [1.0, 0.5, 0.0]  Red and green in a 2:1 ratio
 
         max_rgb_shift:
-            Maximum strength of the noise-driven RGB shift. Start small for
-            subtle texture; larger values produce more pronounced mottling.
+            Maximum additive increase in any RGB channel
+            in RGB  units (0-255). The actual increase is multiplied
+            by the channel's vector component and the pixel's noise
+            value. Larger values produce stronger color shifts.
 
     Technical:
         The caller prepares the noise signal and the scaled ``baked_vector``.

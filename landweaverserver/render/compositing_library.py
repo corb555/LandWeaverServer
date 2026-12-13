@@ -11,9 +11,10 @@ Technical:
     one raster tile at a time. Spatial factors control their strength.
 """
 
-from dataclasses import dataclass
+from copy import deepcopy
+from dataclasses import dataclass, field
 from functools import wraps
-from typing import Callable, Dict, List
+from typing import Any, Callable, Dict, List
 
 from landweaverserver.common.errors import JobError
 
@@ -28,16 +29,56 @@ class OpMetadata:
     func: Callable
     # Attributes required on the BlendSpec object (e.g., 'buffer', 'input_surfaces')
     required_attrs: List[str]
-    # Keys required inside the spec.params dictionary (e.g., 'color')
+    # Required parameter names derived from the two parameter namespaces.
     required_params: List[str]
     description: str
+    # Cerberus parameter rules, including optional presentation metadata.
+    param_schema: dict[str, dict[str, Any]] = field(default_factory=dict)
+    system_param_schema: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 COMPOSITING_REGISTRY: Dict[str, OpMetadata] = {}
 
 
-def register_op(name: str, required_attrs: List[str] = None, required_params: List[str] = None):
-    """Register a compositing operation, preserving its failure context."""
+def register_op(
+    name: str,
+    required_attrs: List[str] | None = None,
+    *,
+    param_schema: dict[str, dict[str, Any]] | None = None,
+    system_param_schema: dict[str, dict[str, Any]] | None = None,
+):
+    """Register a compositing operation, preserving its failure context.
+
+    Args:
+        name: Registered operation name.
+        required_attrs: Required attributes on the operation specification.
+        param_schema: Optional Cerberus field rules for operation parameters,
+            including presentation metadata. Registration stores a separate
+            copy; it does not perform runtime parameter validation.
+        system_param_schema: Corresponding rules for ``spec.system_params``.
+
+    Returns:
+        Decorator that registers the operation and wraps its implementation.
+
+    Raises:
+        TypeError: If the parameter schema is not a dictionary of field rules.
+    """
+    schemas = {}
+    for namespace, schema in (("param_schema", param_schema),
+                              ("system_param_schema", system_param_schema)):
+        if schema is not None and (
+            not isinstance(schema, dict)
+            or any(not isinstance(key, str) or not key.strip()
+                   or not isinstance(rules, dict)
+                   for key, rules in schema.items())
+        ):
+            raise TypeError(f"Operation {name!r} {namespace} must map parameter names to rule dictionaries.")
+        schemas[namespace] = deepcopy(schema) if schema is not None else {}
+    required_params = list(dict.fromkeys(
+        key for schema in schemas.values() for key, rules in schema.items()
+        if rules.get("required") is True
+    ))
+
     def decorator(func):
         @wraps(func)
         def wrapper(buffers, surfaces, factors, factor, spec, ctx):
@@ -54,8 +95,10 @@ def register_op(name: str, required_attrs: List[str] = None, required_params: Li
         COMPOSITING_REGISTRY[name] = OpMetadata(
             func=wrapper,
             required_attrs=required_attrs or [],
-            required_params=required_params or [],
+            required_params=required_params.copy(),
             description=func.__doc__ or "",
+            param_schema=deepcopy(schemas["param_schema"]),
+            system_param_schema=deepcopy(schemas["system_param_schema"]),
         )
         return wrapper
 
@@ -87,6 +130,24 @@ def _require_param(params: dict, key: str, op: str) -> None:
         raise JobError(
             f"Compositing op '{op}' is missing required parameter '{key}'."
         )
+
+
+def _rgb_color_schema(*, required: bool) -> dict[str, Any]:
+    """Describe an RGB triplet using the shared numeric-list editor.
+
+    Args:
+        required: Whether the operation requires this parameter.
+
+    Returns:
+        Independent Cerberus field rules with RGB component labels.
+    """
+    return {
+        "type": "list", "required": required,
+        "minlength": 3, "maxlength": 3,
+        "schema": {"type": "number", "min": 0, "max": 255,
+                   "meta": {"slider_step": 1}},
+        "meta": {"item_labels": ["R", "G", "B"]},
+    }
 
 
 # Rec. 709 luma weights are used only to keep the tint chromatic rather than
@@ -143,9 +204,10 @@ class CompositingLibrary:
     """
 
     @staticmethod
-    @register_op("create_buffer", required_attrs=["buffer"])
+    @register_op("create_buffer", required_attrs=["buffer"],
+                 param_schema={"color": _rgb_color_schema(required=False)})
     def create_buffer(buffers, surfaces, factors, factor, spec, ctx):
-        """Start a working image from a rendered surface or a solid color.
+        """Start a buffer from a rendered surface or a solid color.
         
         Use an existing surface to begin a normal map composition, or fill the
         buffer with a single color when building a background or testing an effect.
@@ -239,7 +301,8 @@ class CompositingLibrary:
         surfaces[spec.output_surface] = p_a + factor * (p_b - p_a)
 
     @staticmethod
-    @register_op("multiply", required_attrs=["buffer", "factor"])
+    @register_op("multiply", required_attrs=["buffer", "factor"],
+                 param_schema={"tint": _rgb_color_schema(required=False)})
     def multiply(buffers, surfaces, factors, factor, spec, ctx):
         """Multiply RGB colors by a spatial factor, optionally tinting attenuation.
 
@@ -409,7 +472,14 @@ class CompositingLibrary:
 
     @staticmethod
     @register_op("specular_highlights", required_attrs=["buffer", "factor"],
-                 required_params=["color"])
+                 system_param_schema={
+                     "color": _rgb_color_schema(required=True),
+                     "intensity": {
+                         "type": "number", "required": False, "min": 0, "max": 3,
+                         "meta": {"slider_legend": {"min": "Off", "max": "Strong"},
+                                  "slider_step": 0.01},
+                     },
+                 })
     def specular_highlights(buffers, surfaces, factors, factor, spec, ctx):
         """Add localized colored highlights to the map image.
         
@@ -467,7 +537,18 @@ class CompositingLibrary:
     @register_op(
         "adjust_tone",
         required_attrs=["buffer"],
-        required_params=["brightness", "contrast"],
+        param_schema={
+            "brightness": {
+                "type": "number", "required": True, "min": -255, "max": 255,
+                "meta": {"slider_legend": {"min": "Darker", "mid": "|", "max": "Brighter"},
+                         "slider_step": 1},
+            },
+            "contrast": {
+                "type": "number", "required": True, "min": 0, "max": 3,
+                "meta": {"slider_legend": {"min": "Flat", "max": "Sharp"},
+                         "slider_step": 0.01},
+            },
+        },
     )
     def adjust_tone(buffers, surfaces, factors, factor, spec, ctx):
         """Fine-tune the finished map's overall brightness and contrast.
@@ -563,7 +644,10 @@ class CompositingLibrary:
         buffers["__final_output__"] = buffers[src_name]
 
     @staticmethod
-    @register_op("gradient_fill", required_params=["color_0", "color_1"])
+    @register_op("gradient_fill", param_schema={
+        "color_0": _rgb_color_schema(required=True),
+        "color_1": _rgb_color_schema(required=True),
+    })
     def gradient_fill(buffers, surfaces, factors, factor, spec, ctx):
         """Replace part of the map with a two-color spatial gradient.
         
@@ -660,3 +744,22 @@ def _require_buffer(buffers, key, context, spec):
             "but it has not been initialized."
         )
     return buffers[key]
+
+
+def export_parameter_schemas() -> dict[str, Any]:
+    """Publish registered compositing contracts under their catalog keys.
+
+    Returns:
+        Operation contracts with separate ``params`` and ``system_params``
+        namespaces, including empty schemas for parameterless operations.
+    """
+    contracts: dict[str, Any] = {}
+    for metadata in COMPOSITING_REGISTRY.values():
+        key = f"compositing_library.{metadata.func.__qualname__}"
+        if key in contracts:
+            raise ValueError(f"Duplicate operation catalog key: {key}")
+        contracts[key] = {
+            "params": deepcopy(metadata.param_schema),
+            "system_params": deepcopy(metadata.system_param_schema),
+        }
+    return contracts

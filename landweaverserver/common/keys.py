@@ -62,10 +62,10 @@ class SurfaceSpec:
 
     Configuration:
         op:
-            Registered surface operation, such as ramp or theme.
+            Surface operation, such as ramp or theme.
 
         desc:
-            Human-readable explanation of the surface purpose.
+            Description.
 
         files:
             Logical supporting-file keys declared under files.
@@ -106,11 +106,11 @@ class ConfigView(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class FactorSpec:
-    """Define a named raster signal used to control rendering effects.
+    """Define a raster signal used to control rendering effects.
 
     Configuration:
         op:
-            Registered factor operation that computes the signal.
+            Factor operation that computes the signal.
 
         sources:
             Ordered logical raster source identifiers; required inputs depend on the operation.
@@ -125,7 +125,7 @@ class FactorSpec:
             Named noise profile used by operations that read a top-level noise reference.
 
         desc:
-            Human-readable explanation of the factor purpose.
+            Description.
 
         categories:
             Category configuration consumed by applicable factor operations.
@@ -158,16 +158,16 @@ class BlendSpec:
             Unique step identity used for navigation and diagnostics.
 
         op:
-            Registered compositing operation to execute.
+            Compositing operation to execute.
 
         enabled:
             Whether the step executes; false skips it without removing the definition.
 
         desc:
-            Human-readable explanation of the step purpose.
+            Description.
 
         factor:
-            Named spatial factor controlling the operation; interpretation depends on the operation.
+            Named spatial factor controlling the operation.
 
         input_surfaces:
             Ordered names of source surfaces read by the operation.
