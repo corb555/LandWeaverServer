@@ -279,13 +279,14 @@ def adjust_hsv(
 
 
 def get_ramp_from_yml(
-        ramp_name: str, ramps_yml_settings: str, base_ramp: str, output_path: str
-):
+        ramp_name: str, ramps_yml_settings: str, base_ramp: str, output_path: str | None
+) -> tuple[str | None, str | None]:
     """
-    Reads YAML file to get specs for the named ramp.  This supports 3 modes:
+    Read the YAML settings for the named ramp. Four modes are supported:
     1. file - reads the filename configured
     2. color - creates a ramp with the configured color
     3. hsv - Generates a new color ramp by applying configured HSV shift factors
+    4. dynamic - Defers ramp creation to the caller.
 
     Sample YAML:
     RAMPS:
@@ -310,10 +311,13 @@ def get_ramp_from_yml(
         ramp_name: The key in the YAML file to use (e.g. 'humid_color_ramp').
         ramps_yml_settings: Path to the YAML file containing ramp  definitions.
         base_ramp: Path to the master color text file to be adjusted.
-        output_path: Path where the new color file will be saved. No output if None.
+        output_path: Output file path for generated ramps. HSV mode permits
+            None to skip writing; color mode requires a path.
 
     Returns:
-        The color table filename for named ramp
+        The ramp mode and color-table filename or output path. The path is
+        None for dynamic mode or HSV mode without an output path. The fallback
+        return is (None, None).
 
     Raises:
         FileNotFoundError: If the YAML file or Base Input file does not exist.
@@ -447,7 +451,9 @@ def read_yml_settings(ramps_config: str | Path, ramp_name: str) -> tuple[str, di
         raise ValueError(f"⚠️  Unknown ramp mode {mode}")
 
 
-def parse_gdal_line(line: str) -> tuple[bool, any]:
+def parse_gdal_line(
+        line: str,
+) -> tuple[bool, tuple[int | float, int, int, int, int | None] | str]:
     """
     Parses a single line from a GDAL color ramp file.
 
@@ -458,11 +464,10 @@ def parse_gdal_line(line: str) -> tuple[bool, any]:
         line: A single, stripped line from the GDAL color text file.
 
     Returns:
-        A tuple of `(has_data, data)` where:
-        - `has_data` (bool): Is True if the line contains color data, False otherwise.
-        - `data`: If `has_data` is True, this is a tuple of
-          (elevation, r, g, b, alpha). Alpha may be None.
-          If `has_data` is False, this is the original string of the line.
+        A pair of a data flag and a value. For a color data line, the flag is
+        True and the value is (elevation, red, green, blue, alpha), with
+        optional alpha. For a comment or nodata line, the flag is False
+        and the value is the stripped line.
 
     Raises:
         ValueError: If a data line has an invalid format or its color
@@ -563,14 +568,14 @@ _RAMP_MAX_Z: Final[int] = 10000
 _RAMP_ALPHA: Final[int] = 255
 
 
-def parse_rgb(hex_color: str):
-    """Parse an RGB hex color string into [R, G, B].
+def parse_rgb(hex_color: str) -> tuple[int, int, int]:
+    """Parse an RGB hex color string into an (R, G, B) tuple.
 
     Args:
         hex_color: RGB hex string like "EDEFF0" or "#EDEFF0".
 
     Returns:
-        List of three ints [R, G, B], each in [0, 255].
+        Three integers (R, G, B), each in [0, 255].
 
     Raises:
         ValueError: If `hex_color` is not a valid 6-digit RGB hex string.

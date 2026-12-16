@@ -5,7 +5,7 @@ from copy import deepcopy
 import hashlib
 from datetime import datetime
 from multiprocessing.shared_memory import SharedMemory
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, TYPE_CHECKING
 
 import numpy as np
 
@@ -15,6 +15,9 @@ from landweaverserver.render.noise_library import (
     generate_noise_profile, generate_fbm_noise_tile, noise_statistics,
     calibrate_density_noise,
 )
+
+if TYPE_CHECKING:
+    from landweaverserver.render.render_config import RenderConfig
 
 _NOISE_SHM_PREFIX_CHARS = 8
 _NOISE_SHM_HASH_CHARS = 8
@@ -84,7 +87,7 @@ class NoiseEngine:
         ValueError: If padding is insufficient for seamless tile sampling.
     """
 
-    def __init__(self, cfg, profiles: Dict[str, Any], create_shm: bool = False):
+    def __init__(self, cfg: "RenderConfig", profiles: Dict[str, Any], create_shm: bool = False):
         self.previous_ts: Optional[datetime] = None
         self.profiles = profiles
         self.density_ids = self.required_density_ids(cfg)

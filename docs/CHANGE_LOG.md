@@ -1,17 +1,102 @@
 # LandWeaverServer Change Log
 
+## 2026-12-15
+
+<!-- deployment:eeb69c557947b54a759cf4010ae034ee4960bea2022c77535924493f8c00ad0f -->
+### 19:04 — Color mottle — balanced and directional modes
+
+Rename centered to balanced and one_sided to directional without changing the calculations or omitted-mode behavior. Update schema, documentation and regression tests; reject former names.
+
+4 modified files
+
+- ` landweaverserver/contract/schema.py ` — Modified
+- ` landweaverserver/common/keys.py ` — Modified
+- ` landweaverserver/render/surface_library.py ` — Modified
+- ` tests/test_color_mottle_shift_mode.py ` — Modified
+
+
+<!-- deployment:9798722e0371cce282d92c6ccd60db69241d677c9024d40d0b46d6f37933e448 -->
+### 16:22 — Color mottle — explicit shift modes
+
+Add centered and one_sided surface mottle modes for signed production noise. Preserve omitted-mode rendering; pass the setting through the runtime modifier spec and schema. Add regression tests. Theme category mottle unchanged.
+
+4 modified files · 1 added file
+
+- ` landweaverserver/contract/schema.py ` — Modified
+- ` landweaverserver/common/keys.py ` — Modified
+- ` landweaverserver/render/render_config.py ` — Modified
+- ` landweaverserver/render/surface_library.py ` — Modified
+- ` tests/test_color_mottle_shift_mode.py ` — Added
+
+
+<!-- deployment:113fe73108b5465ced2cc923431b1aa2c7b14a93402c759f169e98c5862e3c95 -->
+### 12:06 — Resolve documentation and type annotation warnings
+
+Add accurate parameter, return and yield annotations to the 13 affected modules; correct Google-style docstring indentation, duplicate and inaccurate return descriptions, and the factor-library module docstring. Preserve rendering algorithms, configuration rules, IPC behavior and existing tests.
+
+13 modified files
+
+- ` landweaverserver/common/ipc_packets.py ` — Modified
+- ` landweaverserver/contract/protocol.py ` — Modified
+- ` landweaverserver/pipeline/job_loops.py ` — Modified
+- ` landweaverserver/render/color_ramp.py ` — Modified
+- ` landweaverserver/render/color_ramp_hsv.py ` — Modified
+- ` landweaverserver/render/compositing_library.py ` — Modified
+- ` landweaverserver/render/factor_library.py ` — Modified
+- ` landweaverserver/render/noise_engine.py ` — Modified
+- ` landweaverserver/render/noise_library.py ` — Modified
+- ` landweaverserver/render/pixel_trace.py ` — Modified
+- ` landweaverserver/render/render_system.py ` — Modified
+- ` landweaverserver/render/source_resolver.py ` — Modified
+- ` landweaverserver/render/surface_library.py ` — Modified
+
+
+<!-- deployment:c9d1294557ff2ad63c30fc3137a1294a01209d0ff05f6dd24aaa168a062e2954 -->
+### 11:54 — Terrain shading — continuous shadow floor
+
+Add optional shadow_floor for continuous illumination remapping after gamma. Preserve existing output with the neutral zero default, source strengths, blend modes, and protected_multiply. Add schema slider metadata, documentation and regression tests.
+
+3 modified files · 1 added file
+
+- ` landweaverserver/render/factor_library.py ` — Modified
+- ` landweaverserver/contract/schema.py ` — Modified
+- ` tests/test_terrain_shading.py ` — Modified
+- ` tests/test_terrain_shadow_floor.py ` — Added
+
+
+## 2026-12-13
+
+<!-- deployment:feb724dfd181e5dfa59bdfb889555bd74aef8d06be6df34f32ce9edcd7bd1fce -->
+### 23:54 — Terrain shading — gamma and protected multiplication
+
+Separate full-range terrain illumination from surface-aware brightness protection. Replace shadow_strength and factor-level min_brightness with gamma; add 
+protected_multiply with absolute luma floor and optional tint. Register schema and Pixel Trace support; retain existing multiply behavior and add regression 
+coverage. Existing profiles require explicit updates.
+
+5 modified files · 1 added file
+
+- ` landweaverserver/render/factor_library.py ` — Modified
+- ` landweaverserver/render/compositing_library.py ` — Modified
+- ` landweaverserver/contract/schema.py ` — Modified
+- ` landweaverserver/render/pixel_trace.py ` — Modified
+- ` tests/test_terrain_shading.py ` — Modified
+- ` tests/test_protected_multiply.py ` — Added
+
+
 ## 2026-12-12
 
 <!-- deployment:ae99d6aa55d32109f5ea26c67097c606a3fb42471cbbb2b8307010a26a40abdc -->
 ### Terrain shading — remove fixed shadow exponent
 
-Remove the fixed exponent of two from terrain_shading so shadow_strength is the sole intensity exponent and one preserves mixed illumination. Retain both blend modes, source strengths, NoData behavior and the hard minimum brightness cap. Update documentation and regression tests.
+Remove the fixed exponent of two from terrain_shading so shadow_strength is the sole intensity exponent and one preserves mixed illumination. Retain both blend 
+modes, source strengths, NoData behavior and the hard minimum brightness cap. 
 
 
 <!-- deployment:f9b80784c202a0399f295ff3f5afe7e5158cbf0578369abdeb16b74426391ef3 -->
 ### Terrain shading — hard minimum brightness
 
-Replace minimum brightness tonal remapping with a strict lower bound on the terrain shading factor. Preserve existing shade mixing, source strengths, shadow intensity, blend modes and NoData handling. Update parameter documentation and add regression tests.
+Replace minimum brightness tonal remapping with a strict lower bound on the terrain shading factor. Preserve existing shade mixing, source strengths, shadow 
+intensity, blend modes and NoData handling. 
 
 
 ## 2026-12-11
@@ -39,13 +124,15 @@ Add geographic trace target selection, preview request protocol and crosshair li
 <!-- deployment:c24d364b4f334b0f0c11b478a9bc3a9dcf609392bd7622fb73685570cb86e72f -->
 ### Configure GeoTIFF output encoding
 
-Require explicit lossless compression, predictor and BigTIFF policy in render.yml. Preserve RGB uint8 output, anchor geometry and 256-pixel storage blocks. Validate incompatible predictor settings without altering rendering caches or workers.
+Require explicit lossless compression, predictor and BigTIFF policy in render.yml. Preserve RGB uint8 output, anchor geometry and 256-pixel storage blocks. 
+Validate incompatible predictor settings without altering rendering caches or workers.
 
 
 <!-- deployment:01a7bb816c1073ac578676c6e5fa7900771d64cf43f4290f9933e1dc3a8603bd -->
 ### Remove redundant compositing presentation schemas
 
-Remove duplicated compositing parameter presentation tables and their references. Retain the operation selector metadata for catalog binding and preserve every server validation rule. Based on the pre-validation-change Step 6 schema.
+Remove duplicated compositing parameter presentation tables and their references. Retain the operation selector metadata for catalog binding and preserve every 
+server validation rule. Based on the pre-validation-change Step 6 schema.
 
 
 ## 2026-12-07
@@ -59,7 +146,8 @@ Publish explicitly registered parameter contracts in catalog.json, preserving pa
 <!-- deployment:8222c2831bfc43ae3b226b3fb3cb8a17ca2f2185a7d7aae380b08c8c6ac61637 -->
 ### Define compositing operation parameter contracts (Step 2)
 
-Declare all compositing dictionary parameters beside their registrations; preserve existing runtime behavior and separate system_params. Derive required parameter names from schema rules. Catalog export and central schema integration remain subsequent steps.
+Declare all compositing dictionary parameters beside their registrations; preserve existing runtime behavior and separate system_params. Derive required 
+parameter names from schema rules. Catalog export and central schema integration remain subsequent steps.
 
 
 <!-- deployment:b24a6286671a84ca1bc19c26cfab435cef75ed8cda07cec4105d6b4f88ed5cfd -->
@@ -107,5 +195,6 @@ Align modifier and operation names with YAML, update internal consumers, and doc
 <!-- deployment:8e299880dd148079299053af043673c2c3904afb74ce05d5ea36c32b717862e9 -->
 ### Redesign canopy as continuous clustered opacity
 
-Replace binary canopy coverage and two-stage refinement with a single density-calibrated continuous opacity ramp. Simplify the schema, noise dependencies, and regression tests. Preserve the expected vegetation density independently of cluster sharpness; leave render configurations and compositing unchanged.
+Replace binary canopy coverage and two-stage refinement with a single density-calibrated continuous opacity ramp. Simplify the schema, noise dependencies, 
+and regression tests. Preserve the expected vegetation density independently of cluster sharpness; leave render configurations and compositing unchanged.
 

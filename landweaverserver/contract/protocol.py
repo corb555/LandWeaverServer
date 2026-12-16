@@ -120,12 +120,12 @@ class RenderRequest:
         config_file: Render configuration filename available to the server.
         config_dir: Client configuration directory. This is ONLY for validation not selection.
         manifest_file: Optional build-manifest filename (never a path).
-        render_fraction: Fraction of the full raster to render, in the range ``(0, 1]`` < 1
-        indicates a preview render.
-        preview_center_vertical: Normalized vertical preview position from top (0.0) to bottom (
-        1.0).
-        preview_center_horizontal: Normalized horizontal preview position from left (0.0) to
-        right (1.0).
+        render_fraction: Fraction of the full raster to render, in the range
+            ``(0, 1]``. Values below one indicate a preview render.
+        preview_center_vertical: Normalized vertical preview position from
+            top (0.0) to bottom (1.0).
+        preview_center_horizontal: Normalized horizontal preview position from
+            left (0.0) to right (1.0).
         region: Identifier for the render region/output family.
         output_suffix: Identifier appended according to the output naming contract.
         pixel_trace: Optional WGS84 latitude/longitude target for a trace preview.

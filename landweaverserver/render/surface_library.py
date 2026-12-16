@@ -21,13 +21,17 @@ Technical:
 from dataclasses import dataclass
 import logging
 from functools import wraps
-from typing import Callable, Dict, Any, Tuple
+from typing import Callable, Dict, Any, Tuple, TYPE_CHECKING
 
 from landweaverserver.common.errors import JobError
+from landweaverserver.common.keys import SurfaceSpec, SurfaceModifierSpec
 
 import numpy as np
 from rasterio.windows import Window
 from scipy.interpolate import interp1d
+
+if TYPE_CHECKING:
+    from landweaverserver.render.theme_engine import ThemeEngine
 
 # surface_library.py
 SURFACE_PROVIDER_REGISTRY: Dict[str, Callable] = {}
@@ -58,13 +62,13 @@ class SurfaceContext:
     target_shape: Tuple[int, int]  # (H, W) for the current tile
 
 
-def surface_op(surface_op_name: str):
+def surface_op(surface_op_name: str) -> Callable[[Callable[..., np.ndarray]], Callable[..., np.ndarray]]:
     """Register a renderer for a named surface operation.
 
     Technical:
-        The decorated provider receives six arguments. Missing results become
-        all-zero RGB tiles; two-dimensional results are expanded to three
-        channels. Outputs are converted to ``float32``.
+        The decorated provider receives six arguments. Missing results raise
+        JobError; two-dimensional results are expanded to three channels.
+        Outputs are converted to ``float32``.
 
     Args:
         surface_op_name: Operation name used by the surface registry and YAML
@@ -102,7 +106,11 @@ def surface_op(surface_op_name: str):
 
 
 @surface_op("theme")
-def theme(ctx: SurfaceContext, spec, data_2d, masks_2d, factors_2d, style_engine):
+def theme(
+        ctx: SurfaceContext, spec: SurfaceSpec, data_2d: dict[str, np.ndarray],
+        masks_2d: dict[str, np.ndarray], factors_2d: dict[str, np.ndarray],
+        style_engine: "ThemeEngine",
+) -> np.ndarray:
     """Color classified raster categories with theme colors.
 
     A ``theme`` surface converts category IDs in a source raster into the
@@ -150,7 +158,11 @@ def theme(ctx: SurfaceContext, spec, data_2d, masks_2d, factors_2d, style_engine
 
 
 @surface_op("ramp")
-def ramp(ctx: SurfaceContext, spec, data_2d, masks_2d, factors_2d, style_engine):
+def ramp(
+        ctx: SurfaceContext, spec: SurfaceSpec, data_2d: dict[str, np.ndarray],
+        masks_2d: dict[str, np.ndarray], factors_2d: dict[str, np.ndarray],
+        style_engine: "ThemeEngine",
+) -> np.ndarray:
     """Color continuous geographic values with a color ramp.
 
     A ``ramp`` surface maps values from an ``input_factor`` onto a selected
@@ -209,7 +221,7 @@ def ramp(ctx: SurfaceContext, spec, data_2d, masks_2d, factors_2d, style_engine)
     return interp_func(factor_val)
 
 
-def register_modifier(mod_id: str):
+def register_modifier(mod_id: str) -> Callable[[Callable[..., np.ndarray]], Callable[..., np.ndarray]]:
     """Register a named color modifier for use by rendering operations.
 
     Technical:
@@ -229,76 +241,65 @@ def register_modifier(mod_id: str):
 
 
 @register_modifier("color_mottle")
-def color_mottle(img_block, noise_signal, profile, baked_vector):
+def color_mottle(
+        img_block: np.ndarray, noise_signal: np.ndarray, profile: SurfaceModifierSpec,
+        baked_vector: np.ndarray,
+) -> np.ndarray:
     """Apply spatially varying additive RGB shifts to a surface.
 
-    The ``color_mottle`` modifier uses a noise pattern to vary the RGB
-    values of affected pixels.
-
-    Used for adding spatial color variation and texture across
-    surfaces.
-
-    For each affected pixel, an RGB shift is calculated
-    and added to the existing pixel color::
-
-        RGB shift = max_rgb_shift * rgb_shift_vector * noise_value
-        new RGB = original RGB + RGB shift
-
-    The noise value ranges from 0 to 1.
-    Each RGB vector component range from -1 to 1.
-    Consequently, the modifier can increase channel values or
-    decrease them up to max_rgb_shift change.
-
-    Equal vector components produce uniform RGB brightening. Unequal
-    components introduce color variation. The effect can range from
-    subtle texture to pronounced color shifts.
-
-    **Set up:** Three settings control the effect:
-
-    - ``shift_noise_id`` controls the spatial pattern and patch size.
-    - ``rgb_shift_vector`` controls the relative RGB channel contributions.
-    - ``max_rgb_shift`` controls the maximum  shift.
+    Use balanced shifts to add lighter and darker texture around a palette
+    color, or directional shifts to vary color in a single configured direction.
 
     Configuration:
         shift_noise_id:
-            Noise profile controlling the shape, size, and distribution
-            of the color patches. Noise values range from 0 (no shift)
-            to 1 (full configured shift).
+            Noise profile controlling the spatial pattern and patch size.
+
+        shift_mode:
+            ``directional`` maps signed production noise to a multiplier in
+            [0, 1]. ``balanced`` maps it to [-1, 1]. Omit to retain the
+            historical direct signed-noise multiplier. Neither mode uses
+            tile statistics or modifies the shared noise field.
 
         rgb_shift_vector:
-            Three multipliers for the red, green, and blue channels,
-            each ranging from -1 to 1. A value of 0 leaves the channel
-            unchanged; a value of 1 applies the full noise-scaled shift.
-
-            Examples::
-
-                [1.0, 1.0, 1.0]  Equal increase in all channels
-                [1.0, 0.0, 0.0]  Red channel only
-                [1.0, 0.5, 0.0]  Red and green in a 2:1 ratio
+            Three relative RGB channel multipliers in [-1, 1]. Zero leaves
+            a channel unchanged. In balanced mode the sign controls the
+            direction of the channel change for positive noise.
 
         max_rgb_shift:
-            Maximum additive increase in any RGB channel
-            in RGB  units (0-255). The actual increase is multiplied
-            by the channel's vector component and the pixel's noise
-            value. Larger values produce stronger color shifts.
+            Maximum absolute channel shift in RGB units for the explicit
+            modes, before applying the channel vector. Balanced mode permits
+            twice the peak-to-peak variation of directional mode at equal strength.
 
     Technical:
-        The caller prepares the noise signal and the scaled ``baked_vector``.
-        This function adds their per-channel product directly to ``img_block``
-        in place; it does not interpret the YAML fields itself.
+        Production noise is signed and centered near zero. Directional mode
+        clips ``noise + 0.5`` to [0, 1]; balanced mode clips ``2 * noise``
+        to [-1, 1]. The historical path uses the original noise unchanged.
+        The caller supplies a pre-scaled RGB vector. Preserve the existing
+        in-place float RGB arithmetic and downstream clipping contract.
 
     Args:
-        img_block: RGB image array with shape ``(H, W, 3)``; modified in place.
-        noise_signal: Noise signal with shape ``(H, W, 1)``.
-        profile: Modifier profile passed by the caller; unused here.
-        baked_vector: Three precomputed RGB channel shifts. Each shift is
-            multiplied by the noise value at each pixel.
+        img_block: RGB array with shape ``(H, W, 3)``; modified in place.
+        noise_signal: Signed noise array with shape ``(H, W, 1)``.
+        profile: Modifier configuration, including the optional shift mode.
+        baked_vector: Three precomputed RGB channel shifts.
 
     Returns:
         The same RGB image array, modified in place.
+
+    Raises:
+        JobError: If the shift mode is unsupported.
     """
-    # noise_signal[..., 0] is a zero-cost view of (H, W)
     ns = noise_signal[..., 0]
+    mode = profile.shift_mode if profile is not None else None
+    if mode == "balanced":
+        ns = np.multiply(ns, 2.0)
+        np.clip(ns, -1.0, 1.0, out=ns)
+    elif mode == "directional":
+        ns = np.add(ns, 0.5)
+        np.clip(ns, 0.0, 1.0, out=ns)
+    elif mode is not None:
+        raise JobError(f"color_mottle: unsupported shift_mode {mode!r}; "
+                       "expected 'directional' or 'balanced'.")
 
     # Process channels individually to avoid allocating a large (H, W, 3) temporary
     # This is 4-6x faster than broadcasting in this specific case.

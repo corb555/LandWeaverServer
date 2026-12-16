@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any, TYPE_CHECKING
 
@@ -212,7 +212,7 @@ class SourceResolver:
     def iterate_sources(
             self, *, build_dir: Path, region: str, used_by: str,
             require_exists: bool = False,
-            build_manifest: "InputManifest | None" = None, ):
+            build_manifest: "InputManifest | None" = None, ) -> Iterator[tuple[str, Path]]:
         """Yield configured logical raster names and their resolved paths.
 
         Args:

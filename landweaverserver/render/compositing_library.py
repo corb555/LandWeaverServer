@@ -14,12 +14,16 @@ Technical:
 from copy import deepcopy
 from dataclasses import dataclass, field
 from functools import wraps
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, Dict, List, TYPE_CHECKING
 
 from landweaverserver.common.errors import JobError
+from landweaverserver.common.keys import BlendSpec
 
 import numpy as np
 from landweaverserver.render.utils import print_once
+
+if TYPE_CHECKING:
+    from landweaverserver.render.compositing_engine import CompositingEngine
 
 
 # compositing_library.py
@@ -46,7 +50,7 @@ def register_op(
     *,
     param_schema: dict[str, dict[str, Any]] | None = None,
     system_param_schema: dict[str, dict[str, Any]] | None = None,
-):
+) -> Callable[[Callable[..., None]], Callable[..., None]]:
     """Register a compositing operation, preserving its failure context.
 
     Args:
@@ -150,8 +154,7 @@ def _rgb_color_schema(*, required: bool) -> dict[str, Any]:
     }
 
 
-# Rec. 709 luma weights are used only to keep the tint chromatic rather than
-# inadvertently changing the overall shading strength.
+# Rec. 709 luma weights are shared by tint normalization and brightness protection.
 _TINT_LUMA_WEIGHTS = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
 _NEUTRAL_TINT = np.full(3, 255.0, dtype=np.float32)
 
@@ -186,6 +189,25 @@ def _tint_channel_ratios(value: object) -> np.ndarray:
     return tint / brightness
 
 
+def _multiply_rgb(current: np.ndarray, factor: np.ndarray, tint: object) -> np.ndarray:
+    """Apply the shared multiplication and shadow-tint calculation."""
+    if tint is None:
+        return current * factor
+    ratios = _tint_channel_ratios(tint)
+    if np.all(np.asarray(tint) == np.asarray(tint)[0]):
+        return current * factor
+    attenuation = np.clip(1.0 - factor, 0.0, 1.0)
+    channel_multiplier = 1.0 + attenuation * (ratios.reshape(1, 1, 3) - 1.0)
+    return (current * factor) * channel_multiplier
+
+
+def _rgb_luma(rgb: np.ndarray) -> np.ndarray:
+    """Calculate gamma-encoded Rec. 709 luma as an HWC singleton plane."""
+    return (rgb[..., 0:1] * _TINT_LUMA_WEIGHTS[0]
+            + rgb[..., 1:2] * _TINT_LUMA_WEIGHTS[1]
+            + rgb[..., 2:3] * _TINT_LUMA_WEIGHTS[2])
+
+
 class CompositingLibrary:
     """Combine rendered surfaces and effects into the final map.
     
@@ -206,7 +228,11 @@ class CompositingLibrary:
     @staticmethod
     @register_op("create_buffer", required_attrs=["buffer"],
                  param_schema={"color": _rgb_color_schema(required=False)})
-    def create_buffer(buffers, surfaces, factors, factor, spec, ctx):
+    def create_buffer(
+            buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray],
+            factors: dict[str, np.ndarray], factor: np.ndarray | None,
+            spec: BlendSpec, ctx: "CompositingEngine",
+    ) -> None:
         """Start a buffer from a rendered surface or a solid color.
         
         Use an existing surface to begin a normal map composition, or fill the
@@ -223,7 +249,8 @@ class CompositingLibrary:
             Writes to ``spec.buffer``. If ``color`` is absent, copies the first
             ``spec.input_surfaces`` entry; a source surface is then required.
             The generated solid-color buffer uses ``float32`` values.
-        
+            Creates or replaces the named working buffer.
+
         Args:
             buffers: Named mutable RGB working buffers.
             surfaces: Named RGB surfaces.
@@ -231,9 +258,6 @@ class CompositingLibrary:
             factor: Selected spatial factor, if any.
             spec: Operation specification with buffer and source settings.
             ctx: Rendering context, including target image dimensions.
-        
-        Returns:
-            None: Creates or replaces the named working buffer.
         """
         # 1. Option A: Create from a constant color (Tuning Mode)
         # Check if 'color' is provided in the YAML params (e.g., [255, 255, 255])
@@ -266,7 +290,11 @@ class CompositingLibrary:
 
     @staticmethod
     @register_op("blend_surfaces", required_attrs=["output_surface", "input_surfaces", "factor"])
-    def blend_surfaces(buffers, surfaces, factors, factor, spec, ctx):
+    def blend_surfaces(
+            buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray],
+            factors: dict[str, np.ndarray], factor: np.ndarray | None,
+            spec: BlendSpec, ctx: "CompositingEngine",
+    ) -> None:
         """Create a new surface by blending two existing color surfaces.
         
         Use this to combine alternate terrain palettes or other map treatments
@@ -277,7 +305,8 @@ class CompositingLibrary:
         Technical:
             Reads the first two ``spec.input_surfaces`` and writes the result to
             ``spec.output_surface`` using per-pixel linear interpolation.
-        
+            Adds the blended result to the surface collection.
+
         Args:
             buffers: Named mutable RGB working buffers.
             surfaces: Named RGB surfaces.
@@ -285,9 +314,6 @@ class CompositingLibrary:
             factor: Per-pixel blend factor.
             spec: Operation specification with source and output names.
             ctx: Rendering context, including target image dimensions.
-        
-        Returns:
-            None: Adds the blended result to the surface collection.
         """
         _require_input_surfaces(spec, "blend_surfaces", count=2)
         _require_factor(factor, spec, "blend_surfaces")
@@ -303,7 +329,11 @@ class CompositingLibrary:
     @staticmethod
     @register_op("multiply", required_attrs=["buffer", "factor"],
                  param_schema={"tint": _rgb_color_schema(required=False)})
-    def multiply(buffers, surfaces, factors, factor, spec, ctx):
+    def multiply(
+            buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray],
+            factors: dict[str, np.ndarray], factor: np.ndarray | None,
+            spec: BlendSpec, ctx: "CompositingEngine",
+    ) -> None:
         """Multiply RGB colors by a spatial factor, optionally tinting attenuation.
 
         A factor of one leaves the buffer unchanged. Below one it darkens the
@@ -326,6 +356,7 @@ class CompositingLibrary:
             Fully illuminated pixels and pixels being brightened are untinted.
             Black factors remain black. Neutral settings take the unmodified
             legacy code path. Multiplication is clipped to 0..255 as before.
+            Replaces the buffer with multiplied RGB values.
 
         Args:
             buffers: Named mutable RGB working buffers.
@@ -334,9 +365,6 @@ class CompositingLibrary:
             factor: Per-pixel scalar multiplier.
             spec: Operation specification containing buffer and optional tint.
             ctx: Rendering context including target image dimensions.
-
-        Returns:
-            None: Replaces the buffer with multiplied RGB values.
         """
         _require_factor(factor, spec, "multiply")
         current = buffers.get(spec.buffer)
@@ -345,21 +373,7 @@ class CompositingLibrary:
                    f"Before: {current[..., 0].mean()},{current[..., 1].mean()},"
                    f"{current[..., 2].mean()}")
 
-        tint = spec.params.get("tint")
-        if tint is None:
-            # Preserve the historical result bit-for-bit when tint is absent.
-            result = current * factor
-        else:
-            ratios = _tint_channel_ratios(tint)
-            if np.all(np.asarray(tint) == np.asarray(tint)[0]):
-                result = current * factor
-            else:
-                # Shading factors are usually (H, W, 1). For a factor of 1,
-                # the tint has zero influence; greater than 1 remains untinted.
-                # The factor itself still controls the overall brightness.
-                attenuation = np.clip(1.0 - factor, 0.0, 1.0)
-                channel_multiplier = 1.0 + attenuation * (ratios.reshape(1, 1, 3) - 1.0)
-                result = (current * factor) * channel_multiplier
+        result = _multiply_rgb(current, factor, spec.params.get("tint"))
 
         buffers[spec.buffer] = np.clip(result, 0, 255)
         print_once("after mult",
@@ -367,8 +381,124 @@ class CompositingLibrary:
                    f"{buffers[spec.buffer][..., 1].mean()},{buffers[spec.buffer][..., 2].mean()}")
 
     @staticmethod
+    @register_op("protected_multiply", required_attrs=["buffer", "factor"],
+                 param_schema={
+                     "min_brightness": {
+                         "type": "number", "required": True, "min": 0.0, "max": 1.0,
+                         "meta": {"slider_step": 0.01,
+                                  "slider_legend": {"min": "None", "max": "Maximum protection"}},
+                     },
+                     "tint": _rgb_color_schema(required=False),
+                 })
+    def protected_multiply(
+            buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray],
+            factors: dict[str, np.ndarray], factor: np.ndarray | None,
+            spec: BlendSpec, ctx: "CompositingEngine",
+    ) -> None:
+        """Apply terrain illumination while protecting dark surface colors.
+
+        Bright surfaces can receive deep shadows while dark surfaces retain
+        enough brightness for legibility. Protection never brightens the
+        original surface and does not modify the source factor.
+
+        Configuration:
+            min_brightness:
+                Absolute output brightness threshold in [0, 1]. For example,
+                0.16 corresponds to approximately RGB (41, 41, 41) for gray.
+                Pixels already below the threshold retain their original color.
+                Zero disables protection; one preserves the original surface.
+            tint:
+                Optional RGB shadow tint, with the same interpretation as
+                multiply. Protection reduces tint along with shading when
+                necessary. All-black tint is invalid.
+
+        Technical:
+            Uses Rec. 709 weighted gamma-encoded RGB (luma), not physical
+            luminance. Untinted shading limits the scalar multiplier; tinted
+            shading blends the clipped multiplication result toward the
+            original RGB only as needed. The threshold is a hard floor, so
+            protected pixels may lose tonal differentiation. The input factor
+            must be finite and normalized to [0, 1]. No color-space conversion
+            or spatial processing is performed.
+            Replaces the target buffer with protected RGB values.
+
+        Args:
+            buffers: Named mutable RGB working buffers.
+            surfaces: Named RGB surfaces (unused).
+            factors: Available factor arrays (unused).
+            factor: Normalized HWC singleton illumination factor.
+            spec: Operation specification containing buffer and parameters.
+            ctx: Rendering context containing target image dimensions.
+
+        Raises:
+            JobError: If a required parameter or factor is invalid.
+        """
+        op = "protected_multiply"
+        _require_factor(factor, spec, op)
+        _require_param(spec.params, "min_brightness", op)
+        unexpected = sorted(set(spec.params) - {"min_brightness", "tint"})
+        if unexpected:
+            raise JobError(f"Compositing op '{op}' has unsupported parameters: {unexpected}.")
+        try:
+            minimum = float(spec.params["min_brightness"])
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise JobError(f"Compositing op '{op}' min_brightness must be numeric.") from exc
+        if not 0.0 <= minimum <= 1.0:
+            raise JobError(f"Compositing op '{op}' min_brightness must be in 0..1.")
+        current = buffers.get(spec.buffer)
+        _validate_spatial(current, spec.buffer, ctx.target_shape)
+        if current.ndim != 3 or current.shape[-1] != 3:
+            raise JobError(f"Compositing op '{op}' requires an RGB buffer.")
+        if (factor.shape != (*ctx.target_shape, 1) or not np.isfinite(factor).all()
+                or factor.min() < 0.0 or factor.max() > 1.0):
+            raise JobError(f"Compositing op '{op}' requires a finite (H, W, 1) factor in 0..1.")
+        tint = spec.params.get("tint")
+        # Validate tint even at the endpoints; do not silently ignore bad settings.
+        if tint is not None:
+            _tint_channel_ratios(tint)
+        if minimum == 0.0:
+            buffers[spec.buffer] = np.clip(_multiply_rgb(current, factor, tint), 0, 255)
+            return
+        if minimum == 1.0:
+            buffers[spec.buffer] = np.clip(current, 0, 255)
+            return
+
+        original = _rgb_luma(current)
+        threshold = np.float32(minimum * 255.0)
+        if tint is None or np.all(np.asarray(tint) == np.asarray(tint)[0]):
+            # Divide by max(original, threshold) to avoid zero denominators
+            # and cap the minimum multiplier at one without a second pass.
+            effective = np.maximum(original, threshold)
+            np.divide(threshold, effective, out=effective)
+            np.maximum(factor, effective, out=effective)
+            buffers[spec.buffer] = np.clip(current * effective, 0, 255)
+            return
+
+        result = _multiply_rgb(current, factor, tint)
+        np.clip(result, 0, 255, out=result)
+        shaded = _rgb_luma(result)
+        target = np.minimum(original, threshold)
+        # Tint can slightly increase luma on strongly colored surfaces.
+        # Restore the original pixel when that occurs or when it is already
+        # below the threshold, rather than brightening it through shading.
+        restore = (original <= threshold) | (shaded > original)
+        deficit = np.maximum(target - shaded, 0.0)
+        available = original - shaded
+        fraction = np.zeros_like(original)
+        np.divide(deficit, available, out=fraction, where=available > 0.0)
+        np.clip(fraction, 0, 1, out=fraction)
+        result += fraction * (current - result)
+        np.copyto(result, current, where=restore)
+        np.clip(result, 0, 255, out=result)
+        buffers[spec.buffer] = result
+
+    @staticmethod
     @register_op("blend_overlay")
-    def blend_overlay(buffers, surfaces, factors, factor, spec, ctx):
+    def blend_overlay(
+            buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray],
+            factors: dict[str, np.ndarray], factor: np.ndarray | None,
+            spec: BlendSpec, ctx: "CompositingEngine",
+    ) -> None:
         """Overlay a color surface onto the current map using a factor.
         
         Use this to introduce snow, vegetation, water, or other mapped colors
@@ -380,7 +510,8 @@ class CompositingLibrary:
             Interpolates between ``spec.buffer`` and the first surface in
             ``spec.input_surfaces``. It is equivalent to ``alpha_over`` in the
             current implementation; it is not premultiplied-alpha compositing.
-        
+            Replaces the selected buffer with the blend.
+
         Args:
             buffers: Named mutable RGB working buffers.
             surfaces: Named RGB surfaces.
@@ -388,9 +519,6 @@ class CompositingLibrary:
             factor: Per-pixel overlay contribution.
             spec: Operation specification identifying buffer and surface.
             ctx: Rendering context, including target image dimensions.
-        
-        Returns:
-            None: Replaces the selected buffer with the blend.
         """
         _require_input_surfaces(spec, "blend_overlay")
         _require_factor(factor, spec, "blend_overlay")
@@ -402,7 +530,11 @@ class CompositingLibrary:
 
     @staticmethod
     @register_op("alpha_over")
-    def alpha_over(buffers, surfaces, factors, factor, spec, ctx):
+    def alpha_over(
+            buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray],
+            factors: dict[str, np.ndarray], factor: np.ndarray | None,
+            spec: BlendSpec, ctx: "CompositingEngine",
+    ) -> None:
         """Overlay a color surface with a per-pixel blend factor.
         
         Use ``alpha_over`` when an environmental mask or other factor determines
@@ -414,7 +546,8 @@ class CompositingLibrary:
             This is an alias of ``blend_overlay`` implemented as linear RGB
             interpolation, not premultiplied-alpha compositing. It uses the
             first ``spec.input_surfaces`` entry and updates ``spec.buffer``.
-        
+            Replaces the selected buffer with the blend.
+
         Args:
             buffers: Named mutable RGB working buffers.
             surfaces: Named RGB surfaces.
@@ -422,9 +555,6 @@ class CompositingLibrary:
             factor: Per-pixel overlay contribution.
             spec: Operation specification identifying buffer and surface.
             ctx: Rendering context, including target image dimensions.
-        
-        Returns:
-            None: Replaces the selected buffer with the blend.
         """
         # This is the same math as blend_overlay. It is a synonym.
         _require_input_surfaces(spec, "alpha_over")
@@ -437,7 +567,11 @@ class CompositingLibrary:
 
     @staticmethod
     @register_op("blend_buffers", required_attrs=["buffer", "merge_buffer", "factor"])
-    def blend_buffers(buffers, surfaces, factors, factor, spec, ctx):
+    def blend_buffers(
+            buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray],
+            factors: dict[str, np.ndarray], factor: np.ndarray | None,
+            spec: BlendSpec, ctx: "CompositingEngine",
+    ) -> None:
         """Combine two working map images using a spatial factor.
         
         Use this when different branches of the rendering pipeline have produced
@@ -448,7 +582,8 @@ class CompositingLibrary:
         Technical:
             ``spec.buffer`` is the base image and ``spec.merge_buffer`` is the
             second image. The result replaces ``spec.buffer``.
-        
+            Replaces the base buffer with the merged image.
+
         Args:
             buffers: Named mutable RGB working buffers.
             surfaces: Named RGB surfaces.
@@ -456,9 +591,6 @@ class CompositingLibrary:
             factor: Per-pixel blend factor.
             spec: Operation specification identifying both buffers.
             ctx: Rendering context, including target image dimensions.
-        
-        Returns:
-            None: Replaces the base buffer with the merged image.
         """
         under = buffers.get(spec.buffer)
         over = buffers.get(spec.merge_buffer)
@@ -480,7 +612,11 @@ class CompositingLibrary:
                                   "slider_step": 0.01},
                      },
                  })
-    def specular_highlights(buffers, surfaces, factors, factor, spec, ctx):
+    def specular_highlights(
+            buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray],
+            factors: dict[str, np.ndarray], factor: np.ndarray | None,
+            spec: BlendSpec, ctx: "CompositingEngine",
+    ) -> None:
         """Add localized colored highlights to the map image.
         
         Use a highlight factor to simulate bright reflections or glints in
@@ -503,7 +639,8 @@ class CompositingLibrary:
             Reads ``color`` and ``intensity`` from ``spec.system_params`` rather
             than ``spec.params``. Adds ``factor * color * intensity`` to the
             destination buffer, then clips RGB channels to 0–255.
-        
+            Updates the buffer with added highlights.
+
         Args:
             buffers: Named mutable RGB working buffers.
             surfaces: Named RGB surfaces.
@@ -511,9 +648,6 @@ class CompositingLibrary:
             factor: Per-pixel highlight strength.
             spec: Operation specification with system parameters.
             ctx: Rendering context, including target image dimensions.
-        
-        Returns:
-            None: Updates the buffer with added highlights.
         """
         _require_factor(factor, spec, "specular_highlights")
         current = buffers.get(spec.buffer)
@@ -550,7 +684,11 @@ class CompositingLibrary:
             },
         },
     )
-    def adjust_tone(buffers, surfaces, factors, factor, spec, ctx):
+    def adjust_tone(
+            buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray],
+            factors: dict[str, np.ndarray], factor: np.ndarray | None,
+            spec: BlendSpec, ctx: "CompositingEngine",
+    ) -> None:
         """Fine-tune the finished map's overall brightness and contrast.
         
         Use this near the end of the pipeline to improve tonal balance after
@@ -573,7 +711,8 @@ class CompositingLibrary:
             Brightness is applied before contrast, which is centered on
             127.5. The result is clipped to 0–255. Both parameters are required
             and must be finite.
-        
+            Replaces the buffer with the tone-adjusted image.
+
         Args:
             buffers: Named mutable RGB working buffers.
             surfaces: Named RGB surfaces.
@@ -581,9 +720,6 @@ class CompositingLibrary:
             factor: Selected spatial factor, if any.
             spec: Operation specification identifying buffer and parameters.
             ctx: Rendering context, including target image dimensions.
-        
-        Returns:
-            None: Replaces the buffer with the tone-adjusted image.
         """
         current = _require_buffer(
             buffers, spec.buffer, context="adjust_tone", spec=spec
@@ -612,7 +748,11 @@ class CompositingLibrary:
 
     @staticmethod
     @register_op("output_buffer", required_attrs=["buffer"])
-    def output_buffer(buffers, surfaces, factors, factor, spec, ctx):
+    def output_buffer(
+            buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray],
+            factors: dict[str, np.ndarray], factor: np.ndarray | None,
+            spec: BlendSpec, ctx: "CompositingEngine",
+    ) -> None:
         """Select which working image becomes the final rendered map.
         
         Place this operation after the desired blending, shading, and tone
@@ -623,7 +763,8 @@ class CompositingLibrary:
             Assigns the buffer named by ``spec.buffer`` to the reserved
             ``__final_output__`` entry. The source buffer must already exist.
             The assignment shares the existing array rather than copying it.
-        
+            Registers the final output buffer.
+
         Args:
             buffers: Named mutable RGB working buffers.
             surfaces: Named RGB surfaces.
@@ -631,9 +772,6 @@ class CompositingLibrary:
             factor: Selected spatial factor, if any.
             spec: Operation specification identifying the output buffer.
             ctx: Rendering context, including target image dimensions.
-        
-        Returns:
-            None: Registers the final output buffer.
         """
         src_name = spec.buffer
         if src_name not in buffers:
@@ -648,7 +786,11 @@ class CompositingLibrary:
         "color_0": _rgb_color_schema(required=True),
         "color_1": _rgb_color_schema(required=True),
     })
-    def gradient_fill(buffers, surfaces, factors, factor, spec, ctx):
+    def gradient_fill(
+            buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray],
+            factors: dict[str, np.ndarray], factor: np.ndarray | None,
+            spec: BlendSpec, ctx: "CompositingEngine",
+    ) -> None:
         """Replace part of the map with a two-color spatial gradient.
         
         Use a continuous factor to create a smooth color transition inside a
@@ -672,7 +814,8 @@ class CompositingLibrary:
             ``spec.mask_nm`` factor is greater than 0.1; other pixels remain
             unchanged. Both color parameters and the interpolation factor are
             required.
-        
+            Replaces pixels selected by the mask.
+
         Args:
             buffers: Named mutable RGB working buffers.
             surfaces: Named RGB surfaces.
@@ -680,9 +823,6 @@ class CompositingLibrary:
             factor: Per-pixel color interpolation factor.
             spec: Operation specification with mask and color settings.
             ctx: Rendering context, including target image dimensions.
-        
-        Returns:
-            None: Replaces pixels selected by the mask.
         """
         _require_param(spec.params, "color_0", "gradient_fill")
         _require_param(spec.params, "color_1", "gradient_fill")

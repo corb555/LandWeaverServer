@@ -58,7 +58,10 @@ regenerating the noise or copying the complete arrays into private memory.
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from multiprocessing.shared_memory import SharedMemory
-from typing import Any, Optional, Tuple
+from typing import Any, Optional, Tuple, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from rasterio.windows import Window
 
 import numpy as np
 
@@ -388,7 +391,7 @@ class NoiseProvider:
         # Adding [..., np.newaxis] is a 0ms 'view' operation.
         return self.tile[r0: r0 + h, c0: c0 + w, np.newaxis]
 
-    def density_noise(self, window) -> np.ndarray:
+    def density_noise(self, window: "Window") -> np.ndarray:
         """Sample noise remapped to an approximately uniform distribution.
 
         Args:

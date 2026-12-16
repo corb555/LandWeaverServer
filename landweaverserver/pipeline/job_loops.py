@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 import cProfile
 import multiprocessing
+from multiprocessing.queues import Queue
 import signal
 import traceback
 from typing import Any, Optional, TypeVar
@@ -12,6 +13,7 @@ from landweaverserver.common.ipc_packets import (BlockLoadedPacket, Envelope, Jo
                                                  TileWrittenPacket, WriterPacket, send_cancel_error,
                                                  send_fatal_error, )
 from landweaverserver.pipeline.job_context import JobContextStore
+from landweaverserver.pipeline.shared_memory import SharedMemoryPool
 from landweaverserver.pipeline.worker_context_base import (close_worker_ctx, sync_ctx_for_packet, )
 from landweaverserver.pipeline.worker_contexts import (ReaderContext, WorkerContext,
                                                        WriterContext, )
@@ -164,7 +166,10 @@ def _handle_shutdown(ctx: Any) -> None:
         ctx.close_local_resources()
 
 
-def reader_loop(reader_q, status_q, shm_name: str, pool_map) -> None:
+def reader_loop(
+        reader_q: Queue, status_q: Queue, shm_name: str,
+        pool_map: Mapping[str, SharedMemoryPool],
+) -> None:
     """Reader worker main loop.
 
     The Reader consumes ``LOAD_BLOCK`` packets, fills Pipeline-managed shared
@@ -245,7 +250,10 @@ def reader_loop(reader_q, status_q, shm_name: str, pool_map) -> None:
     write_profile(profiler, shm_name, dbg_job_id)
 
 
-def worker_loop(worker_q, writer_q, status_q, shm_name: str, out_pool, pool_map) -> None:
+def worker_loop(
+        worker_q: Queue, writer_q: Queue, status_q: Queue, shm_name: str,
+        out_pool: SharedMemoryPool, pool_map: Mapping[str, SharedMemoryPool],
+) -> None:
     """Renderer worker main loop.
 
     The Worker consumes ``RENDER_TILE`` packets, renders into a Pipeline-managed
@@ -323,7 +331,9 @@ def worker_loop(worker_q, writer_q, status_q, shm_name: str, out_pool, pool_map)
     write_profile(profiler, shm_name, dbg_job_id)
 
 
-def writer_loop(write_q, status_q, shm_name: str, out_pool) -> None:
+def writer_loop(
+        write_q: Queue, status_q: Queue, shm_name: str, out_pool: SharedMemoryPool,
+) -> None:
     """Writer worker main loop.
 
     The Writer consumes ``WRITE_TILE`` packets, writes rendered tiles to the

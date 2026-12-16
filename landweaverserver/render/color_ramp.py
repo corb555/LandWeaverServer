@@ -163,7 +163,7 @@ class ColorRamp:
 
         return elevations, colors
 
-    def interpolate(self, row_idx):
+    def interpolate(self, row_idx: int) -> list[int | float | None]:
         """
         Return a color row interpolated between idx row and the previous row unless:
         1) If there is only one row, return a duplicate of that row.
@@ -173,7 +173,7 @@ class ColorRamp:
             row_idx (int): Interpolate/extrapolate a new row above row_idx.
 
         Returns:
-            list: A new interpolated/extrapolated row containing elevation and color values.
+            A new interpolated/extrapolated row containing elevation and color values.
         """
         current_row = list(self._data[row_idx])
 
@@ -250,7 +250,9 @@ class ColorRamp:
         return ColorRamp.format_gdal_line(elevation, *color_values)
 
     @staticmethod
-    def format_gdal_line(elevation, r, g, b, a=None):
+    def format_gdal_line(
+            elevation: int | float, r: int, g: int, b: int, a: int | None = None,
+    ) -> tuple[int | float, int, int, int, int | None]:
         """
         Format the elevation and colors into a tuple
 
@@ -262,7 +264,7 @@ class ColorRamp:
             a (int, optional): Alpha (opacity) value
 
         Returns:
-             tuple: A tuple containing elevation and color: r, g, b, a.
+            Elevation, red, green, blue, and optional alpha values.
         """
         return elevation, r, g, b, a
 

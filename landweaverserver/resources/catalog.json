@@ -15,11 +15,11 @@
     "color_ramp_hsv.adjust_elevation": "Scales the elevation value for each data row in a color table.\n\nThis function iterates through the structured color table. For lines that contain color data, it multiplies the elevation value by the provided 'elev_adjust'. Non-data lines (like comments) are passed through unchanged.",
     "color_ramp_hsv.adjust_hsv": "Adjusts Hue, Saturation, and Value (HSV) for a single color with advanced controls.\n\nThis function goes beyond a simple linear adjustment. It uses a weighted approach to modify brightness and is carefully designed to prevent the unintended colorization of neutral tones (greys, whites, blacks) when shifting hues.\n\nThe key adjustment steps are:\n\n1.  **Brightness (Value):** The brightness adjustment is not uniform. It is\n    applied as a weighted blend based on the color's original brightness,\n    allowing for separate, targeted control over shadows, mid-tones, and\n    highlights.\n2.  **Hue:**\n    The hue shift is moderated by two factors:\n    A **\"fade factor\"** based on the color's original saturation and\n    brightness, which protects neutral tones (greys, whites, blacks).\n    A **\"range weight\"** that creates a smooth falloff, applying the\n    strongest hue shift to colors at the center of the `min/max-hue`\n    range and a weaker shift to colors near the edges.\n    This handles wrapping around the 360-degree color wheel (e.g., a range from 330 to 30) and\n    will shift in the shorter direction.\n3.  **Saturation:** The saturation is adjusted with a direct multiplier.\n\nAll final HSV values are clamped to the valid [0.0, 1.0] range.",
     "color_ramp_hsv.create_rgb_ramp": "Create a constant-color GDAL color-relief ramp file from an RGB hex string.\n\nThe output ramp contains two stops with identical RGBA values:\n\n    -10000 R G B 255\n     10000 R G B 255",
-    "color_ramp_hsv.get_ramp_from_yml": "Reads YAML file to get specs for the named ramp.  This supports 3 modes:\n1. file - reads the filename configured\n2. color - creates a ramp with the configured color\n3. hsv - Generates a new color ramp by applying configured HSV shift factors\n\nSample YAML: RAMPS:\n    humid_color_ramp:\n      mode: hsv\n      saturation: 1.0\n      shadow-adjust: 0\n      mid-adjust: 0\n      highlight-adjust: 0\n      min-hue: 0\n      max-hue: 0\n      target-hue: 0\n      elev-adjust: 1.0\n    snow_color_ramp:\n       mode: color\n       color: EF3E15\n    arid_color_ramp:\n      mode: file\n      file: arid_color.txt",
+    "color_ramp_hsv.get_ramp_from_yml": "Read the YAML settings for the named ramp. Four modes are supported:\n1. file - reads the filename configured\n2. color - creates a ramp with the configured color\n3. hsv - Generates a new color ramp by applying configured HSV shift factors\n4. dynamic - Defers ramp creation to the caller.\n\nSample YAML: RAMPS:\n    humid_color_ramp:\n      mode: hsv\n      saturation: 1.0\n      shadow-adjust: 0\n      mid-adjust: 0\n      highlight-adjust: 0\n      min-hue: 0\n      max-hue: 0\n      target-hue: 0\n      elev-adjust: 1.0\n    snow_color_ramp:\n       mode: color\n       color: EF3E15\n    arid_color_ramp:\n      mode: file\n      file: arid_color.txt",
     "color_ramp_hsv.hsv_shift_colors": "Applies HSV transformations to a structured list of color data.\n\nThis function iterates through a table of parsed color ramp lines. For each line containing color data, it converts the RGB values to HSV, applies all specified adjustments, converts the result back to RGB, and stores it. Non-color lines (like comments) are preserved in their original form.",
     "color_ramp_hsv.new_color_ramp": "Reads the color definitions from a color ramp file and updates saturation,  hues, or  brightness and writes file (optional). This allows you to have one master color-relief file and create variants that align with the overall elevation and coloration of the original.\n1) Reads a color ramp file (gdaldem color-relief format)\n2) Adjusts its colors in HSV space using provided parameters\n3) Scales its elev values\n4) Writes a new file (Optional)\n5) Returns the new color ramp table",
     "color_ramp_hsv.parse_gdal_line": "Parses a single line from a GDAL color ramp file.\n\nIt distinguishes between data lines (containing elevation and color values) and non-data lines (like comments or the 'nv' keyword for no-data).",
-    "color_ramp_hsv.parse_rgb": "Parse an RGB hex color string into [R, G, B].",
+    "color_ramp_hsv.parse_rgb": "Parse an RGB hex color string into an (R, G, B) tuple.",
     "color_ramp_hsv.read_color_ramp": "Reads and parses a GDAL color ramp file into a structured list.",
     "color_ramp_hsv.read_yml_settings": "Read a ramp entry from a ramps YAML file and normalize it.\n\nThe YAML file is expected to contain a top-level mapping key ``RAMPS`` whose values are per-ramp configuration mappings. Each ramp entry supports **one of these** mutually exclusive modes:\n\n1) **Solid-color definition**\n   - Provide a non-empty ``color`` key (a 6-digit RGB hex string, optionally prefixed\n     with ``#``).\n   - In this mode, the configuration is returned **as-is** and no HSV defaults are\n     injected.\n\n2) **HSV-shift definition** (used to derive a ramp from a base ramp)\n   - Omit ``color``\n   - In this mode, missing HSV-related fields are filled with defaults so downstream\n     code can rely on a complete set of keys.\n\n3) **File Name** - Reads the specified Color Text File",
     "color_ramp_hsv.write_color_file": "Writes a structured color table to a GDAL color ramp file.",
@@ -42,6 +42,9 @@
     "compositing_library.CompositingLibrary.multiply": "Multiply RGB colors by a spatial factor, optionally tinting attenuation.\n\nA factor of one leaves the buffer unchanged. Below one it darkens the buffer; above one it brightens the buffer, subject to RGB clipping. Optional ``tint`` changes the *color balance* of attenuation without introducing a new surface or changing the factor signal.",
     "compositing_library.CompositingLibrary.multiply.Configuration.tint": "Optional RGB triplet ``[red, green, blue]`` in the range 0..255. Neutral grays (including ``[255, 255, 255]``) produce ordinary multiplication. A cool blue-gray such as ``[184, 196, 212]`` shifts attenuation toward blue while approximately preserving its luminance. Omit for the exact legacy multiplication calculation. All-black is invalid.",
     "compositing_library.CompositingLibrary.output_buffer": "Select which working image becomes the final rendered map.\n\nPlace this operation after the desired blending, shading, and tone adjustments. It identifies the completed buffer for output; it does not change the colors or recalculate pixels.",
+    "compositing_library.CompositingLibrary.protected_multiply": "Apply terrain illumination while protecting dark surface colors.\n\nBright surfaces can receive deep shadows while dark surfaces retain enough brightness for legibility. Protection never brightens the original surface and does not modify the source factor.",
+    "compositing_library.CompositingLibrary.protected_multiply.Configuration.min_brightness": "Absolute output brightness threshold in [0, 1]. For example, 0.16 corresponds to approximately RGB (41, 41, 41) for gray. Pixels already below the threshold retain their original color. Zero disables protection; one preserves the original surface.",
+    "compositing_library.CompositingLibrary.protected_multiply.Configuration.tint": "Optional RGB shadow tint, with the same interpretation as multiply. Protection reduces tint along with shading when necessary. All-black tint is invalid.",
     "compositing_library.CompositingLibrary.specular_highlights": "Add localized colored highlights to the map image.\n\nUse a highlight factor to simulate bright reflections or glints in selected areas, such as water. The factor controls where highlights appear; the configured color and intensity control their appearance. Excessive highlights may clip bright image areas.",
     "compositing_library.CompositingLibrary.specular_highlights.Configuration.color": "Required RGB highlight color as ``[red, green, blue]`` in the 0–255 range. Pale colors produce gentler reflections; the factor controls where the color is added.",
     "compositing_library.CompositingLibrary.specular_highlights.Configuration.intensity": "Strength of the added highlight. Defaults to 1; 0 disables the effect, values below 1 soften it, and values above 1 brighten it. High values may clip highlights.",
@@ -58,6 +61,7 @@
     "errors.JobError": "Raised when the current job cannot complete correctly.\n\nA ``JobError`` represents an expected, job-scoped failure such as invalid configuration, missing required parameters, unusable input resources, or other conditions that make the current render invalid without implying that the daemon itself is unhealthy.\n\nPipeline orchestration should treat this as a job cancellation condition. Unexpected exceptions should remain distinct so they can be handled as programming or infrastructure failures.",
     "factor_engine.FactorEngine.update_render_context": "re-binds the engine to the current job's state.",
     "factor_engine.FactorRegistry": "Maps factor  ids to implementations.",
+    "factor_library": "Raster factor operations for rendering.\n\nCreate masks, gradients, and shading signals from elevation, slope, theme categories, noise, and other raster inputs. Factors control where map layers appear and how strongly they impact the output.",
     "factor_library.FactorLibrary": "Create raster factors that control how geographic features appear on a map.\n\nA factor is a spatial signal derived from elevation, slope, thematic classes, noise, or other rasters. Factors can determine where a surface appears, how strongly it blends, or how terrain is shaded. Some factors represent physical measurements; others are normalized masks ranging from zero to one.\n\nChoose an operation based on the desired effect: map a source to a continuous mask, select categories, shape hillshade, create natural variation, or control snow and other geographic transitions.",
     "factor_library.FactorLibrary.categorical_mask": "Select one geographic category as a binary mask.\n\nUse this to confine rendering effects to water, vegetation, rock, or another named category in a theme raster. Matching pixels have a value of one and all other pixels zero. This produces hard category boundaries; use a separate operation when soft transitions are needed.",
     "factor_library.FactorLibrary.categorical_mask.Configuration.label": "Thematic category to select, such as ``water``. Matching pixels become one and all others zero. Defaults to the factor name.",
@@ -150,13 +154,13 @@
     "factor_library.FactorLibrary.specular_highlights.Configuration.mask_factor": "Optional factor limiting highlights to selected areas. Zero blocks the effect; one permits it; omission permits highlights everywhere.",
     "factor_library.FactorLibrary.specular_highlights.Configuration.scale": "Sampling scale of the highlight noise (default 6). Changes the size and distribution of bright patches.",
     "factor_library.FactorLibrary.specular_highlights.Configuration.sensitivity": "Controls highlight selectivity (default 2). Higher values retain more medium-strength highlights; lower values concentrate on the brightest patches.",
-    "factor_library.FactorLibrary.terrain_shading": "Combine detail and broad hillshades into a bounded darkening factor.\n\nEach source independently contributes shadow attenuation. The selected blend mode combines the two adjusted illumination fields. Global shadow strength shapes the combined field, followed by a hard minimum-brightness limit.",
+    "factor_library.FactorLibrary.terrain_shading": "Combine detail and broad hillshades into a bounded darkening factor.\n\nEach source independently contributes shadow attenuation. The selected blend mode combines the two adjusted illumination fields. Gamma shapes the combined field, then an optional shadow floor continuously lifts deep shadows. Use ``protected_multiply`` during compositing to protect dark surfaces.",
     "factor_library.FactorLibrary.terrain_shading.Configuration.blend_mode": "``darken`` selects the darker adjusted source per pixel; ``multiply`` allows attenuation from both sources to accumulate.",
+    "factor_library.FactorLibrary.terrain_shading.Configuration.gamma": "Power exponent in [0.1, 6]. One preserves combined illumination; lower values lighten midtones and higher values darken them. Zero and full illumination remain unchanged by gamma alone.",
     "factor_library.FactorLibrary.terrain_shading.Configuration.input_scale": "Encoding divisor for both sources, default 255 for uint8 hillshades. Not an artistic strength control.",
-    "factor_library.FactorLibrary.terrain_shading.Configuration.min_brightness": "Hard lower bound on the output shading factor in [0, 1]. Values below the bound are clipped to it; values at or above it remain unchanged. Zero permits black shadows; one disables terrain shading. This does not limit final RGB brightness.",
     "factor_library.FactorLibrary.terrain_shading.Configuration.s1_strength": "Source 1 influence in [0, 1]. Zero disables source 1 shading; one uses its full source attenuation.",
     "factor_library.FactorLibrary.terrain_shading.Configuration.s2_strength": "Source 2 influence in [0, 1]. Zero disables source 2 shading; one uses its full source attenuation.",
-    "factor_library.FactorLibrary.terrain_shading.Configuration.shadow_strength": "Overall shadow intensity in [0, 3]. Zero disables shading; one applies the baseline combined illumination. Values above one deepen shadows while retaining the minimum brightness.",
+    "factor_library.FactorLibrary.terrain_shading.Configuration.shadow_floor": "Continuous tonal remapping in [0, 1], default 0. Zero preserves the gamma-shaped signal; one disables shading. Higher values lift deep shadows without hard clipping, retaining full illumination at one. Combine with higher gamma to darken lighter shadows. This is relative illumination, not absolute RGB brightness.",
     "factor_library.FactorLibrary.theme_composite": "Refine categorical boundaries while keeping their original category IDs.\n\nEach category can have a different boundary character: crisp glaciers, irregular rocky areas, or softly changing vegetation regions. Category masks are refined separately so adjacent classes need not have identical edges. Where influences overlap, the strongest category influence determines the final mask strength.",
     "factor_library.factor_op": "Registers a Factor Op and enforces the (H, W, 1) storage contract.",
     "file_resolver": "Resolve logical supporting-file names in render configurations.",
@@ -224,7 +228,8 @@
     "keys.SurfaceModifierSpec.Configuration.hidden": "Exclude the modifier from the runtime modifier collection.",
     "keys.SurfaceModifierSpec.Configuration.max_rgb_shift": "Maximum strength of the noise-driven RGB shift.",
     "keys.SurfaceModifierSpec.Configuration.op": "Registered surface modifier operation, such as color_mottle.",
-    "keys.SurfaceModifierSpec.Configuration.rgb_shift_vector": "Three relative red, green and blue shift directions; positive values increase a channel and negative values decrease it.",
+    "keys.SurfaceModifierSpec.Configuration.rgb_shift_vector": "Three relative red, green and blue channel multipliers.",
+    "keys.SurfaceModifierSpec.Configuration.shift_mode": "Directional or balanced RGB variation. None retains historical signed-noise scaling for existing configurations.",
     "keys.SurfaceModifierSpec.Configuration.shift_noise_id": "Named noise profile controlling the spatial pattern of RGB shifts.",
     "keys.SurfaceSpec": "Define a named color surface used by the compositing pipeline.",
     "keys.SurfaceSpec.Configuration.color_ramp": "Logical file key for the color ramp used by a ramp surface.",
@@ -339,10 +344,11 @@
     "surface_engine.strip_alpha_or_fail": "Normalize a ramp color table to RGB.",
     "surface_library": "Create the RGB color surfaces used in the final map.\n\nChoose a surface operation based on the kind of geographic data you want colorized:\n\n- **Theme** (``theme``): Color discrete categories, such as vegetation,\n  geology, or land cover, using their assigned theme colors.\n- **Ramp** (``ramp``): Color continuous values, such as elevation or\n  precipitation, using a configured color ramp.\n\nAfter a surface is created, the **Color Mottle** (``color_mottle``) modifier can add subtle, noise-driven color variation to large uniform areas without changing their geographic classifications.",
     "surface_library.SurfaceContext": "Provide the resources shared by surface operations for one render tile.",
-    "surface_library.color_mottle": "Apply spatially varying additive RGB shifts to a surface.\n\nThe ``color_mottle`` modifier uses a noise pattern to vary the RGB values of affected pixels.\n\nUsed for adding spatial color variation and texture across surfaces.\n\nFor each affected pixel, an RGB shift is calculated and added to the existing pixel color::\n\n    RGB shift = max_rgb_shift * rgb_shift_vector * noise_value\n    new RGB = original RGB + RGB shift\n\nThe noise value ranges from 0 to 1. Each RGB vector component range from -1 to 1. Consequently, the modifier can increase channel values or decrease them up to max_rgb_shift change.\n\nEqual vector components produce uniform RGB brightening. Unequal components introduce color variation. The effect can range from subtle texture to pronounced color shifts.\n\n**Set up:** Three settings control the effect:\n\n- ``shift_noise_id`` controls the spatial pattern and patch size.\n- ``rgb_shift_vector`` controls the relative RGB channel contributions.\n- ``max_rgb_shift`` controls the maximum  shift.",
-    "surface_library.color_mottle.Configuration.max_rgb_shift": "Maximum additive increase in any RGB channel in RGB  units (0-255). The actual increase is multiplied by the channel's vector component and the pixel's noise value. Larger values produce stronger color shifts.",
-    "surface_library.color_mottle.Configuration.rgb_shift_vector": "Three multipliers for the red, green, and blue channels, each ranging from -1 to 1. A value of 0 leaves the channel unchanged; a value of 1 applies the full noise-scaled shift.\n\nExamples::\n\n    [1.0, 1.0, 1.0]  Equal increase in all channels\n    [1.0, 0.0, 0.0]  Red channel only\n    [1.0, 0.5, 0.0]  Red and green in a 2:1 ratio",
-    "surface_library.color_mottle.Configuration.shift_noise_id": "Noise profile controlling the shape, size, and distribution of the color patches. Noise values range from 0 (no shift) to 1 (full configured shift).",
+    "surface_library.color_mottle": "Apply spatially varying additive RGB shifts to a surface.\n\nUse balanced shifts to add lighter and darker texture around a palette color, or directional shifts to vary color in a single configured direction.",
+    "surface_library.color_mottle.Configuration.max_rgb_shift": "Maximum absolute channel shift in RGB units for the explicit modes, before applying the channel vector. Balanced mode permits twice the peak-to-peak variation of directional mode at equal strength.",
+    "surface_library.color_mottle.Configuration.rgb_shift_vector": "Three relative RGB channel multipliers in [-1, 1]. Zero leaves a channel unchanged. In balanced mode the sign controls the direction of the channel change for positive noise.",
+    "surface_library.color_mottle.Configuration.shift_mode": "``directional`` maps signed production noise to a multiplier in [0, 1]. ``balanced`` maps it to [-1, 1]. Omit to retain the historical direct signed-noise multiplier. Neither mode uses tile statistics or modifies the shared noise field.",
+    "surface_library.color_mottle.Configuration.shift_noise_id": "Noise profile controlling the spatial pattern and patch size.",
     "surface_library.ramp": "Color continuous geographic values with a color ramp.\n\nA ``ramp`` surface maps values from an ``input_factor`` onto a selected ``color_ramp``. Each pixel's factor value determines its color, creating a gradual transition instead of separate category colors.\n\n**Best for:** Elevation, rainfall, terrain indices, and other smoothly varying data.\n\n**Set up:** Choose the factor to color and the ramp to apply. The ramp should suit the factor's value range.",
     "surface_library.ramp.Configuration.color_ramp": "Key of a color ramp declared under ``files``. The ramp maps input-factor values to the desired color progression.",
     "surface_library.ramp.Configuration.input_factor": "Continuous factor to color, such as elevation or rainfall. Its value range should be appropriate for the chosen ramp.",
@@ -553,6 +559,45 @@
     },
     "compositing_library.CompositingLibrary.output_buffer": {
       "params": {},
+      "system_params": {}
+    },
+    "compositing_library.CompositingLibrary.protected_multiply": {
+      "params": {
+        "min_brightness": {
+          "type": "number",
+          "required": true,
+          "min": 0.0,
+          "max": 1.0,
+          "meta": {
+            "slider_step": 0.01,
+            "slider_legend": {
+              "min": "None",
+              "max": "Maximum protection"
+            }
+          }
+        },
+        "tint": {
+          "type": "list",
+          "required": false,
+          "minlength": 3,
+          "maxlength": 3,
+          "schema": {
+            "type": "number",
+            "min": 0,
+            "max": 255,
+            "meta": {
+              "slider_step": 1
+            }
+          },
+          "meta": {
+            "item_labels": [
+              "R",
+              "G",
+              "B"
+            ]
+          }
+        }
+      },
       "system_params": {}
     },
     "compositing_library.CompositingLibrary.specular_highlights": {

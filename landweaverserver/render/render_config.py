@@ -251,7 +251,8 @@ class RenderConfig(ConfigDocument):
                                                                                          "rgb_shift_vector"]),
                                                               shift_noise_id=modifier_data[
                                                                   "shift_noise_id"],
-                                                              desc=modifier_data.get("desc", ""), )
+                                                              desc=modifier_data.get("desc", ""),
+                                                              shift_mode=modifier_data.get("shift_mode"), )
 
         return modifier_specs
 

@@ -272,7 +272,11 @@ class SurfaceModifierSpec:
             Maximum strength of the noise-driven RGB shift.
 
         rgb_shift_vector:
-            Three relative red, green and blue shift directions; positive values increase a channel and negative values decrease it.
+            Three relative red, green and blue channel multipliers.
+
+        shift_mode:
+            Directional or balanced RGB variation. None retains historical
+            signed-noise scaling for existing configurations.
 
         hidden:
             Exclude the modifier from the runtime modifier collection.
@@ -283,6 +287,7 @@ class SurfaceModifierSpec:
     shift_noise_id: str
     desc: str = ""
     op: str = ""
+    shift_mode: str | None = None
 
 
 @dataclass(frozen=False, slots=True)

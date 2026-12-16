@@ -120,7 +120,7 @@ class RenderSystem:
         return RENDER_REQUEST_SCHEMA
 
     @staticmethod
-    def get_region_hash(resources) -> str:
+    def get_region_hash(resources: RequiredResources) -> str:
         """
         Create a stable hash based on file paths and modification timestamps.
 

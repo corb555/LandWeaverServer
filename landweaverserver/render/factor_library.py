@@ -1,7 +1,17 @@
-from functools import wraps
-from typing import Dict, Callable, Any
+"""Raster factor operations for rendering.
 
-# factor_library.py
+Create masks, gradients, and shading signals from elevation,
+slope, theme categories, noise, and other raster inputs. Factors control where
+map layers appear and how strongly they impact the output.
+
+Technical:
+    Factor operations are registered by ``factor_op`` and return two-dimensional
+    arrays, expanded by the decorator into the rendering storage shape.
+"""
+
+from functools import wraps
+from typing import Dict, Callable, Any, TYPE_CHECKING
+
 from landweaverserver.common.errors import JobError
 from landweaverserver.render.spatial_math import normalize_step, lerp, smoothstep
 from landweaverserver.render.theme_engine import refine_signal
@@ -9,17 +19,10 @@ from landweaverserver.render.utils import SAFE_FUNCTIONS, optimized_blur
 import numpy as np
 from scipy import ndimage
 
-# factor_library.py
+if TYPE_CHECKING:
+    from landweaverserver.render.factor_engine import FactorContext
 
-"""Raster factor operations for rendering.
 
-Create  masks, gradients, and shading signals from elevation,
-slope, theme categories, noise, and other raster inputs. Factors control where
-map layers appear and how strongly they impact the output.
-
-Technical:
-    Factor operations are registered by ``factor_op`` and return two-dimensional
-    arrays, expanded by the decorator into the rendering storage shape."""
 
 FACTOR_REGISTRY: Dict[str, Callable] = {}
 
@@ -376,7 +379,10 @@ class FactorLibrary:
         rendering engine's ``(H, W, 1)`` storage contract."""
     @staticmethod
     @factor_op("mapped_signal")
-    def mapped_signal(data_2d, masks_2d, name, lib_ctx):
+    def mapped_signal(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Convert a source raster into a factor that controls a map effect.
 
         Set the source values that correspond to zero and full influence. For example,
@@ -461,12 +467,15 @@ class FactorLibrary:
                 ``spec.params``, and operation-specific services.
 
         Returns:
-            np.ndarray: Two-dimensional factor array for the current tile."""
+            Two-dimensional factor array for the current tile."""
         source_key = next(iter(lib_ctx.spec.sources))
         return _mapped_signal(data_2d, masks_2d, name, lib_ctx, source_key)
     @staticmethod
     @factor_op("density")
-    def density(data_2d, masks_2d, name, lib_ctx):
+    def density(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Convert prepared  density into continuous clustered  opacity.
 
         Configuration:
@@ -495,7 +504,7 @@ class FactorLibrary:
             lib_ctx: Factor context containing spec, noise providers and window.
 
         Returns:
-            np.ndarray: Two-dimensional Float32 opacity in [0, 1].
+            Two-dimensional Float32 opacity in [0, 1].
 
         Raises:
             JobError: If configuration or required resources are invalid.
@@ -553,7 +562,10 @@ class FactorLibrary:
 
     @staticmethod
     @factor_op("raw_source")
-    def raw_source(data_2d, masks_2d, name, lib_ctx):
+    def raw_source(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Expose a source raster directly as a named factor without remapping it.
 
         Use this when later operations need the original measurement values, such as
@@ -592,7 +604,10 @@ class FactorLibrary:
 
     @staticmethod
     @factor_op("theme_composite")
-    def theme_composite(data_2d, masks_2d, name, lib_ctx):
+    def theme_composite(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Refine categorical boundaries while keeping their original category IDs.
 
         Each category can have a different boundary character: crisp glaciers,
@@ -649,7 +664,10 @@ class FactorLibrary:
 
     @staticmethod
     @factor_op("protected_shaping")
-    def protected_shaping(data_2d, masks_2d, name, lib_ctx):
+    def protected_shaping(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Apply grayscale terrain shading while preserving detail in very dark and bright areas.
 
         Use this for hillshade that adds relief without burying shadow detail or
@@ -715,7 +733,7 @@ class FactorLibrary:
                 ``spec.params``, and operation-specific services.
 
         Returns:
-            np.ndarray: Two-dimensional factor array for the current tile."""
+            Two-dimensional factor array for the current tile."""
         params = lib_ctx.spec.params
         _require_sources(name, "protected_shaping", lib_ctx.spec.sources)
 
@@ -749,13 +767,17 @@ class FactorLibrary:
 
     @staticmethod
     @factor_op("terrain_shading")
-    def terrain_shading(data_2d, masks_2d, name, lib_ctx):
+    def terrain_shading(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Combine detail and broad hillshades into a bounded darkening factor.
 
         Each source independently contributes shadow attenuation. The selected
-        blend mode combines the two adjusted illumination fields. Global shadow
-        strength shapes the combined field, followed by a hard minimum-brightness
-        limit.
+        blend mode combines the two adjusted illumination fields. Gamma shapes
+        the combined field, then an optional shadow floor continuously lifts
+        deep shadows. Use ``protected_multiply`` during compositing to protect
+        dark surfaces.
 
         Configuration:
             s1_strength:
@@ -764,18 +786,20 @@ class FactorLibrary:
             s2_strength:
                 Source 2 influence in [0, 1]. Zero disables source 2 shading;
                 one uses its full source attenuation.
-            shadow_strength:
-                Overall shadow intensity in [0, 3]. Zero disables shading;
-                one applies the baseline combined illumination. Values above
-                one deepen shadows while retaining the minimum brightness.
+            gamma:
+                Power exponent in [0.1, 6]. One preserves combined illumination;
+                lower values lighten midtones and higher values darken them.
+                Zero and full illumination remain unchanged by gamma alone.
+            shadow_floor:
+                Continuous tonal remapping in [0, 1], default 0. Zero
+                preserves the gamma-shaped signal; one disables shading.
+                Higher values lift deep shadows without hard clipping,
+                retaining full illumination at one. Combine with higher gamma
+                to darken lighter shadows. This is relative illumination, not
+                absolute RGB brightness.
             blend_mode:
                 ``darken`` selects the darker adjusted source per pixel;
                 ``multiply`` allows attenuation from both sources to accumulate.
-            min_brightness:
-                Hard lower bound on the output shading factor in [0, 1].
-                Values below the bound are clipped to it; values at or above
-                it remain unchanged. Zero permits black shadows; one disables
-                terrain shading. This does not limit final RGB brightness.
             input_scale:
                 Encoding divisor for both sources, default 255 for uint8
                 hillshades. Not an artistic strength control.
@@ -783,13 +807,10 @@ class FactorLibrary:
         Technical:
             The input rasters encode neutral illumination as 1 after scaling.
             Invalid source pixels contribute neutral illumination, never zero.
-            Overall shadow strength is the sole power exponent, with neutral
-            value 1. Values below 1 lighten intermediate illumination and
-            values above 1 darken it. Zero disables shading. The final factor
-            is clipped from below at ``min_brightness``, without remapping
-            the remaining tonal range. No image-wide or per-tile histogram
-            normalization occurs.
-            Legacy tone controls are rejected rather than silently ignored.
+            Gamma is the sole power exponent. The resulting signal is remapped
+            as ``shadow_floor + (1 - shadow_floor) * combined ** gamma``.
+            No hard factor clipping, fixed exponent or histogram normalization
+            is applied. Absolute output brightness protection is separate.
 
         Args:
             data_2d: Raster arrays indexed by configured source name.
@@ -798,7 +819,7 @@ class FactorLibrary:
             lib_ctx: Render context with source names and configuration params.
 
         Returns:
-            np.ndarray: Two-dimensional float32 shading multiplier in [0, 1].
+            Two-dimensional float32 shading multiplier in [0, 1].
         """
         op = "terrain_shading"
         params = lib_ctx.spec.params
@@ -809,40 +830,38 @@ class FactorLibrary:
                 f"configured {len(sources)}."
             )
 
-        legacy_keys = frozenset({
-            "alt_strength", "gamma", "strength", "low_start", "low_end",
-            "protect_lows", "high_start", "high_end", "protect_highs",
-        })
-        old_keys = sorted(legacy_keys.intersection(params))
-        if old_keys:
+        required = ("s1_strength", "s2_strength", "gamma", "blend_mode")
+        unexpected = sorted(set(params) - set(required) - {"input_scale", "shadow_floor"})
+        if unexpected:
             raise JobError(
-                f"Factor '{name}' ({op}) has obsolete parameter(s): "
-                f"{', '.join(old_keys)}. Replace them with s1_strength, "
-                "s2_strength, shadow_strength, blend_mode, and min_brightness "
-                "in render.yml."
+                f"Factor '{name}' ({op}) has unsupported parameter(s): "
+                f"{', '.join(unexpected)}. Use gamma and shadow_floor for tonal shaping and "
+                "protected_multiply for minimum output brightness."
             )
-
-        _require_params(
-            name, op, params, "s1_strength", "s2_strength",
-            "shadow_strength", "blend_mode", "min_brightness",
-        )
-        s1_strength = float(params["s1_strength"])
-        s2_strength = float(params["s2_strength"])
-        shadow_strength = float(params["shadow_strength"])
-        min_brightness = float(params["min_brightness"])
-        for key, value in (
-            ("s1_strength", s1_strength),
-            ("s2_strength", s2_strength),
-            ("min_brightness", min_brightness),
-        ):
+        _require_params(name, op, params, *required)
+        try:
+            s1_strength, s2_strength, gamma = (
+                float(params[key]) for key in ("s1_strength", "s2_strength", "gamma")
+            )
+            input_scale = float(params.get("input_scale", 255.0))
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise JobError(f"Factor '{name}' ({op}) requires numeric parameters.") from exc
+        raw_floor = params.get("shadow_floor", 0.0)
+        if isinstance(raw_floor, (bool, np.bool_)) or not isinstance(
+                raw_floor, (int, float, np.integer, np.floating)):
+            raise JobError(f"Factor '{name}' ({op}) shadow_floor must be a finite number in 0..1.")
+        try:
+            shadow_floor = float(raw_floor)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise JobError(f"Factor '{name}' ({op}) shadow_floor must be a finite number in 0..1.") from exc
+        _require_unit_interval(name, op, "shadow_floor", shadow_floor)
+        for key, value in (("s1_strength", s1_strength), ("s2_strength", s2_strength)):
             _require_unit_interval(name, op, key, value)
-
-        max_shadow_strength = 3.0
-        if not 0.0 <= shadow_strength <= max_shadow_strength:
-            raise JobError(
-                f"Factor '{name}' ({op}) parameter 'shadow_strength' must be "
-                f"in the range 0..{max_shadow_strength:g}; got {shadow_strength}."
-            )
+        if not 0.1 <= gamma <= 6.0:
+            raise JobError(f"Factor '{name}' ({op}) gamma must be in 0.1..6; got {gamma}.")
+        if not np.isfinite(input_scale):
+            raise JobError(f"Factor '{name}' ({op}) input_scale must be finite.")
+        _require_positive(name, op, "input_scale", input_scale)
 
         blend_mode = params["blend_mode"]
         if blend_mode not in {"darken", "multiply"}:
@@ -850,9 +869,6 @@ class FactorLibrary:
                 f"Factor '{name}' ({op}) blend_mode must be 'darken' "
                 f"or 'multiply'; got {blend_mode!r}."
             )
-
-        input_scale = float(params.get("input_scale", 255.0))
-        _require_positive(name, op, "input_scale", input_scale)
 
         adjusted_sources = []
         for source_key, source_strength in zip(
@@ -885,11 +901,15 @@ class FactorLibrary:
                         f"expected {illumination.shape}."
                     )
                 # Invalid pixels are neutral, not black, for either source.
-                illumination = 1.0 + np.clip(validity, 0.0, 1.0) * (
-                    illumination - 1.0
+                illumination = np.where(
+                    validity <= 0.0, 1.0,
+                    1.0 + np.clip(validity, 0.0, 1.0) * (illumination - 1.0),
                 )
 
-            adjusted_sources.append(1.0 - source_strength * (1.0 - illumination))
+            adjusted_sources.append(
+                np.ones_like(illumination) if source_strength == 0.0
+                else 1.0 - source_strength * (1.0 - illumination)
+            )
 
         detail, broad = adjusted_sources
         if detail.shape != broad.shape:
@@ -902,15 +922,20 @@ class FactorLibrary:
             np.minimum(detail, broad)
             if blend_mode == "darken" else detail * broad
         )
-        # Zero disables shading; one retains the mixed illumination;
-        # strengths above one deepen shadows before minimum-brightness clipping.
-        intensity = np.power(combined, shadow_strength)
-        result = np.maximum(intensity, min_brightness)
-        return np.asarray(result, dtype=np.float32)
+        result = np.power(combined, gamma, out=combined)
+        if shadow_floor == 1.0:
+            result.fill(1.0)
+        elif shadow_floor != 0.0:
+            result *= 1.0 - shadow_floor
+            result += shadow_floor
+        return result
 
     @staticmethod
     @factor_op("noise_overlay")
-    def noise_overlay(data_2d, masks_2d, name, lib_ctx):
+    def noise_overlay(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Add irregular, natural-looking tonal variation to a rendered map.
 
         Use an existing noise profile to break up flat terrain or surface colors with
@@ -946,7 +971,7 @@ class FactorLibrary:
                 ``spec.params``, and operation-specific services.
 
         Returns:
-            np.ndarray: Two-dimensional factor array for the current tile."""
+            Two-dimensional factor array for the current tile."""
         params = lib_ctx.spec.params
 
         # Use the noise profile defined in the spec (e.g., "water")
@@ -975,7 +1000,10 @@ class FactorLibrary:
 
     @staticmethod
     @factor_op("specular_highlights")
-    def specular_highlights(data_2d, masks_2d, name, lib_ctx):
+    def specular_highlights(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Create scattered highlight patches using a procedural noise pattern.
 
         Use this to suggest subtle reflective or glistening areas rather than uniform
@@ -1016,7 +1044,7 @@ class FactorLibrary:
                 ``spec.params``, and operation-specific services.
 
         Returns:
-            np.ndarray: Two-dimensional factor array for the current tile."""
+            Two-dimensional factor array for the current tile."""
         params = lib_ctx.spec.params
         noise_id = lib_ctx.spec.noise_id
         if not noise_id:
@@ -1045,7 +1073,10 @@ class FactorLibrary:
 
     @staticmethod
     @factor_op("proximity_power")
-    def proximity_power(data_2d, masks_2d, name, lib_ctx):
+    def proximity_power(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Create a graded mask based on distance from a feature boundary.
 
         Use proximity for shoreline fades, edge treatments, and other effects that
@@ -1086,7 +1117,7 @@ class FactorLibrary:
                 ``spec.params``, and operation-specific services.
 
         Returns:
-            np.ndarray: Two-dimensional factor array for the current tile."""
+            Two-dimensional factor array for the current tile."""
         params = lib_ctx.spec.params
         _require_sources(name, "proximity_power", lib_ctx.spec.sources)
         _require_params(name, "proximity_power", params, "max_range_px")
@@ -1130,7 +1161,10 @@ class FactorLibrary:
 
     @staticmethod
     @factor_op("edge_fade")
-    def edge_fade(data_2d, masks_2d, name, lib_ctx):
+    def edge_fade(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Fade a selected thematic category inward from its boundary.
 
         Use this to soften the visual edge of features such as lakes, vegetation, or
@@ -1166,7 +1200,7 @@ class FactorLibrary:
                 ``spec.params``, and operation-specific services.
 
         Returns:
-            np.ndarray: Two-dimensional factor array for the current tile."""
+            Two-dimensional factor array for the current tile."""
         params = lib_ctx.spec.params
         _require_sources(name, "edge_fade", lib_ctx.spec.sources)
         _require_params(name, "edge_fade", params, "ramp_width")
@@ -1215,7 +1249,10 @@ class FactorLibrary:
 
     @staticmethod
     @factor_op("categorical_mask")
-    def categorical_mask(data_2d, masks_2d, name, lib_ctx):
+    def categorical_mask(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         # Pull the label from the config for THIS factor (e.g., params['label'] = "water")
         """Select one geographic category as a binary mask.
 
@@ -1241,7 +1278,7 @@ class FactorLibrary:
                 ``spec.params``, and operation-specific services.
 
         Returns:
-            np.ndarray: Two-dimensional factor array for the current tile."""
+            Two-dimensional factor array for the current tile."""
         params = lib_ctx.spec.params
         target_label = params.get("label", name)
         _require_sources(name, "categorical_mask", lib_ctx.spec.sources)
@@ -1267,7 +1304,10 @@ class FactorLibrary:
 
     @staticmethod
     @factor_op("effective_snow_elevation")
-    def effective_snow_elevation(data_2d, masks_2d, name, lib_ctx):
+    def effective_snow_elevation(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Adjust terrain elevation to suggest where snow is more likely to persist.
 
         This factor does not draw snow directly. It modifies elevation so sunny slopes
@@ -1319,11 +1359,9 @@ class FactorLibrary:
             georeferenced pixel-size argument.
 
         Returns:
-            np.ndarray:
-                2D float32 effective elevation in the same units as the DEM.
-
-        Returns:
-            np.ndarray: Effective elevation in the same units as the DEM."""
+            Two-dimensional float32 effective elevation in the same units as
+            the DEM.
+        """
         op = "effective_snow_elevation"
         params = lib_ctx.spec.params
         sources = list(lib_ctx.spec.sources or [])
@@ -1430,7 +1468,10 @@ class FactorLibrary:
 
     @staticmethod
     @factor_op("snow_mask")
-    def snow_mask(data_2d, masks_2d, name, lib_ctx):
+    def snow_mask(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Create natural snow coverage from effective elevation and slope.
 
         Control where snow begins, how patchy snow becomes continuous snow,
@@ -1531,7 +1572,7 @@ class FactorLibrary:
             lib_ctx: Rendering context containing source names, params and services.
 
         Returns:
-            np.ndarray: Two-dimensional snow opacity factor in [0, 1].
+            Two-dimensional snow opacity factor in [0, 1].
         """
         op = "snow_mask"
         configured = lib_ctx.spec.params
@@ -1957,7 +1998,10 @@ class FactorLibrary:
         )
     @staticmethod
     @factor_op("cliff_mask")
-    def cliff_mask(data_2d, masks_2d, name, lib_ctx):
+    def cliff_mask(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Identify exposed cliff faces from terrain slope.
 
         Use a rock surface to color steep terrain independently of coarse
@@ -1991,7 +2035,7 @@ class FactorLibrary:
             lib_ctx: Rendering context containing source names and parameters.
 
         Returns:
-            np.ndarray: Two-dimensional float32 cliff coverage in [0, 1].
+            Two-dimensional float32 cliff coverage in [0, 1].
         """
         op = "cliff_mask"
         params = lib_ctx.spec.params
@@ -2090,7 +2134,10 @@ class FactorLibrary:
 
     @staticmethod
     @factor_op("constrained_signal")
-    def constrained_signal(data_2d, masks_2d, name, lib_ctx):
+    def constrained_signal(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Create a geographic mask that fades or disappears under a second constraint.
 
         Use one raster to define where an effect is present and another to restrict
@@ -2148,7 +2195,7 @@ class FactorLibrary:
                 ``spec.params``, and operation-specific services.
 
         Returns:
-            np.ndarray: Two-dimensional factor array for the current tile."""
+            Two-dimensional factor array for the current tile."""
         params = lib_ctx.spec.params
         _require_sources(name, "constrained_signal", lib_ctx.spec.sources, count=2)
         _require_params(
@@ -2244,7 +2291,10 @@ class FactorLibrary:
 
     @staticmethod
     @factor_op("raster_calculator")
-    def expression(data_2d, masks_2d, name, lib_ctx):
+    def expression(
+            data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray],
+            name: str, lib_ctx: "FactorContext",
+    ) -> np.ndarray:
         """Calculate a factor from a mathematical expression over raster values.
 
         Use raster calculations to combine existing sources or factors into a derived

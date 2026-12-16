@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from enum import IntEnum
+from multiprocessing.queues import Queue
 import traceback
 from typing import Optional, Tuple, Dict, Any, TypeAlias
 
@@ -158,7 +159,7 @@ def packet_ids(packet: Any) -> PacketIds:
 
 
 def send_cancel_error(
-        *, status_q, packet: Any, section: str, message: str, ) -> None:
+        *, status_q: Queue, packet: Any, section: str, message: str, ) -> None:
     """Send a recoverable job-level error.
 
     Args:
@@ -174,7 +175,7 @@ def send_cancel_error(
 
 
 def send_fatal_error(
-        *, status_q, packet: Any, section: str, exc: BaseException, include_traceback: bool = True,
+        *, status_q: Queue, packet: Any, section: str, exc: BaseException, include_traceback: bool = True,
         prefix: str = "CRITICAL", ) -> None:
     """Send a fatal process-level error.
 

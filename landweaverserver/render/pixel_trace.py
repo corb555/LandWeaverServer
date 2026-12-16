@@ -8,6 +8,7 @@ from pathlib import Path
 from affine import AffineError
 import numpy as np
 from rasterio.errors import RasterioError
+from rasterio.io import DatasetReader
 from rasterio.warp import transform
 from rasterio.windows import Window
 
@@ -16,12 +17,14 @@ from landweaverserver.common.errors import JobError
 NEIGHBOR_RADIUS = 1
 TRACE_FILENAME = "pixel_trace.json"
 NEUTRAL_FACTORS = {"blend_overlay": 0.0, "alpha_over": 0.0,
-                   "blend_buffers": 0.0, "multiply": 1.0}
+                   "blend_buffers": 0.0, "multiply": 1.0, "protected_multiply": 1.0}
 FACTOR_OPERATIONS = frozenset(NEUTRAL_FACTORS) | {
     "blend_surfaces", "gradient_fill", "specular_highlights"}
 
 
-def resolve_trace_pixel(target: dict, anchor, envelope: Window | None) -> tuple[int, int]:
+def resolve_trace_pixel(
+        target: dict, anchor: DatasetReader, envelope: Window | None,
+) -> tuple[int, int]:
     """Resolve a validated geographic target to a global anchor pixel.
 
     Args:

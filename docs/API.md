@@ -198,7 +198,7 @@ Type | Description
 ##### `landweaverserver.common.ipc_packets.send_cancel_error`
 
 ```python
-send_cancel_error(*, status_q, packet: Any, section: str, message: str) -> None
+send_cancel_error(*, status_q: Queue, packet: Any, section: str, message: str) -> None
 ```
 
 Send a recoverable job-level error.
@@ -207,7 +207,7 @@ Send a recoverable job-level error.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`status_q` |  | Status queue. | *required*
+`status_q` | <code>[Queue](#multiprocessing.queues.Queue)</code> | Status queue. | *required*
 `packet` | <code>[Any](#typing.Any)</code> | Current packet or payload object. | *required*
 `section` | <code>[str](#str)</code> | Logical section name. | *required*
 `message` | <code>[str](#str)</code> | Human-readable error message. | *required*
@@ -215,7 +215,7 @@ Name | Type | Description | Default
 ##### `landweaverserver.common.ipc_packets.send_fatal_error`
 
 ```python
-send_fatal_error(*, status_q, packet: Any, section: str, exc: BaseException, include_traceback: bool = True, prefix: str = 'CRITICAL') -> None
+send_fatal_error(*, status_q: Queue, packet: Any, section: str, exc: BaseException, include_traceback: bool = True, prefix: str = 'CRITICAL') -> None
 ```
 
 Send a fatal process-level error.
@@ -224,7 +224,7 @@ Send a fatal process-level error.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`status_q` |  | Status queue. | *required*
+`status_q` | <code>[Queue](#multiprocessing.queues.Queue)</code> | Status queue. | *required*
 `packet` | <code>[Any](#typing.Any)</code> | Current packet or payload object. | *required*
 `section` | <code>[str](#str)</code> | Logical section name. | *required*
 `exc` | <code>[BaseException](#BaseException)</code> | Exception that triggered the failure. | *required*
@@ -429,7 +429,7 @@ dtype:
 ##### `landweaverserver.common.keys.SurfaceModifierSpec`
 
 ```python
-SurfaceModifierSpec(max_rgb_shift: float, rgb_shift_vector: Tuple[float, float, float], shift_noise_id: str, desc: str = '', op: str = '') -> None
+SurfaceModifierSpec(max_rgb_shift: float, rgb_shift_vector: Tuple[float, float, float], shift_noise_id: str, desc: str = '', op: str = '', shift_mode: str | None = None) -> None
 ```
 
 Configure noise-driven color variation applied to a surface.
@@ -450,7 +450,11 @@ max_rgb_shift:
     Maximum strength of the noise-driven RGB shift.
 
 rgb_shift_vector:
-    Three relative red, green and blue shift directions; positive values increase a channel and negative values decrease it.
+    Three relative red, green and blue channel multipliers.
+
+shift_mode:
+    Directional or balanced RGB variation. None retains historical
+    signed-noise scaling for existing configurations.
 
 hidden:
     Exclude the modifier from the runtime modifier collection.
@@ -908,9 +912,9 @@ Name | Type | Description
 [`config_file`](#landweaverserver.contract.protocol.RenderRequest.config_file) | <code>[str](#str)</code> | Render configuration filename available to the server.
 [`config_dir`](#landweaverserver.contract.protocol.RenderRequest.config_dir) | <code>[str](#str)</code> | Client configuration directory. This is ONLY for validation not selection.
 [`manifest_file`](#landweaverserver.contract.protocol.RenderRequest.manifest_file) | <code>[str](#str) \| None</code> | Optional build-manifest filename (never a path).
-[`render_fraction`](#landweaverserver.contract.protocol.RenderRequest.render_fraction) | <code>[float](#float)</code> | Fraction of the full raster to render, in the range ``(0, 1]`` < 1
-[`preview_center_vertical`](#landweaverserver.contract.protocol.RenderRequest.preview_center_vertical) | <code>[float](#float)</code> | Normalized vertical preview position from top (0.0) to bottom (
-[`preview_center_horizontal`](#landweaverserver.contract.protocol.RenderRequest.preview_center_horizontal) | <code>[float](#float)</code> | Normalized horizontal preview position from left (0.0) to
+[`render_fraction`](#landweaverserver.contract.protocol.RenderRequest.render_fraction) | <code>[float](#float)</code> | Fraction of the full raster to render, in the range ``(0, 1]``. Values below one indicate a preview render.
+[`preview_center_vertical`](#landweaverserver.contract.protocol.RenderRequest.preview_center_vertical) | <code>[float](#float)</code> | Normalized vertical preview position from top (0.0) to bottom (1.0).
+[`preview_center_horizontal`](#landweaverserver.contract.protocol.RenderRequest.preview_center_horizontal) | <code>[float](#float)</code> | Normalized horizontal preview position from left (0.0) to right (1.0).
 [`region`](#landweaverserver.contract.protocol.RenderRequest.region) | <code>[str](#str)</code> | Identifier for the render region/output family.
 [`output_suffix`](#landweaverserver.contract.protocol.RenderRequest.output_suffix) | <code>[str](#str)</code> | Identifier appended according to the output naming contract.
 [`pixel_trace`](#landweaverserver.contract.protocol.RenderRequest.pixel_trace) | <code>[dict](#dict)[[str](#str), [float](#float)] \| None</code> | Optional WGS84 latitude/longitude target for a trace preview.
@@ -1213,7 +1217,7 @@ Name | Description
 ##### `landweaverserver.pipeline.client_proxy.ClientProxy`
 
 ```python
-ClientProxy(socket_path: str, status_q: mp.Queue, response_q: mp.Queue, request_schema: mp.Queue) -> None
+ClientProxy(socket_path: str, status_q: mp.Queue, response_q: mp.Queue, request_schema) -> None
 ```
 
 Handles NDJSON messaging between the Daemon and Client
@@ -1361,7 +1365,7 @@ If expected_job_id is provided, raises exception on mismatch.
 ###### `landweaverserver.pipeline.job_context.JobContextStore.write_contexts`
 
 ```python
-write_contexts(job_id: str, rdr_ctx: str, rndr_ctx: str, wtr_ctx: str)
+write_contexts(job_id: str, rdr_ctx, rndr_ctx, wtr_ctx)
 ```
 
 Serializes and writes all contexts to SHM.
@@ -1532,7 +1536,7 @@ Type | Description
 ##### `landweaverserver.pipeline.job_loops.reader_loop`
 
 ```python
-reader_loop(reader_q, status_q, shm_name: str, pool_map: str) -> None
+reader_loop(reader_q: Queue, status_q: Queue, shm_name: str, pool_map: Mapping[str, SharedMemoryPool]) -> None
 ```
 
 Reader worker main loop.
@@ -1549,15 +1553,15 @@ Control messages:
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`reader_q` |  | Reader input queue. | *required*
-`status_q` |  | Status queue for completion and error reporting. | *required*
+`reader_q` | <code>[Queue](#multiprocessing.queues.Queue)</code> | Reader input queue. | *required*
+`status_q` | <code>[Queue](#multiprocessing.queues.Queue)</code> | Status queue for completion and error reporting. | *required*
 `shm_name` | <code>[str](#str)</code> | Shared-memory name for the job-context store. | *required*
-`pool_map` |  | Mapping of source id to Pipeline-managed input pools. | *required*
+`pool_map` | <code>[Mapping](#collections.abc.Mapping)[[str](#str), [SharedMemoryPool](#landweaverserver.pipeline.shared_memory.SharedMemoryPool)]</code> | Mapping of source id to Pipeline-managed input pools. | *required*
 
 ##### `landweaverserver.pipeline.job_loops.worker_loop`
 
 ```python
-worker_loop(worker_q, writer_q, status_q, shm_name: str, out_pool: str, pool_map: str) -> None
+worker_loop(worker_q: Queue, writer_q: Queue, status_q: Queue, shm_name: str, out_pool: SharedMemoryPool, pool_map: Mapping[str, SharedMemoryPool]) -> None
 ```
 
 Renderer worker main loop.
@@ -1575,12 +1579,12 @@ Control messages:
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`worker_q` |  | Worker input queue. | *required*
-`writer_q` |  | Writer queue for downstream output packets. | *required*
-`status_q` |  | Status queue for error reporting. | *required*
+`worker_q` | <code>[Queue](#multiprocessing.queues.Queue)</code> | Worker input queue. | *required*
+`writer_q` | <code>[Queue](#multiprocessing.queues.Queue)</code> | Writer queue for downstream output packets. | *required*
+`status_q` | <code>[Queue](#multiprocessing.queues.Queue)</code> | Status queue for error reporting. | *required*
 `shm_name` | <code>[str](#str)</code> | Shared-memory name for the job-context store. | *required*
-`out_pool` |  | Pipeline-managed output shared-memory pool. | *required*
-`pool_map` |  | Mapping of source id to Pipeline-managed input pools. | *required*
+`out_pool` | <code>[SharedMemoryPool](#landweaverserver.pipeline.shared_memory.SharedMemoryPool)</code> | Pipeline-managed output shared-memory pool. | *required*
+`pool_map` | <code>[Mapping](#collections.abc.Mapping)[[str](#str), [SharedMemoryPool](#landweaverserver.pipeline.shared_memory.SharedMemoryPool)]</code> | Mapping of source id to Pipeline-managed input pools. | *required*
 
 ##### `landweaverserver.pipeline.job_loops.write_profile`
 
@@ -1601,7 +1605,7 @@ Name | Type | Description | Default
 ##### `landweaverserver.pipeline.job_loops.writer_loop`
 
 ```python
-writer_loop(write_q, status_q, shm_name: str, out_pool: str) -> None
+writer_loop(write_q: Queue, status_q: Queue, shm_name: str, out_pool: SharedMemoryPool) -> None
 ```
 
 Writer worker main loop.
@@ -1621,10 +1625,10 @@ Control messages:
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`write_q` |  | Writer input queue. | *required*
-`status_q` |  | Status queue for completion and error reporting. | *required*
+`write_q` | <code>[Queue](#multiprocessing.queues.Queue)</code> | Writer input queue. | *required*
+`status_q` | <code>[Queue](#multiprocessing.queues.Queue)</code> | Status queue for completion and error reporting. | *required*
 `shm_name` | <code>[str](#str)</code> | Shared-memory name for the job-context store. | *required*
-`out_pool` |  | Pipeline-managed output shared-memory pool. | *required*
+`out_pool` | <code>[SharedMemoryPool](#landweaverserver.pipeline.shared_memory.SharedMemoryPool)</code> | Pipeline-managed output shared-memory pool. | *required*
 
 #### `landweaverserver.pipeline.lw_server`
 
@@ -1669,7 +1673,7 @@ Reset telemetry for a newly started job.
 ##### `landweaverserver.pipeline.pipeline_orchestrator.PipelineOrchestrator`
 
 ```python
-PipelineOrchestrator(pipeline_runtime: PipelineRuntime, io_system: IOSystem, render_system: RenderSystem, idle_timeout: RenderSystem) -> None
+PipelineOrchestrator(pipeline_runtime: PipelineRuntime, io_system: IOSystem, render_system: RenderSystem, idle_timeout) -> None
 ```
 
 **Functions:**
@@ -1794,7 +1798,7 @@ Return the static-cache share of the input pool.
 ##### `landweaverserver.pipeline.pipeline_runtime.PipelineRuntime`
 
 ```python
-PipelineRuntime(engine_cfg: SystemConfig, source_specs: SystemConfig)
+PipelineRuntime(engine_cfg: SystemConfig, source_specs)
 ```
 
 **Functions:**
@@ -1884,7 +1888,7 @@ Purge SHM cache if the geographical region has changed.
 ###### `landweaverserver.pipeline.pipeline_runtime.PipelineRuntime.update_context`
 
 ```python
-update_context(job_id: str, reader_data: str, worker_data: str, writer_data: str)
+update_context(job_id: str, reader_data, worker_data, writer_data)
 ```
 
 Publish the current job contexts into the SHM side-channel.
@@ -2585,7 +2589,7 @@ Name | Description
 [`compositing_library`](#landweaverserver.render.compositing_library) | Create and combine map layers into a finished cartographic image.
 [`config_document`](#landweaverserver.render.config_document) | Generic, validated YAML configuration document for server-side reading.
 [`factor_engine`](#landweaverserver.render.factor_engine) | 
-[`factor_library`](#landweaverserver.render.factor_library) | 
+[`factor_library`](#landweaverserver.render.factor_library) | Raster factor operations for rendering.
 [`file_resolver`](#landweaverserver.render.file_resolver) | Resolve logical supporting-file names in render configurations.
 [`input_manifest`](#landweaverserver.render.input_manifest) | Read LiteBuild profile manifests for LandWeaver raster input resolution.
 [`job_resolver`](#landweaverserver.render.job_resolver) | 
@@ -2671,7 +2675,7 @@ Name | Description
 ###### `landweaverserver.render.color_ramp.ColorRamp.format_gdal_line`
 
 ```python
-format_gdal_line(elevation, r, g, b, a = None)
+format_gdal_line(elevation: int | float, r: int, g: int, b: int, a: int | None = None) -> tuple[int | float, int, int, int, int | None]
 ```
 
 Format the elevation and colors into a tuple
@@ -2688,14 +2692,14 @@ Name | Type | Description | Default
 
 **Returns:**
 
-Name | Type | Description
----- | ---- | -----------
-`tuple` |  | A tuple containing elevation and color: r, g, b, a.
+Type | Description
+---- | -----------
+<code>[tuple](#tuple)[[int](#int) \| [float](#float), [int](#int), [int](#int), [int](#int), [int](#int) \| None]</code> | Elevation, red, green, blue, and optional alpha values.
 
 ###### `landweaverserver.render.color_ramp.ColorRamp.interpolate`
 
 ```python
-interpolate(row_idx)
+interpolate(row_idx: int) -> list[int | float | None]
 ```
 
 Return a color row interpolated between idx row and the previous row unless:
@@ -2710,9 +2714,9 @@ Name | Type | Description | Default
 
 **Returns:**
 
-Name | Type | Description
----- | ---- | -----------
-`list` |  | A new interpolated/extrapolated row containing elevation and color values.
+Type | Description
+---- | -----------
+<code>[list](#list)[[int](#int) \| [float](#float) \| None]</code> | A new interpolated/extrapolated row containing elevation and color values.
 
 ###### `landweaverserver.render.color_ramp.ColorRamp.update_line`
 
@@ -2764,11 +2768,11 @@ Name | Description
 [`adjust_elevation`](#landweaverserver.render.color_ramp_hsv.adjust_elevation) | Scales the elevation value for each data row in a color table.
 [`adjust_hsv`](#landweaverserver.render.color_ramp_hsv.adjust_hsv) | Adjusts Hue, Saturation, and Value (HSV) for a single color with advanced controls.
 [`create_rgb_ramp`](#landweaverserver.render.color_ramp_hsv.create_rgb_ramp) | Create a constant-color GDAL color-relief ramp file from an RGB hex string.
-[`get_ramp_from_yml`](#landweaverserver.render.color_ramp_hsv.get_ramp_from_yml) | Reads YAML file to get specs for the named ramp.  This supports 3 modes:
+[`get_ramp_from_yml`](#landweaverserver.render.color_ramp_hsv.get_ramp_from_yml) | Read the YAML settings for the named ramp. Four modes are supported:
 [`hsv_shift_colors`](#landweaverserver.render.color_ramp_hsv.hsv_shift_colors) | Applies HSV transformations to a structured list of color data.
 [`new_color_ramp`](#landweaverserver.render.color_ramp_hsv.new_color_ramp) | Reads the color definitions from a color ramp file and updates
 [`parse_gdal_line`](#landweaverserver.render.color_ramp_hsv.parse_gdal_line) | Parses a single line from a GDAL color ramp file.
-[`parse_rgb`](#landweaverserver.render.color_ramp_hsv.parse_rgb) | Parse an RGB hex color string into [R, G, B].
+[`parse_rgb`](#landweaverserver.render.color_ramp_hsv.parse_rgb) | Parse an RGB hex color string into an (R, G, B) tuple.
 [`read_color_ramp`](#landweaverserver.render.color_ramp_hsv.read_color_ramp) | Reads and parses a GDAL color ramp file into a structured list.
 [`read_yml_settings`](#landweaverserver.render.color_ramp_hsv.read_yml_settings) | Read a ramp entry from a ramps YAML file and normalize it.
 [`write_color_file`](#landweaverserver.render.color_ramp_hsv.write_color_file) | Writes a structured color table to a GDAL color ramp file.
@@ -2887,13 +2891,14 @@ Type | Description
 ##### `landweaverserver.render.color_ramp_hsv.get_ramp_from_yml`
 
 ```python
-get_ramp_from_yml(ramp_name: str, ramps_yml_settings: str, base_ramp: str, output_path: str)
+get_ramp_from_yml(ramp_name: str, ramps_yml_settings: str, base_ramp: str, output_path: str | None) -> tuple[str | None, str | None]
 ```
 
-Reads YAML file to get specs for the named ramp.  This supports 3 modes:
+Read the YAML settings for the named ramp. Four modes are supported:
 1. file - reads the filename configured
 2. color - creates a ramp with the configured color
 3. hsv - Generates a new color ramp by applying configured HSV shift factors
+4. dynamic - Defers ramp creation to the caller.
 
 Sample YAML:
 RAMPS:
@@ -2921,13 +2926,15 @@ Name | Type | Description | Default
 `ramp_name` | <code>[str](#str)</code> | The key in the YAML file to use (e.g. 'humid_color_ramp'). | *required*
 `ramps_yml_settings` | <code>[str](#str)</code> | Path to the YAML file containing ramp  definitions. | *required*
 `base_ramp` | <code>[str](#str)</code> | Path to the master color text file to be adjusted. | *required*
-`output_path` | <code>[str](#str)</code> | Path where the new color file will be saved. No output if None. | *required*
+`output_path` | <code>[str](#str) \| None</code> | Output file path for generated ramps. HSV mode permits None to skip writing; color mode requires a path. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | The color table filename for named ramp
+<code>[str](#str) \| None</code> | The ramp mode and color-table filename or output path. The path is
+<code>[str](#str) \| None</code> | None for dynamic mode or HSV mode without an output path. The fallback
+<code>[tuple](#tuple)[[str](#str) \| None, [str](#str) \| None]</code> | return is (None, None).
 
 **Raises:**
 
@@ -3002,7 +3009,7 @@ Name | Type | Description | Default
 ##### `landweaverserver.render.color_ramp_hsv.parse_gdal_line`
 
 ```python
-parse_gdal_line(line: str) -> tuple[bool, any]
+parse_gdal_line(line: str) -> tuple[bool, tuple[int | float, int, int, int, int | None] | str]
 ```
 
 Parses a single line from a GDAL color ramp file.
@@ -3020,9 +3027,10 @@ Name | Type | Description | Default
 
 Type | Description
 ---- | -----------
-<code>[bool](#bool)</code> | A tuple of `(has_data, data)` where:
-<code>[any](#any)</code> | - `has_data` (bool): Is True if the line contains color data, False otherwise.
-<code>[tuple](#tuple)[[bool](#bool), [any](#any)]</code> | - `data`: If `has_data` is True, this is a tuple of (elevation, r, g, b, alpha). Alpha may be None. If `has_data` is False, this is the original string of the line.
+<code>[bool](#bool)</code> | A pair of a data flag and a value. For a color data line, the flag is
+<code>[tuple](#tuple)[[int](#int) \| [float](#float), [int](#int), [int](#int), [int](#int), [int](#int) \| None] \| [str](#str)</code> | True and the value is (elevation, red, green, blue, alpha), with
+<code>[tuple](#tuple)[[bool](#bool), [tuple](#tuple)[[int](#int) \| [float](#float), [int](#int), [int](#int), [int](#int), [int](#int) \| None] \| [str](#str)]</code> | optional alpha. For a comment or nodata line, the flag is False
+<code>[tuple](#tuple)[[bool](#bool), [tuple](#tuple)[[int](#int) \| [float](#float), [int](#int), [int](#int), [int](#int), [int](#int) \| None] \| [str](#str)]</code> | and the value is the stripped line.
 
 **Raises:**
 
@@ -3033,10 +3041,10 @@ Type | Description
 ##### `landweaverserver.render.color_ramp_hsv.parse_rgb`
 
 ```python
-parse_rgb(hex_color: str)
+parse_rgb(hex_color: str) -> tuple[int, int, int]
 ```
 
-Parse an RGB hex color string into [R, G, B].
+Parse an RGB hex color string into an (R, G, B) tuple.
 
 **Parameters:**
 
@@ -3048,7 +3056,7 @@ Name | Type | Description | Default
 
 Type | Description
 ---- | -----------
- | List of three ints [R, G, B], each in [0, 255].
+<code>[tuple](#tuple)[[int](#int), [int](#int), [int](#int)]</code> | Three integers (R, G, B), each in [0, 255].
 
 **Raises:**
 
@@ -3261,12 +3269,13 @@ Name | Description
 [`gradient_fill`](#landweaverserver.render.compositing_library.CompositingLibrary.gradient_fill) | Replace part of the map with a two-color spatial gradient.
 [`multiply`](#landweaverserver.render.compositing_library.CompositingLibrary.multiply) | Multiply RGB colors by a spatial factor, optionally tinting attenuation.
 [`output_buffer`](#landweaverserver.render.compositing_library.CompositingLibrary.output_buffer) | Select which working image becomes the final rendered map.
+[`protected_multiply`](#landweaverserver.render.compositing_library.CompositingLibrary.protected_multiply) | Apply terrain illumination while protecting dark surface colors.
 [`specular_highlights`](#landweaverserver.render.compositing_library.CompositingLibrary.specular_highlights) | Add localized colored highlights to the map image.
 
 ###### `landweaverserver.render.compositing_library.CompositingLibrary.adjust_tone`
 
 ```python
-adjust_tone(buffers, surfaces, factors, factor, spec, ctx)
+adjust_tone(buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray], factors: dict[str, np.ndarray], factor: np.ndarray | None, spec: BlendSpec, ctx: CompositingEngine) -> None
 ```
 
 Fine-tune the finished map's overall brightness and contrast.
@@ -3297,6 +3306,7 @@ contrast:
 Brightness is applied before contrast, which is centered on
 127.5. The result is clipped to 0–255. Both parameters are required
 and must be finite.
+Replaces the buffer with the tone-adjusted image.
 
 </details>
 
@@ -3304,23 +3314,17 @@ and must be finite.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`buffers` |  | Named mutable RGB working buffers. | *required*
-`surfaces` |  | Named RGB surfaces. | *required*
-`factors` |  | Available factor arrays. | *required*
-`factor` |  | Selected spatial factor, if any. | *required*
-`spec` |  | Operation specification identifying buffer and parameters. | *required*
-`ctx` |  | Rendering context, including target image dimensions. | *required*
-
-**Returns:**
-
-Name | Type | Description
----- | ---- | -----------
-`None` |  | Replaces the buffer with the tone-adjusted image.
+`buffers` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named mutable RGB working buffers. | *required*
+`surfaces` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named RGB surfaces. | *required*
+`factors` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Available factor arrays. | *required*
+`factor` | <code>[ndarray](#numpy.ndarray) \| None</code> | Selected spatial factor, if any. | *required*
+`spec` | <code>[BlendSpec](#landweaverserver.common.keys.BlendSpec)</code> | Operation specification identifying buffer and parameters. | *required*
+`ctx` | <code>[CompositingEngine](#landweaverserver.render.compositing_engine.CompositingEngine)</code> | Rendering context, including target image dimensions. | *required*
 
 ###### `landweaverserver.render.compositing_library.CompositingLibrary.alpha_over`
 
 ```python
-alpha_over(buffers, surfaces, factors, factor, spec, ctx)
+alpha_over(buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray], factors: dict[str, np.ndarray], factor: np.ndarray | None, spec: BlendSpec, ctx: CompositingEngine) -> None
 ```
 
 Overlay a color surface with a per-pixel blend factor.
@@ -3336,6 +3340,7 @@ It currently produces the same result as ``blend_overlay``.
 This is an alias of ``blend_overlay`` implemented as linear RGB
 interpolation, not premultiplied-alpha compositing. It uses the
 first ``spec.input_surfaces`` entry and updates ``spec.buffer``.
+Replaces the selected buffer with the blend.
 
 </details>
 
@@ -3343,23 +3348,17 @@ first ``spec.input_surfaces`` entry and updates ``spec.buffer``.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`buffers` |  | Named mutable RGB working buffers. | *required*
-`surfaces` |  | Named RGB surfaces. | *required*
-`factors` |  | Available factor arrays. | *required*
-`factor` |  | Per-pixel overlay contribution. | *required*
-`spec` |  | Operation specification identifying buffer and surface. | *required*
-`ctx` |  | Rendering context, including target image dimensions. | *required*
-
-**Returns:**
-
-Name | Type | Description
----- | ---- | -----------
-`None` |  | Replaces the selected buffer with the blend.
+`buffers` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named mutable RGB working buffers. | *required*
+`surfaces` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named RGB surfaces. | *required*
+`factors` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Available factor arrays. | *required*
+`factor` | <code>[ndarray](#numpy.ndarray) \| None</code> | Per-pixel overlay contribution. | *required*
+`spec` | <code>[BlendSpec](#landweaverserver.common.keys.BlendSpec)</code> | Operation specification identifying buffer and surface. | *required*
+`ctx` | <code>[CompositingEngine](#landweaverserver.render.compositing_engine.CompositingEngine)</code> | Rendering context, including target image dimensions. | *required*
 
 ###### `landweaverserver.render.compositing_library.CompositingLibrary.blend_buffers`
 
 ```python
-blend_buffers(buffers, surfaces, factors, factor, spec, ctx)
+blend_buffers(buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray], factors: dict[str, np.ndarray], factor: np.ndarray | None, spec: BlendSpec, ctx: CompositingEngine) -> None
 ```
 
 Combine two working map images using a spatial factor.
@@ -3374,6 +3373,7 @@ The second buffer remains available for reuse.
 
 ``spec.buffer`` is the base image and ``spec.merge_buffer`` is the
 second image. The result replaces ``spec.buffer``.
+Replaces the base buffer with the merged image.
 
 </details>
 
@@ -3381,23 +3381,17 @@ second image. The result replaces ``spec.buffer``.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`buffers` |  | Named mutable RGB working buffers. | *required*
-`surfaces` |  | Named RGB surfaces. | *required*
-`factors` |  | Available factor arrays. | *required*
-`factor` |  | Per-pixel blend factor. | *required*
-`spec` |  | Operation specification identifying both buffers. | *required*
-`ctx` |  | Rendering context, including target image dimensions. | *required*
-
-**Returns:**
-
-Name | Type | Description
----- | ---- | -----------
-`None` |  | Replaces the base buffer with the merged image.
+`buffers` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named mutable RGB working buffers. | *required*
+`surfaces` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named RGB surfaces. | *required*
+`factors` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Available factor arrays. | *required*
+`factor` | <code>[ndarray](#numpy.ndarray) \| None</code> | Per-pixel blend factor. | *required*
+`spec` | <code>[BlendSpec](#landweaverserver.common.keys.BlendSpec)</code> | Operation specification identifying both buffers. | *required*
+`ctx` | <code>[CompositingEngine](#landweaverserver.render.compositing_engine.CompositingEngine)</code> | Rendering context, including target image dimensions. | *required*
 
 ###### `landweaverserver.render.compositing_library.CompositingLibrary.blend_overlay`
 
 ```python
-blend_overlay(buffers, surfaces, factors, factor, spec, ctx)
+blend_overlay(buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray], factors: dict[str, np.ndarray], factor: np.ndarray | None, spec: BlendSpec, ctx: CompositingEngine) -> None
 ```
 
 Overlay a color surface onto the current map using a factor.
@@ -3413,6 +3407,7 @@ the two colors smoothly.
 Interpolates between ``spec.buffer`` and the first surface in
 ``spec.input_surfaces``. It is equivalent to ``alpha_over`` in the
 current implementation; it is not premultiplied-alpha compositing.
+Replaces the selected buffer with the blend.
 
 </details>
 
@@ -3420,23 +3415,17 @@ current implementation; it is not premultiplied-alpha compositing.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`buffers` |  | Named mutable RGB working buffers. | *required*
-`surfaces` |  | Named RGB surfaces. | *required*
-`factors` |  | Available factor arrays. | *required*
-`factor` |  | Per-pixel overlay contribution. | *required*
-`spec` |  | Operation specification identifying buffer and surface. | *required*
-`ctx` |  | Rendering context, including target image dimensions. | *required*
-
-**Returns:**
-
-Name | Type | Description
----- | ---- | -----------
-`None` |  | Replaces the selected buffer with the blend.
+`buffers` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named mutable RGB working buffers. | *required*
+`surfaces` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named RGB surfaces. | *required*
+`factors` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Available factor arrays. | *required*
+`factor` | <code>[ndarray](#numpy.ndarray) \| None</code> | Per-pixel overlay contribution. | *required*
+`spec` | <code>[BlendSpec](#landweaverserver.common.keys.BlendSpec)</code> | Operation specification identifying buffer and surface. | *required*
+`ctx` | <code>[CompositingEngine](#landweaverserver.render.compositing_engine.CompositingEngine)</code> | Rendering context, including target image dimensions. | *required*
 
 ###### `landweaverserver.render.compositing_library.CompositingLibrary.blend_surfaces`
 
 ```python
-blend_surfaces(buffers, surfaces, factors, factor, spec, ctx)
+blend_surfaces(buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray], factors: dict[str, np.ndarray], factor: np.ndarray | None, spec: BlendSpec, ctx: CompositingEngine) -> None
 ```
 
 Create a new surface by blending two existing color surfaces.
@@ -3451,6 +3440,7 @@ Neither original surface is changed.
 
 Reads the first two ``spec.input_surfaces`` and writes the result to
 ``spec.output_surface`` using per-pixel linear interpolation.
+Adds the blended result to the surface collection.
 
 </details>
 
@@ -3458,23 +3448,17 @@ Reads the first two ``spec.input_surfaces`` and writes the result to
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`buffers` |  | Named mutable RGB working buffers. | *required*
-`surfaces` |  | Named RGB surfaces. | *required*
-`factors` |  | Available factor arrays. | *required*
-`factor` |  | Per-pixel blend factor. | *required*
-`spec` |  | Operation specification with source and output names. | *required*
-`ctx` |  | Rendering context, including target image dimensions. | *required*
-
-**Returns:**
-
-Name | Type | Description
----- | ---- | -----------
-`None` |  | Adds the blended result to the surface collection.
+`buffers` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named mutable RGB working buffers. | *required*
+`surfaces` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named RGB surfaces. | *required*
+`factors` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Available factor arrays. | *required*
+`factor` | <code>[ndarray](#numpy.ndarray) \| None</code> | Per-pixel blend factor. | *required*
+`spec` | <code>[BlendSpec](#landweaverserver.common.keys.BlendSpec)</code> | Operation specification with source and output names. | *required*
+`ctx` | <code>[CompositingEngine](#landweaverserver.render.compositing_engine.CompositingEngine)</code> | Rendering context, including target image dimensions. | *required*
 
 ###### `landweaverserver.render.compositing_library.CompositingLibrary.create_buffer`
 
 ```python
-create_buffer(buffers, surfaces, factors, factor, spec, ctx)
+create_buffer(buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray], factors: dict[str, np.ndarray], factor: np.ndarray | None, spec: BlendSpec, ctx: CompositingEngine) -> None
 ```
 
 Start a buffer from a rendered surface or a solid color.
@@ -3499,6 +3483,7 @@ color:
 Writes to ``spec.buffer``. If ``color`` is absent, copies the first
 ``spec.input_surfaces`` entry; a source surface is then required.
 The generated solid-color buffer uses ``float32`` values.
+Creates or replaces the named working buffer.
 
 </details>
 
@@ -3506,23 +3491,17 @@ The generated solid-color buffer uses ``float32`` values.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`buffers` |  | Named mutable RGB working buffers. | *required*
-`surfaces` |  | Named RGB surfaces. | *required*
-`factors` |  | Available factor arrays. | *required*
-`factor` |  | Selected spatial factor, if any. | *required*
-`spec` |  | Operation specification with buffer and source settings. | *required*
-`ctx` |  | Rendering context, including target image dimensions. | *required*
-
-**Returns:**
-
-Name | Type | Description
----- | ---- | -----------
-`None` |  | Creates or replaces the named working buffer.
+`buffers` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named mutable RGB working buffers. | *required*
+`surfaces` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named RGB surfaces. | *required*
+`factors` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Available factor arrays. | *required*
+`factor` | <code>[ndarray](#numpy.ndarray) \| None</code> | Selected spatial factor, if any. | *required*
+`spec` | <code>[BlendSpec](#landweaverserver.common.keys.BlendSpec)</code> | Operation specification with buffer and source settings. | *required*
+`ctx` | <code>[CompositingEngine](#landweaverserver.render.compositing_engine.CompositingEngine)</code> | Rendering context, including target image dimensions. | *required*
 
 ###### `landweaverserver.render.compositing_library.CompositingLibrary.gradient_fill`
 
 ```python
-gradient_fill(buffers, surfaces, factors, factor, spec, ctx)
+gradient_fill(buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray], factors: dict[str, np.ndarray], factor: np.ndarray | None, spec: BlendSpec, ctx: CompositingEngine) -> None
 ```
 
 Replace part of the map with a two-color spatial gradient.
@@ -3554,6 +3533,7 @@ Replaces pixels in ``spec.buffer`` where the separate
 ``spec.mask_nm`` factor is greater than 0.1; other pixels remain
 unchanged. Both color parameters and the interpolation factor are
 required.
+Replaces pixels selected by the mask.
 
 </details>
 
@@ -3561,23 +3541,17 @@ required.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`buffers` |  | Named mutable RGB working buffers. | *required*
-`surfaces` |  | Named RGB surfaces. | *required*
-`factors` |  | Available factor arrays, including the region mask. | *required*
-`factor` |  | Per-pixel color interpolation factor. | *required*
-`spec` |  | Operation specification with mask and color settings. | *required*
-`ctx` |  | Rendering context, including target image dimensions. | *required*
-
-**Returns:**
-
-Name | Type | Description
----- | ---- | -----------
-`None` |  | Replaces pixels selected by the mask.
+`buffers` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named mutable RGB working buffers. | *required*
+`surfaces` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named RGB surfaces. | *required*
+`factors` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Available factor arrays, including the region mask. | *required*
+`factor` | <code>[ndarray](#numpy.ndarray) \| None</code> | Per-pixel color interpolation factor. | *required*
+`spec` | <code>[BlendSpec](#landweaverserver.common.keys.BlendSpec)</code> | Operation specification with mask and color settings. | *required*
+`ctx` | <code>[CompositingEngine](#landweaverserver.render.compositing_engine.CompositingEngine)</code> | Rendering context, including target image dimensions. | *required*
 
 ###### `landweaverserver.render.compositing_library.CompositingLibrary.multiply`
 
 ```python
-multiply(buffers, surfaces, factors, factor, spec, ctx)
+multiply(buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray], factors: dict[str, np.ndarray], factor: np.ndarray | None, spec: BlendSpec, ctx: CompositingEngine) -> None
 ```
 
 Multiply RGB colors by a spatial factor, optionally tinting attenuation.
@@ -3608,6 +3582,7 @@ relative channel bias is weighted by ``clip(1-factor, 0, 1)``.
 Fully illuminated pixels and pixels being brightened are untinted.
 Black factors remain black. Neutral settings take the unmodified
 legacy code path. Multiplication is clipped to 0..255 as before.
+Replaces the buffer with multiplied RGB values.
 
 </details>
 
@@ -3615,23 +3590,17 @@ legacy code path. Multiplication is clipped to 0..255 as before.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`buffers` |  | Named mutable RGB working buffers. | *required*
-`surfaces` |  | Named RGB surfaces (unused). | *required*
-`factors` |  | Available factor arrays (unused). | *required*
-`factor` |  | Per-pixel scalar multiplier. | *required*
-`spec` |  | Operation specification containing buffer and optional tint. | *required*
-`ctx` |  | Rendering context including target image dimensions. | *required*
-
-**Returns:**
-
-Name | Type | Description
----- | ---- | -----------
-`None` |  | Replaces the buffer with multiplied RGB values.
+`buffers` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named mutable RGB working buffers. | *required*
+`surfaces` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named RGB surfaces (unused). | *required*
+`factors` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Available factor arrays (unused). | *required*
+`factor` | <code>[ndarray](#numpy.ndarray) \| None</code> | Per-pixel scalar multiplier. | *required*
+`spec` | <code>[BlendSpec](#landweaverserver.common.keys.BlendSpec)</code> | Operation specification containing buffer and optional tint. | *required*
+`ctx` | <code>[CompositingEngine](#landweaverserver.render.compositing_engine.CompositingEngine)</code> | Rendering context including target image dimensions. | *required*
 
 ###### `landweaverserver.render.compositing_library.CompositingLibrary.output_buffer`
 
 ```python
-output_buffer(buffers, surfaces, factors, factor, spec, ctx)
+output_buffer(buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray], factors: dict[str, np.ndarray], factor: np.ndarray | None, spec: BlendSpec, ctx: CompositingEngine) -> None
 ```
 
 Select which working image becomes the final rendered map.
@@ -3646,6 +3615,7 @@ not change the colors or recalculate pixels.
 Assigns the buffer named by ``spec.buffer`` to the reserved
 ``__final_output__`` entry. The source buffer must already exist.
 The assignment shares the existing array rather than copying it.
+Registers the final output buffer.
 
 </details>
 
@@ -3653,23 +3623,75 @@ The assignment shares the existing array rather than copying it.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`buffers` |  | Named mutable RGB working buffers. | *required*
-`surfaces` |  | Named RGB surfaces. | *required*
-`factors` |  | Available factor arrays. | *required*
-`factor` |  | Selected spatial factor, if any. | *required*
-`spec` |  | Operation specification identifying the output buffer. | *required*
-`ctx` |  | Rendering context, including target image dimensions. | *required*
+`buffers` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named mutable RGB working buffers. | *required*
+`surfaces` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named RGB surfaces. | *required*
+`factors` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Available factor arrays. | *required*
+`factor` | <code>[ndarray](#numpy.ndarray) \| None</code> | Selected spatial factor, if any. | *required*
+`spec` | <code>[BlendSpec](#landweaverserver.common.keys.BlendSpec)</code> | Operation specification identifying the output buffer. | *required*
+`ctx` | <code>[CompositingEngine](#landweaverserver.render.compositing_engine.CompositingEngine)</code> | Rendering context, including target image dimensions. | *required*
 
-**Returns:**
+###### `landweaverserver.render.compositing_library.CompositingLibrary.protected_multiply`
 
-Name | Type | Description
----- | ---- | -----------
-`None` |  | Registers the final output buffer.
+```python
+protected_multiply(buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray], factors: dict[str, np.ndarray], factor: np.ndarray | None, spec: BlendSpec, ctx: CompositingEngine) -> None
+```
+
+Apply terrain illumination while protecting dark surface colors.
+
+Bright surfaces can receive deep shadows while dark surfaces retain
+enough brightness for legibility. Protection never brightens the
+original surface and does not modify the source factor.
+
+<details class="configuration" open markdown="1">
+<summary>Configuration</summary>
+
+min_brightness:
+    Absolute output brightness threshold in [0, 1]. For example,
+    0.16 corresponds to approximately RGB (41, 41, 41) for gray.
+    Pixels already below the threshold retain their original color.
+    Zero disables protection; one preserves the original surface.
+tint:
+    Optional RGB shadow tint, with the same interpretation as
+    multiply. Protection reduces tint along with shading when
+    necessary. All-black tint is invalid.
+
+</details>
+
+<details class="technical" open markdown="1">
+<summary>Technical</summary>
+
+Uses Rec. 709 weighted gamma-encoded RGB (luma), not physical
+luminance. Untinted shading limits the scalar multiplier; tinted
+shading blends the clipped multiplication result toward the
+original RGB only as needed. The threshold is a hard floor, so
+protected pixels may lose tonal differentiation. The input factor
+must be finite and normalized to [0, 1]. No color-space conversion
+or spatial processing is performed.
+Replaces the target buffer with protected RGB values.
+
+</details>
+
+**Parameters:**
+
+Name | Type | Description | Default
+---- | ---- | ----------- | -------
+`buffers` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named mutable RGB working buffers. | *required*
+`surfaces` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named RGB surfaces (unused). | *required*
+`factors` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Available factor arrays (unused). | *required*
+`factor` | <code>[ndarray](#numpy.ndarray) \| None</code> | Normalized HWC singleton illumination factor. | *required*
+`spec` | <code>[BlendSpec](#landweaverserver.common.keys.BlendSpec)</code> | Operation specification containing buffer and parameters. | *required*
+`ctx` | <code>[CompositingEngine](#landweaverserver.render.compositing_engine.CompositingEngine)</code> | Rendering context containing target image dimensions. | *required*
+
+**Raises:**
+
+Type | Description
+---- | -----------
+<code>[JobError](#landweaverserver.common.errors.JobError)</code> | If a required parameter or factor is invalid.
 
 ###### `landweaverserver.render.compositing_library.CompositingLibrary.specular_highlights`
 
 ```python
-specular_highlights(buffers, surfaces, factors, factor, spec, ctx)
+specular_highlights(buffers: dict[str, np.ndarray], surfaces: dict[str, np.ndarray], factors: dict[str, np.ndarray], factor: np.ndarray | None, spec: BlendSpec, ctx: CompositingEngine) -> None
 ```
 
 Add localized colored highlights to the map image.
@@ -3700,6 +3722,7 @@ intensity:
 Reads ``color`` and ``intensity`` from ``spec.system_params`` rather
 than ``spec.params``. Adds ``factor * color * intensity`` to the
 destination buffer, then clips RGB channels to 0–255.
+Updates the buffer with added highlights.
 
 </details>
 
@@ -3707,18 +3730,12 @@ destination buffer, then clips RGB channels to 0–255.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`buffers` |  | Named mutable RGB working buffers. | *required*
-`surfaces` |  | Named RGB surfaces. | *required*
-`factors` |  | Available factor arrays. | *required*
-`factor` |  | Per-pixel highlight strength. | *required*
-`spec` |  | Operation specification with system parameters. | *required*
-`ctx` |  | Rendering context, including target image dimensions. | *required*
-
-**Returns:**
-
-Name | Type | Description
----- | ---- | -----------
-`None` |  | Updates the buffer with added highlights.
+`buffers` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named mutable RGB working buffers. | *required*
+`surfaces` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Named RGB surfaces. | *required*
+`factors` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Available factor arrays. | *required*
+`factor` | <code>[ndarray](#numpy.ndarray) \| None</code> | Per-pixel highlight strength. | *required*
+`spec` | <code>[BlendSpec](#landweaverserver.common.keys.BlendSpec)</code> | Operation specification with system parameters. | *required*
+`ctx` | <code>[CompositingEngine](#landweaverserver.render.compositing_engine.CompositingEngine)</code> | Rendering context, including target image dimensions. | *required*
 
 ##### `landweaverserver.render.compositing_library.export_parameter_schemas`
 
@@ -3738,7 +3755,7 @@ Type | Description
 ##### `landweaverserver.render.compositing_library.register_op`
 
 ```python
-register_op(name: str, required_attrs: List[str] | None = None, *, param_schema: dict[str, dict[str, Any]] | None = None, system_param_schema: dict[str, dict[str, Any]] | None = None)
+register_op(name: str, required_attrs: List[str] | None = None, *, param_schema: dict[str, dict[str, Any]] | None = None, system_param_schema: dict[str, dict[str, Any]] | None = None) -> Callable[[Callable[..., None]], Callable[..., None]]
 ```
 
 Register a compositing operation, preserving its failure context.
@@ -3756,7 +3773,7 @@ Name | Type | Description | Default
 
 Type | Description
 ---- | -----------
- | Decorator that registers the operation and wraps its implementation.
+<code>[Callable](#typing.Callable)[[[Callable](#typing.Callable)[..., None]], [Callable](#typing.Callable)[..., None]]</code> | Decorator that registers the operation and wraps its implementation.
 
 **Raises:**
 
@@ -3949,7 +3966,7 @@ Name | Description
 ##### `landweaverserver.render.factor_engine.FactorEngine`
 
 ```python
-FactorEngine(render_cfg: RenderConfig, themes: Any, noise_registry: Any, factor_specs: List[Any], render_resources: Any, timer: Any)
+FactorEngine(render_cfg: RenderConfig, themes: Any, noise_registry: Any, factor_specs: List[Any], render_resources: Any, timer)
 ```
 
 **Functions:**
@@ -3975,6 +3992,20 @@ FactorRegistry(fns: Mapping[str, FactorFn]) -> None
 Maps factor  ids to implementations.
 
 #### `landweaverserver.render.factor_library`
+
+Raster factor operations for rendering.
+
+Create masks, gradients, and shading signals from elevation,
+slope, theme categories, noise, and other raster inputs. Factors control where
+map layers appear and how strongly they impact the output.
+
+<details class="technical" open markdown="1">
+<summary>Technical</summary>
+
+Factor operations are registered by ``factor_op`` and return two-dimensional
+arrays, expanded by the decorator into the rendering storage shape.
+
+</details>
 
 **Classes:**
 
@@ -4034,7 +4065,7 @@ Name | Description
 ###### `landweaverserver.render.factor_library.FactorLibrary.categorical_mask`
 
 ```python
-categorical_mask(data_2d, masks_2d, name, lib_ctx)
+categorical_mask(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Select one geographic category as a binary mask.
@@ -4065,21 +4096,21 @@ The operation compares the first configured source against that ID.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`data_2d` |  | Source raster arrays indexed by source name. | *required*
-`masks_2d` |  | Source validity masks indexed by source name. | *required*
-`name` |  | Identifier of the factor being evaluated. | *required*
-`lib_ctx` |  | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source raster arrays indexed by source name. | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source validity masks indexed by source name. | *required*
+`name` | <code>[str](#str)</code> | Identifier of the factor being evaluated. | *required*
+`lib_ctx` | <code>[FactorContext](#landweaverserver.render.factor_engine.FactorContext)</code> | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | np.ndarray: Two-dimensional factor array for the current tile.
+<code>[ndarray](#numpy.ndarray)</code> | Two-dimensional factor array for the current tile.
 
 ###### `landweaverserver.render.factor_library.FactorLibrary.cliff_mask`
 
 ```python
-cliff_mask(data_2d, masks_2d, name, lib_ctx)
+cliff_mask(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Identify exposed cliff faces from terrain slope.
@@ -4120,21 +4151,21 @@ Invalid source pixels receive zero cliff coverage.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`data_2d` |  | Source raster arrays indexed by source name. | *required*
-`masks_2d` |  | Source validity masks indexed by source name. | *required*
-`name` |  | Factor identifier used in diagnostics. | *required*
-`lib_ctx` |  | Rendering context containing source names and parameters. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source raster arrays indexed by source name. | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source validity masks indexed by source name. | *required*
+`name` | <code>[str](#str)</code> | Factor identifier used in diagnostics. | *required*
+`lib_ctx` | <code>[FactorContext](#landweaverserver.render.factor_engine.FactorContext)</code> | Rendering context containing source names and parameters. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | np.ndarray: Two-dimensional float32 cliff coverage in [0, 1].
+<code>[ndarray](#numpy.ndarray)</code> | Two-dimensional float32 cliff coverage in [0, 1].
 
 ###### `landweaverserver.render.factor_library.FactorLibrary.constrained_signal`
 
 ```python
-constrained_signal(data_2d, masks_2d, name, lib_ctx)
+constrained_signal(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Create a geographic mask that fades or disappears under a second constraint.
@@ -4198,21 +4229,21 @@ sources are required.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`data_2d` |  | Source raster arrays indexed by source name. | *required*
-`masks_2d` |  | Source validity masks indexed by source name. | *required*
-`name` |  | Identifier of the factor being evaluated. | *required*
-`lib_ctx` |  | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source raster arrays indexed by source name. | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source validity masks indexed by source name. | *required*
+`name` | <code>[str](#str)</code> | Identifier of the factor being evaluated. | *required*
+`lib_ctx` | <code>[FactorContext](#landweaverserver.render.factor_engine.FactorContext)</code> | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | np.ndarray: Two-dimensional factor array for the current tile.
+<code>[ndarray](#numpy.ndarray)</code> | Two-dimensional factor array for the current tile.
 
 ###### `landweaverserver.render.factor_library.FactorLibrary.density`
 
 ```python
-density(data_2d, masks_2d, name, lib_ctx)
+density(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Convert prepared  density into continuous clustered  opacity.
@@ -4248,16 +4279,16 @@ zero/full density and invalid source pixels remain protected.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`data_2d` |  | Source raster arrays indexed by source name. | *required*
-`masks_2d` |  | Source validity masks indexed by source name. | *required*
-`name` |  | Factor identifier. | *required*
-`lib_ctx` |  | Factor context containing spec, noise providers and window. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source raster arrays indexed by source name. | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source validity masks indexed by source name. | *required*
+`name` | <code>[str](#str)</code> | Factor identifier. | *required*
+`lib_ctx` | <code>[FactorContext](#landweaverserver.render.factor_engine.FactorContext)</code> | Factor context containing spec, noise providers and window. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | np.ndarray: Two-dimensional Float32 opacity in [0, 1].
+<code>[ndarray](#numpy.ndarray)</code> | Two-dimensional Float32 opacity in [0, 1].
 
 **Raises:**
 
@@ -4269,7 +4300,7 @@ Type | Description
 ###### `landweaverserver.render.factor_library.FactorLibrary.edge_fade`
 
 ```python
-edge_fade(data_2d, masks_2d, name, lib_ctx)
+edge_fade(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Fade a selected thematic category inward from its boundary.
@@ -4311,21 +4342,21 @@ matches both assumptions.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`data_2d` |  | Source raster arrays indexed by source name. | *required*
-`masks_2d` |  | Source validity masks indexed by source name. | *required*
-`name` |  | Identifier of the factor being evaluated. | *required*
-`lib_ctx` |  | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source raster arrays indexed by source name. | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source validity masks indexed by source name. | *required*
+`name` | <code>[str](#str)</code> | Identifier of the factor being evaluated. | *required*
+`lib_ctx` | <code>[FactorContext](#landweaverserver.render.factor_engine.FactorContext)</code> | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | np.ndarray: Two-dimensional factor array for the current tile.
+<code>[ndarray](#numpy.ndarray)</code> | Two-dimensional factor array for the current tile.
 
 ###### `landweaverserver.render.factor_library.FactorLibrary.effective_snow_elevation`
 
 ```python
-effective_snow_elevation(data_2d, masks_2d, name, lib_ctx)
+effective_snow_elevation(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Adjust terrain elevation to suggest where snow is more likely to persist.
@@ -4390,18 +4421,13 @@ georeferenced pixel-size argument.
 
 Type | Description
 ---- | -----------
- | np.ndarray: 2D float32 effective elevation in the same units as the DEM.
-
-**Returns:**
-
-Type | Description
----- | -----------
- | np.ndarray: Effective elevation in the same units as the DEM.
+<code>[ndarray](#numpy.ndarray)</code> | Two-dimensional float32 effective elevation in the same units as
+<code>[ndarray](#numpy.ndarray)</code> | the DEM.
 
 ###### `landweaverserver.render.factor_library.FactorLibrary.expression`
 
 ```python
-expression(data_2d, masks_2d, name, lib_ctx)
+expression(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Calculate a factor from a mathematical expression over raster values.
@@ -4423,7 +4449,7 @@ output.
 ###### `landweaverserver.render.factor_library.FactorLibrary.mapped_signal`
 
 ```python
-mapped_signal(data_2d, masks_2d, name, lib_ctx)
+mapped_signal(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Convert a source raster into a factor that controls a map effect.
@@ -4514,21 +4540,21 @@ interpolates the result with ``default_fill``.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`data_2d` |  | Source raster arrays indexed by source name. | *required*
-`masks_2d` |  | Source validity masks indexed by source name. | *required*
-`name` |  | Identifier of the factor being evaluated. | *required*
-`lib_ctx` |  | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source raster arrays indexed by source name. | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source validity masks indexed by source name. | *required*
+`name` | <code>[str](#str)</code> | Identifier of the factor being evaluated. | *required*
+`lib_ctx` | <code>[FactorContext](#landweaverserver.render.factor_engine.FactorContext)</code> | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | np.ndarray: Two-dimensional factor array for the current tile.
+<code>[ndarray](#numpy.ndarray)</code> | Two-dimensional factor array for the current tile.
 
 ###### `landweaverserver.render.factor_library.FactorLibrary.noise_overlay`
 
 ```python
-noise_overlay(data_2d, masks_2d, name, lib_ctx)
+noise_overlay(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Add irregular, natural-looking tonal variation to a rendered map.
@@ -4570,21 +4596,21 @@ currently falls back to an all-ones mask.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`data_2d` |  | Source raster arrays indexed by source name. | *required*
-`masks_2d` |  | Source validity masks indexed by source name. | *required*
-`name` |  | Identifier of the factor being evaluated. | *required*
-`lib_ctx` |  | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source raster arrays indexed by source name. | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source validity masks indexed by source name. | *required*
+`name` | <code>[str](#str)</code> | Identifier of the factor being evaluated. | *required*
+`lib_ctx` | <code>[FactorContext](#landweaverserver.render.factor_engine.FactorContext)</code> | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | np.ndarray: Two-dimensional factor array for the current tile.
+<code>[ndarray](#numpy.ndarray)</code> | Two-dimensional factor array for the current tile.
 
 ###### `landweaverserver.render.factor_library.FactorLibrary.protected_shaping`
 
 ```python
-protected_shaping(data_2d, masks_2d, name, lib_ctx)
+protected_shaping(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Apply grayscale terrain shading while preserving detail in very dark and bright areas.
@@ -4656,21 +4682,21 @@ neutral one, then ``min_brightness`` enforces a hard factor floor.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`data_2d` |  | Source raster arrays indexed by source name. | *required*
-`masks_2d` |  | Source validity masks indexed by source name. | *required*
-`name` |  | Identifier of the factor being evaluated. | *required*
-`lib_ctx` |  | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source raster arrays indexed by source name. | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source validity masks indexed by source name. | *required*
+`name` | <code>[str](#str)</code> | Identifier of the factor being evaluated. | *required*
+`lib_ctx` | <code>[FactorContext](#landweaverserver.render.factor_engine.FactorContext)</code> | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | np.ndarray: Two-dimensional factor array for the current tile.
+<code>[ndarray](#numpy.ndarray)</code> | Two-dimensional factor array for the current tile.
 
 ###### `landweaverserver.render.factor_library.FactorLibrary.proximity_power`
 
 ```python
-proximity_power(data_2d, masks_2d, name, lib_ctx)
+proximity_power(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Create a graded mask based on distance from a feature boundary.
@@ -4717,21 +4743,21 @@ output.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`data_2d` |  | Source raster arrays indexed by source name. | *required*
-`masks_2d` |  | Source validity masks indexed by source name. | *required*
-`name` |  | Identifier of the factor being evaluated. | *required*
-`lib_ctx` |  | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source raster arrays indexed by source name. | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source validity masks indexed by source name. | *required*
+`name` | <code>[str](#str)</code> | Identifier of the factor being evaluated. | *required*
+`lib_ctx` | <code>[FactorContext](#landweaverserver.render.factor_engine.FactorContext)</code> | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | np.ndarray: Two-dimensional factor array for the current tile.
+<code>[ndarray](#numpy.ndarray)</code> | Two-dimensional factor array for the current tile.
 
 ###### `landweaverserver.render.factor_library.FactorLibrary.raw_source`
 
 ```python
-raw_source(data_2d, masks_2d, name, lib_ctx)
+raw_source(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Expose a source raster directly as a named factor without remapping it.
@@ -4757,7 +4783,7 @@ can reference factor names without knowing how the source pool is stored.
 ###### `landweaverserver.render.factor_library.FactorLibrary.snow_mask`
 
 ```python
-snow_mask(data_2d, masks_2d, name, lib_ctx)
+snow_mask(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Create natural snow coverage from effective elevation and slope.
@@ -4864,21 +4890,21 @@ mixing legacy and redesigned names is rejected.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`data_2d` |  | Source arrays indexed by name, ordered effective elevation in meters followed by slope in degrees. | *required*
-`masks_2d` |  | Source validity masks indexed by source name. | *required*
-`name` |  | Factor identifier for diagnostics. | *required*
-`lib_ctx` |  | Rendering context containing source names, params and services. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source arrays indexed by name, ordered effective elevation in meters followed by slope in degrees. | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source validity masks indexed by source name. | *required*
+`name` | <code>[str](#str)</code> | Factor identifier for diagnostics. | *required*
+`lib_ctx` | <code>[FactorContext](#landweaverserver.render.factor_engine.FactorContext)</code> | Rendering context containing source names, params and services. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | np.ndarray: Two-dimensional snow opacity factor in [0, 1].
+<code>[ndarray](#numpy.ndarray)</code> | Two-dimensional snow opacity factor in [0, 1].
 
 ###### `landweaverserver.render.factor_library.FactorLibrary.specular_highlights`
 
 ```python
-specular_highlights(data_2d, masks_2d, name, lib_ctx)
+specular_highlights(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Create scattered highlight patches using a procedural noise pattern.
@@ -4925,29 +4951,30 @@ currently falls back to an all-ones mask.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`data_2d` |  | Source raster arrays indexed by source name. | *required*
-`masks_2d` |  | Source validity masks indexed by source name. | *required*
-`name` |  | Identifier of the factor being evaluated. | *required*
-`lib_ctx` |  | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source raster arrays indexed by source name. | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source validity masks indexed by source name. | *required*
+`name` | <code>[str](#str)</code> | Identifier of the factor being evaluated. | *required*
+`lib_ctx` | <code>[FactorContext](#landweaverserver.render.factor_engine.FactorContext)</code> | Rendering context containing ``spec.sources``, ``spec.params``, and operation-specific services. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | np.ndarray: Two-dimensional factor array for the current tile.
+<code>[ndarray](#numpy.ndarray)</code> | Two-dimensional factor array for the current tile.
 
 ###### `landweaverserver.render.factor_library.FactorLibrary.terrain_shading`
 
 ```python
-terrain_shading(data_2d, masks_2d, name, lib_ctx)
+terrain_shading(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Combine detail and broad hillshades into a bounded darkening factor.
 
 Each source independently contributes shadow attenuation. The selected
-blend mode combines the two adjusted illumination fields. Global shadow
-strength shapes the combined field, followed by a hard minimum-brightness
-limit.
+blend mode combines the two adjusted illumination fields. Gamma shapes
+the combined field, then an optional shadow floor continuously lifts
+deep shadows. Use ``protected_multiply`` during compositing to protect
+dark surfaces.
 
 <details class="configuration" open markdown="1">
 <summary>Configuration</summary>
@@ -4958,18 +4985,20 @@ s1_strength:
 s2_strength:
     Source 2 influence in [0, 1]. Zero disables source 2 shading;
     one uses its full source attenuation.
-shadow_strength:
-    Overall shadow intensity in [0, 3]. Zero disables shading;
-    one applies the baseline combined illumination. Values above
-    one deepen shadows while retaining the minimum brightness.
+gamma:
+    Power exponent in [0.1, 6]. One preserves combined illumination;
+    lower values lighten midtones and higher values darken them.
+    Zero and full illumination remain unchanged by gamma alone.
+shadow_floor:
+    Continuous tonal remapping in [0, 1], default 0. Zero
+    preserves the gamma-shaped signal; one disables shading.
+    Higher values lift deep shadows without hard clipping,
+    retaining full illumination at one. Combine with higher gamma
+    to darken lighter shadows. This is relative illumination, not
+    absolute RGB brightness.
 blend_mode:
     ``darken`` selects the darker adjusted source per pixel;
     ``multiply`` allows attenuation from both sources to accumulate.
-min_brightness:
-    Hard lower bound on the output shading factor in [0, 1].
-    Values below the bound are clipped to it; values at or above
-    it remain unchanged. Zero permits black shadows; one disables
-    terrain shading. This does not limit final RGB brightness.
 input_scale:
     Encoding divisor for both sources, default 255 for uint8
     hillshades. Not an artistic strength control.
@@ -4981,13 +5010,10 @@ input_scale:
 
 The input rasters encode neutral illumination as 1 after scaling.
 Invalid source pixels contribute neutral illumination, never zero.
-Overall shadow strength is the sole power exponent, with neutral
-value 1. Values below 1 lighten intermediate illumination and
-values above 1 darken it. Zero disables shading. The final factor
-is clipped from below at ``min_brightness``, without remapping
-the remaining tonal range. No image-wide or per-tile histogram
-normalization occurs.
-Legacy tone controls are rejected rather than silently ignored.
+Gamma is the sole power exponent. The resulting signal is remapped
+as ``shadow_floor + (1 - shadow_floor) * combined ** gamma``.
+No hard factor clipping, fixed exponent or histogram normalization
+is applied. Absolute output brightness protection is separate.
 
 </details>
 
@@ -4995,21 +5021,21 @@ Legacy tone controls are rejected rather than silently ignored.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`data_2d` |  | Raster arrays indexed by configured source name. | *required*
-`masks_2d` |  | Optional source-validity masks, 0 for invalid, 1 for valid. | *required*
-`name` |  | Factor identifier used in diagnostics. | *required*
-`lib_ctx` |  | Render context with source names and configuration params. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Raster arrays indexed by configured source name. | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Optional source-validity masks, 0 for invalid, 1 for valid. | *required*
+`name` | <code>[str](#str)</code> | Factor identifier used in diagnostics. | *required*
+`lib_ctx` | <code>[FactorContext](#landweaverserver.render.factor_engine.FactorContext)</code> | Render context with source names and configuration params. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | np.ndarray: Two-dimensional float32 shading multiplier in [0, 1].
+<code>[ndarray](#numpy.ndarray)</code> | Two-dimensional float32 shading multiplier in [0, 1].
 
 ###### `landweaverserver.render.factor_library.FactorLibrary.theme_composite`
 
 ```python
-theme_composite(data_2d, masks_2d, name, lib_ctx)
+theme_composite(data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], name: str, lib_ctx: FactorContext) -> np.ndarray
 ```
 
 Refine categorical boundaries while keeping their original category IDs.
@@ -5222,7 +5248,7 @@ Name | Description
 ##### `landweaverserver.render.job_resolver.JobResolver`
 
 ```python
-JobResolver(config_loader: Callable[[Path], RenderConfig], render_system: Callable[[Path], RenderConfig])
+JobResolver(config_loader: Callable[[Path], RenderConfig], render_system)
 ```
 
 **Functions:**
@@ -5393,7 +5419,7 @@ Name | Description
 ##### `landweaverserver.render.noise_engine.NoiseEngine`
 
 ```python
-NoiseEngine(cfg, profiles: Dict[str, Any], create_shm: bool = False)
+NoiseEngine(cfg: RenderConfig, profiles: Dict[str, Any], create_shm: bool = False)
 ```
 
 Generate seamless, multi-scale, spatially correlated noise for terrain rendering.
@@ -5411,7 +5437,7 @@ boundaries.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`cfg` |  | Configuration provider exposing ``get_global(name, default)``. | *required*
+`cfg` | <code>[RenderConfig](#landweaverserver.render.render_config.RenderConfig)</code> | Configuration provider exposing ``get_global(name, default)``. | *required*
 `profiles` | <code>[Dict](#typing.Dict)[[str](#str), [Any](#typing.Any)]</code> | Mapping of noise profile identifiers to configurations. | *required*
 `create_shm` | <code>[bool](#bool)</code> | Whether this process creates and owns shared-memory caches. Workers use existing caches as consumers. | <code>False</code>
 
@@ -5738,7 +5764,7 @@ Close local shared-memory handles without removing the caches.
 ###### `landweaverserver.render.noise_library.NoiseProvider.density_noise`
 
 ```python
-density_noise(window) -> np.ndarray
+density_noise(window: Window) -> np.ndarray
 ```
 
 Sample noise remapped to an approximately uniform distribution.
@@ -5747,7 +5773,7 @@ Sample noise remapped to an approximately uniform distribution.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`window` |  | Spatial window in anchor raster pixel coordinates. | *required*
+`window` | <code>[Window](#rasterio.windows.Window)</code> | Spatial window in anchor raster pixel coordinates. | *required*
 
 **Returns:**
 
@@ -6021,7 +6047,7 @@ Check half-open window bounds so each pixel has exactly one owner.
 ##### `landweaverserver.render.pixel_trace.resolve_trace_pixel`
 
 ```python
-resolve_trace_pixel(target: dict, anchor: dict, envelope: Window | None) -> tuple[int, int]
+resolve_trace_pixel(target: dict, anchor: DatasetReader, envelope: Window | None) -> tuple[int, int]
 ```
 
 Resolve a validated geographic target to a global anchor pixel.
@@ -6031,7 +6057,7 @@ Resolve a validated geographic target to a global anchor pixel.
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
 `target` | <code>[dict](#dict)</code> | WGS84 latitude and longitude from the validated request. | *required*
-`anchor` |  | Authoritative anchor raster dataset. | *required*
+`anchor` | <code>[DatasetReader](#rasterio.io.DatasetReader)</code> | Authoritative anchor raster dataset. | *required*
 `envelope` | <code>[Window](#rasterio.windows.Window) \| None</code> | Requested preview window, or None for the full raster. | *required*
 
 **Returns:**
@@ -6640,7 +6666,7 @@ Name | Description
 ###### `landweaverserver.render.render_system.RenderSystem.get_region_hash`
 
 ```python
-get_region_hash(resources) -> str
+get_region_hash(resources: RequiredResources) -> str
 ```
 
 Create a stable hash based on file paths and modification timestamps.
@@ -6649,7 +6675,7 @@ Create a stable hash based on file paths and modification timestamps.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`resources` |  | Resolved render resources. | *required*
+`resources` | <code>[RequiredResources](#landweaverserver.common.keys.RequiredResources)</code> | Resolved render resources. | *required*
 
 **Returns:**
 
@@ -6827,7 +6853,7 @@ Whether this render configuration declares manifest-based sources.
 ###### `landweaverserver.render.source_resolver.SourceResolver.iterate_sources`
 
 ```python
-iterate_sources(*, build_dir: Path, region: str, used_by: str, require_exists: bool = False, build_manifest: 'InputManifest | None' = None)
+iterate_sources(*, build_dir: Path, region: str, used_by: str, require_exists: bool = False, build_manifest: 'InputManifest | None' = None) -> Iterator[tuple[str, Path]]
 ```
 
 Yield configured logical raster names and their resolved paths.
@@ -6846,7 +6872,7 @@ Name | Type | Description | Default
 
 Type | Description
 ---- | -----------
- | Pairs of logical source key and raster path, in configured order.
+<code>[tuple](#tuple)[[str](#str), [Path](#pathlib.Path)]</code> | Pairs of logical source key and raster path, in configured order.
 
 ###### `landweaverserver.render.source_resolver.SourceResolver.resolve_source`
 
@@ -7149,71 +7175,46 @@ Name | Type | Description
 ##### `landweaverserver.render.surface_library.color_mottle`
 
 ```python
-color_mottle(img_block, noise_signal, profile, baked_vector)
+color_mottle(img_block: np.ndarray, noise_signal: np.ndarray, profile: SurfaceModifierSpec, baked_vector: np.ndarray) -> np.ndarray
 ```
 
 Apply spatially varying additive RGB shifts to a surface.
 
-The ``color_mottle`` modifier uses a noise pattern to vary the RGB
-values of affected pixels.
-
-Used for adding spatial color variation and texture across
-surfaces.
-
-For each affected pixel, an RGB shift is calculated
-and added to the existing pixel color::
-
-    RGB shift = max_rgb_shift * rgb_shift_vector * noise_value
-    new RGB = original RGB + RGB shift
-
-The noise value ranges from 0 to 1.
-Each RGB vector component range from -1 to 1.
-Consequently, the modifier can increase channel values or
-decrease them up to max_rgb_shift change.
-
-Equal vector components produce uniform RGB brightening. Unequal
-components introduce color variation. The effect can range from
-subtle texture to pronounced color shifts.
-
-**Set up:** Three settings control the effect:
-
-- ``shift_noise_id`` controls the spatial pattern and patch size.
-- ``rgb_shift_vector`` controls the relative RGB channel contributions.
-- ``max_rgb_shift`` controls the maximum  shift.
+Use balanced shifts to add lighter and darker texture around a palette
+color, or directional shifts to vary color in a single configured direction.
 
 <details class="configuration" open markdown="1">
 <summary>Configuration</summary>
 
 shift_noise_id:
-    Noise profile controlling the shape, size, and distribution
-    of the color patches. Noise values range from 0 (no shift)
-    to 1 (full configured shift).
+    Noise profile controlling the spatial pattern and patch size.
+
+shift_mode:
+    ``directional`` maps signed production noise to a multiplier in
+    [0, 1]. ``balanced`` maps it to [-1, 1]. Omit to retain the
+    historical direct signed-noise multiplier. Neither mode uses
+    tile statistics or modifies the shared noise field.
 
 rgb_shift_vector:
-    Three multipliers for the red, green, and blue channels,
-    each ranging from -1 to 1. A value of 0 leaves the channel
-    unchanged; a value of 1 applies the full noise-scaled shift.
-
-    Examples::
-
-        [1.0, 1.0, 1.0]  Equal increase in all channels
-        [1.0, 0.0, 0.0]  Red channel only
-        [1.0, 0.5, 0.0]  Red and green in a 2:1 ratio
+    Three relative RGB channel multipliers in [-1, 1]. Zero leaves
+    a channel unchanged. In balanced mode the sign controls the
+    direction of the channel change for positive noise.
 
 max_rgb_shift:
-    Maximum additive increase in any RGB channel
-    in RGB  units (0-255). The actual increase is multiplied
-    by the channel's vector component and the pixel's noise
-    value. Larger values produce stronger color shifts.
+    Maximum absolute channel shift in RGB units for the explicit
+    modes, before applying the channel vector. Balanced mode permits
+    twice the peak-to-peak variation of directional mode at equal strength.
 
 </details>
 
 <details class="technical" open markdown="1">
 <summary>Technical</summary>
 
-The caller prepares the noise signal and the scaled ``baked_vector``.
-This function adds their per-channel product directly to ``img_block``
-in place; it does not interpret the YAML fields itself.
+Production noise is signed and centered near zero. Directional mode
+clips ``noise + 0.5`` to [0, 1]; balanced mode clips ``2 * noise``
+to [-1, 1]. The historical path uses the original noise unchanged.
+The caller supplies a pre-scaled RGB vector. Preserve the existing
+in-place float RGB arithmetic and downstream clipping contract.
 
 </details>
 
@@ -7221,21 +7222,27 @@ in place; it does not interpret the YAML fields itself.
 
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
-`img_block` |  | RGB image array with shape ``(H, W, 3)``; modified in place. | *required*
-`noise_signal` |  | Noise signal with shape ``(H, W, 1)``. | *required*
-`profile` |  | Modifier profile passed by the caller; unused here. | *required*
-`baked_vector` |  | Three precomputed RGB channel shifts. Each shift is multiplied by the noise value at each pixel. | *required*
+`img_block` | <code>[ndarray](#numpy.ndarray)</code> | RGB array with shape ``(H, W, 3)``; modified in place. | *required*
+`noise_signal` | <code>[ndarray](#numpy.ndarray)</code> | Signed noise array with shape ``(H, W, 1)``. | *required*
+`profile` | <code>[SurfaceModifierSpec](#landweaverserver.common.keys.SurfaceModifierSpec)</code> | Modifier configuration, including the optional shift mode. | *required*
+`baked_vector` | <code>[ndarray](#numpy.ndarray)</code> | Three precomputed RGB channel shifts. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | The same RGB image array, modified in place.
+<code>[ndarray](#numpy.ndarray)</code> | The same RGB image array, modified in place.
+
+**Raises:**
+
+Type | Description
+---- | -----------
+<code>[JobError](#landweaverserver.common.errors.JobError)</code> | If the shift mode is unsupported.
 
 ##### `landweaverserver.render.surface_library.ramp`
 
 ```python
-ramp(ctx: SurfaceContext, spec: SurfaceContext, data_2d: SurfaceContext, masks_2d: SurfaceContext, factors_2d: SurfaceContext, style_engine: SurfaceContext)
+ramp(ctx: SurfaceContext, spec: SurfaceSpec, data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], factors_2d: dict[str, np.ndarray], style_engine: ThemeEngine) -> np.ndarray
 ```
 
 Color continuous geographic values with a color ramp.
@@ -7276,22 +7283,22 @@ factors or interpolators raise ``JobError``.
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
 `ctx` | <code>[SurfaceContext](#landweaverserver.render.surface_library.SurfaceContext)</code> | Shared context holding precomputed color-ramp interpolators. | *required*
-`spec` |  | Surface specification containing ``input_factor`` and ``key``. | *required*
-`data_2d` |  | Source rasters (not read directly here). | *required*
-`masks_2d` |  | Source masks (not read directly here). | *required*
-`factors_2d` |  | Computed factor arrays indexed by factor name. | *required*
-`style_engine` |  | Theme-style engine (not read directly here). | *required*
+`spec` | <code>[SurfaceSpec](#landweaverserver.common.keys.SurfaceSpec)</code> | Surface specification containing ``input_factor`` and ``key``. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source rasters (not read directly here). | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source masks (not read directly here). | *required*
+`factors_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Computed factor arrays indexed by factor name. | *required*
+`style_engine` | <code>[ThemeEngine](#landweaverserver.render.theme_engine.ThemeEngine)</code> | Theme-style engine (not read directly here). | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | NumPy array containing interpolated colors for the input factor.
+<code>[ndarray](#numpy.ndarray)</code> | NumPy array containing interpolated colors for the input factor.
 
 ##### `landweaverserver.render.surface_library.register_modifier`
 
 ```python
-register_modifier(mod_id: str)
+register_modifier(mod_id: str) -> Callable[[Callable[..., np.ndarray]], Callable[..., np.ndarray]]
 ```
 
 Register a named color modifier for use by rendering operations.
@@ -7313,12 +7320,12 @@ Name | Type | Description | Default
 
 Type | Description
 ---- | -----------
- | A decorator that registers the supplied modifier function.
+<code>[Callable](#typing.Callable)[[[Callable](#typing.Callable)[..., [ndarray](#numpy.ndarray)]], [Callable](#typing.Callable)[..., [ndarray](#numpy.ndarray)]]</code> | A decorator that registers the supplied modifier function.
 
 ##### `landweaverserver.render.surface_library.surface_op`
 
 ```python
-surface_op(surface_op_name: str)
+surface_op(surface_op_name: str) -> Callable[[Callable[..., np.ndarray]], Callable[..., np.ndarray]]
 ```
 
 Register a renderer for a named surface operation.
@@ -7326,9 +7333,9 @@ Register a renderer for a named surface operation.
 <details class="technical" open markdown="1">
 <summary>Technical</summary>
 
-The decorated provider receives six arguments. Missing results become
-all-zero RGB tiles; two-dimensional results are expanded to three
-channels. Outputs are converted to ``float32``.
+The decorated provider receives six arguments. Missing results raise
+JobError; two-dimensional results are expanded to three channels.
+Outputs are converted to ``float32``.
 
 </details>
 
@@ -7342,12 +7349,12 @@ Name | Type | Description | Default
 
 Type | Description
 ---- | -----------
- | A decorator that registers the provider and normalizes its output.
+<code>[Callable](#typing.Callable)[[[Callable](#typing.Callable)[..., [ndarray](#numpy.ndarray)]], [Callable](#typing.Callable)[..., [ndarray](#numpy.ndarray)]]</code> | A decorator that registers the provider and normalizes its output.
 
 ##### `landweaverserver.render.surface_library.theme`
 
 ```python
-theme(ctx: SurfaceContext, spec: SurfaceContext, data_2d: SurfaceContext, masks_2d: SurfaceContext, factors_2d: SurfaceContext, style_engine: SurfaceContext)
+theme(ctx: SurfaceContext, spec: SurfaceSpec, data_2d: dict[str, np.ndarray], masks_2d: dict[str, np.ndarray], factors_2d: dict[str, np.ndarray], style_engine: ThemeEngine) -> np.ndarray
 ```
 
 Color classified raster categories with theme colors.
@@ -7383,17 +7390,17 @@ The operation raises ``JobError`` when the specified source is missing.
 Name | Type | Description | Default
 ---- | ---- | ----------- | -------
 `ctx` | <code>[SurfaceContext](#landweaverserver.render.surface_library.SurfaceContext)</code> | Shared surface context for the current tile. | *required*
-`spec` |  | Surface specification containing ``source`` and ``key``. | *required*
-`data_2d` |  | Source rasters indexed by source name. | *required*
-`masks_2d` |  | Source validity masks (not read directly here). | *required*
-`factors_2d` |  | Computed factors (not read directly here). | *required*
-`style_engine` |  | Theme-style engine that resolves category colors. | *required*
+`spec` | <code>[SurfaceSpec](#landweaverserver.common.keys.SurfaceSpec)</code> | Surface specification containing ``source`` and ``key``. | *required*
+`data_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source rasters indexed by source name. | *required*
+`masks_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Source validity masks (not read directly here). | *required*
+`factors_2d` | <code>[dict](#dict)[[str](#str), [ndarray](#numpy.ndarray)]</code> | Computed factors (not read directly here). | *required*
+`style_engine` | <code>[ThemeEngine](#landweaverserver.render.theme_engine.ThemeEngine)</code> | Theme-style engine that resolves category colors. | *required*
 
 **Returns:**
 
 Type | Description
 ---- | -----------
- | NumPy array containing the rendered color surface for this tile.
+<code>[ndarray](#numpy.ndarray)</code> | NumPy array containing the rendered color surface for this tile.
 
 #### `landweaverserver.render.task_routines`
 
@@ -7451,7 +7458,7 @@ Name | Type | Description | Default
 ##### `landweaverserver.render.task_routines.read_task`
 
 ```python
-read_task(packet: BlockReadPacket, io_manager: BlockReadPacket, data_buffer: BlockReadPacket, mask_buffer: BlockReadPacket)
+read_task(packet: BlockReadPacket, io_manager, data_buffer, mask_buffer)
 ```
 
 Reads data into provided buffers.
@@ -7459,7 +7466,7 @@ Reads data into provided buffers.
 ##### `landweaverserver.render.task_routines.write_task`
 
 ```python
-write_task(*, packet: WriterPacket, ctx: WriterContext, out_pool: WriterContext) -> None
+write_task(*, packet: WriterPacket, ctx: WriterContext, out_pool) -> None
 ```
 
 Write a rendered tile to disk and release transient output resources.
@@ -7897,7 +7904,7 @@ Gaussian blur with manual support for BORDER_WRAP.
 ##### `landweaverserver.render.utils.print_once`
 
 ```python
-print_once(msg_id: str, *args: str, **kwargs: str)
+print_once(msg_id: str, *args, **kwargs)
 ```
 
 Prints a message only the first time a specific msg_id is encountered.

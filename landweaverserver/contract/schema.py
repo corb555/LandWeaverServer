@@ -25,7 +25,7 @@ FACTOR_OPS = ["mapped_signal", "density", "raw_source", "theme_composite", "cate
     "proximity_power", "edge_fade", "raster_calculator", "terrain_shading" , "effective_snow_elevation", "snow_mask", "cliff_mask"]
 
 BLEND_OPS = ["blend_surfaces", "create_buffer", "output_buffer", "blend_overlay", "blend_buffers",
-             "alpha_over", "multiply", "gradient_fill", "adjust_tone", "specular_highlights"]
+             "alpha_over", "multiply", "protected_multiply", "gradient_fill", "adjust_tone", "specular_highlights"]
 
 KEYWORDS = {"type", "required", "valuesrules", "schema", "allowed", "default", "minlength",
             "maxlength", "min", "max", "nullable", "empty"}
@@ -305,24 +305,24 @@ TERRAIN_SHADING_PARAMS = {
         "type": "number", "required": True, "min": 0.0, "max": 1.0,
         "meta": {"slider_legend": {"min": "Off", "mid": "Partial", "max": "Full"}, "tooltip": "Broad shading contribution: 0 = off, 1 = full. Fractional values are supported."},
     },
-    "shadow_strength": {
-        "type": "number", "required": True, "min": 0.0, "max": 3.0,
-        "meta": {"slider_legend": {"min": "Off", "mid": "Moderate", "max": "Strong"}, "tooltip": (
-            "Overall shadow intensity: 0 = off, 1 = baseline, above 1 = darker. "
-            "Always respects min_brightness."
-        )},
+    "gamma": {
+        "type": "number", "required": True, "min": 0.1, "max": 6.0,
+        "meta": {"slider_legend": {"min": "Lighter", "max": "Darker"},
+                 "slider_step": 0.1, "tooltip": "Gamma: 1 = neutral; below 1 lightens, above 1 darkens midtones."},
+    },
+    "shadow_floor": {
+        "type": "number", "required": False, "min": 0.0, "max": 1.0,
+        "default": 0.0,
+        "meta": {"slider_legend": {"min": "None", "max": "No shade"},
+                 "slider_step": 0.01, "tooltip": (
+                     "Continuously lift deep shadows; zero preserves the gamma curve, "
+                     "one disables shading. Combine with higher gamma to darken lighter shadows. "
+                     "Fully illuminated areas remain unchanged. Relative illumination, not RGB brightness.")},
     },
     "blend_mode": {
         "type": "string", "required": True,
         "allowed": ["darken", "multiply"],
         "meta": {"tooltip": "Darken selects the darker source; multiply combines both attenuations."},
-    },
-    "min_brightness": {
-        "type": "number", "required": True, "min": 0.0, "max": 1.0,
-        "meta": {"slider_legend": {"min": "Unrestricted", "max": "No shading"}, "tooltip": (
-            "Minimum illumination multiplier after strength adjustment. "
-            "Smooth fixed-range compression, not hard clipping."
-        )},
     },
     "input_scale": {
         "type": "number", "required": False, "min": 0.000001,
@@ -518,6 +518,9 @@ RENDER_SCHEMA: dict[str, Any] = {
         "type": "dict", "required": False, "valuesrules": {
             "type": "dict", "meta": {"help_context_field": "op"}, "schema": {
                 "op": {"type": "string", "required": True, "meta": {"priority": 0}},
+                "shift_mode": {"type": "string", "required": False,
+                               "allowed": ["directional", "balanced"],
+                               "meta": {"tooltip": "Directional shifts follow the RGB vector; balanced shifts vary in both directions. Omit to retain historical noise scaling."}},
                 "max_rgb_shift": {"max": 255.0, "min": 0.0, "type": "float", "required": True, "meta": {"slider_legend": {"min": "None", "max": "Strong"}}},
                 "rgb_shift_vector": {
                     "type": "list", "minlength": 3, "maxlength": 3,
