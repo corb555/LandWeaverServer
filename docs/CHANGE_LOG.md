@@ -1,11 +1,72 @@
 # LandWeaverServer Change Log
 
+## 2026-12-16
+
+<!-- deployment:a955f86bd734a2a72dcc9bc271af58c2f2f0c7c615b5edf5a7318a4e4557ed4f -->
+### 18:40 — Disable render-time slope filtering and clarify tile timing
+
+Remove snow/cliff slope median and blur configuration controls; retain internal filter helper with zero defaults. Reject 
+obsolete parameters. Clarify aggregate wall-clock milliseconds per tile in the existing completion log.
+
+3 modified files
+
+- ` landweaverserver/contract/schema.py ` — Modified
+- ` landweaverserver/render/factor_library.py ` — Modified
+- ` landweaverserver/pipeline/pipeline_orchestrator.py ` — Modified
+
+
+<!-- deployment:1d5ba593daff8ff130ba63a41f6eba02c0e48ffcfa521149f735b140b139064e -->
+### 16:59 — Optional single-renderer cProfile profiling
+
+Add --profile to profile only renderer zero around render_task calls, accumulating across jobs and writing one uniquely named pstat snapshot on worker exit. Exclude idle queue waits and preserve rendering, scheduling and shutdown policy.
+
+4 modified files
+
+- ` landweaverserver/pipeline/lw_server.py ` — Modified
+- ` landweaverserver/pipeline/pipeline_service.py ` — Modified
+- ` landweaverserver/pipeline/pipeline_runtime.py ` — Modified
+- ` landweaverserver/pipeline/job_loops.py ` — Modified
+
+
+<!-- deployment:9c9ec0e452e1ca9c13b8e5c339b1b42609a600ea22f1231d4ffb152106a35bcd -->
+### 16:30 — Document server contracts and render engine architecture
+
+Docstring-only enhancements to protocol, pipeline service, factor, surface, theme and compositing modules. No executable changes.
+
+9 modified files
+
+- ` landweaverserver/contract/protocol.py ` — Modified
+- ` landweaverserver/pipeline/pipeline_service.py ` — Modified
+- ` landweaverserver/render/compositing_engine.py ` — Modified
+- ` landweaverserver/render/compositing_library.py ` — Modified
+- ` landweaverserver/render/factor_engine.py ` — Modified
+- ` landweaverserver/render/factor_library.py ` — Modified
+- ` landweaverserver/render/surface_engine.py ` — Modified
+- ` landweaverserver/render/surface_library.py ` — Modified
+- ` landweaverserver/render/theme_engine.py ` — Modified
+
+
+<!-- deployment:78722df43ead902dec508014a3ad53f037983b2ad69da62e88662b743d10af3f -->
+### 15:50 — Document pipeline ownership and execution lifecycle
+
+Docstring-only improvements to process startup, job orchestration, worker loops, tile rendering and server entry point. Document 
+existing profiling behavior. No executable changes.
+
+5 modified files
+
+- ` landweaverserver/pipeline/pipeline_runtime.py ` — Modified
+- ` landweaverserver/pipeline/pipeline_orchestrator.py ` — Modified
+- ` landweaverserver/pipeline/job_loops.py ` — Modified
+- ` landweaverserver/render/render_task.py ` — Modified
+- ` landweaverserver/pipeline/lw_server.py ` — Modified
+
+
 ## 2026-12-15
 
 <!-- deployment:eeb69c557947b54a759cf4010ae034ee4960bea2022c77535924493f8c00ad0f -->
 ### 19:04 — Color mottle — balanced and directional modes
 
-Rename centered to balanced and one_sided to directional without changing the calculations or omitted-mode behavior. Update schema, documentation and regression tests; reject former names.
+Rename centered to balanced and one_sided to directional without changing the calculations or omitted-mode behavior.
 
 4 modified files
 
@@ -18,7 +79,8 @@ Rename centered to balanced and one_sided to directional without changing the ca
 <!-- deployment:9798722e0371cce282d92c6ccd60db69241d677c9024d40d0b46d6f37933e448 -->
 ### 16:22 — Color mottle — explicit shift modes
 
-Add centered and one_sided surface mottle modes for signed production noise. Preserve omitted-mode rendering; pass the setting through the runtime modifier spec and schema. Add regression tests. Theme category mottle unchanged.
+Add centered and one_sided surface mottle modes for signed production noise. Preserve omitted-mode rendering; pass the setting 
+through the runtime modifier spec and schema. Add regression tests. Theme category mottle unchanged.
 
 4 modified files · 1 added file
 
@@ -32,7 +94,9 @@ Add centered and one_sided surface mottle modes for signed production noise. Pre
 <!-- deployment:113fe73108b5465ced2cc923431b1aa2c7b14a93402c759f169e98c5862e3c95 -->
 ### 12:06 — Resolve documentation and type annotation warnings
 
-Add accurate parameter, return and yield annotations to the 13 affected modules; correct Google-style docstring indentation, duplicate and inaccurate return descriptions, and the factor-library module docstring. Preserve rendering algorithms, configuration rules, IPC behavior and existing tests.
+Add accurate parameter, return and yield annotations to the 13 affected modules; correct Google-style docstring indentation, 
+duplicate and inaccurate return descriptions, and the factor-library module docstring. Preserve rendering algorithms, configuration 
+rules, IPC behavior and existing tests.
 
 13 modified files
 
@@ -198,3 +262,30 @@ Align modifier and operation names with YAML, update internal consumers, and doc
 Replace binary canopy coverage and two-stage refinement with a single density-calibrated continuous opacity ramp. Simplify the schema, noise dependencies, 
 and regression tests. Preserve the expected vegetation density independently of cluster sharpness; leave render configurations and compositing unchanged.
 
+- 2026-04-28 — 2.2.1 [STABILITY] Implemented simplified Schema V2. See schema v2.md for details.
+- 
+- 2026-04-25 — 2.2 [STABILITY] Cleaned up separation of Pipeline and RenderSystem. Added idle shutdown.
+- 
+- 2026-03-31 — 2.1 [PERF] Improved noise creation speed. Additional improvements through April 5.
+- 
+- Date unknown — 2.0 [STABILITY] Combined Factor and Logic config sections.
+- 
+- 2026-03-29 — 1.9 [STABILITY] Added detailed render config verification.
+- 
+- 2026-03-28 — 1.8 [FEAT] Added ability to add/delete pipeline steps without restarting pipeline.
+- 
+- 2026-03-28 — 1.7 [STABILITY] Refactored project into a Pipeline package, Render package and Common package.
+- 
+- 2026-03-27 — 1.6 [STABILITY] Better SHM partitioning and memory scaling. Fixed parameter passing.
+- 
+- 2026-03-25 — 1.5 [FEAT] Added high-fidelity theme smoothing and noise injection logic.
+- 
+- 2026-03-23 — 1.4 [STABILITY] Hardened error handling and socket recovery.
+- 
+- 2026-03-21 — 1.3 [PERF] Transitioned to client and daemon architecture to allow persisted state and tile caches.
+- 
+- 2026-03-11 — 1.2 [STABILITY] Internal refactoring and resource cleanup.
+- 
+- 2026-03-07 — 1.1 [PERF] Implemented multiprocessing.
+- 
+- 2026-03-06 — 1.0 [FEAT] Initial functional release.

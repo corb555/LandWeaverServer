@@ -1,3 +1,17 @@
+"""Coordinate render jobs and tile dispatch within a running server.
+
+``PipelineOrchestrator`` consumes client and worker messages from the
+runtime status queue. It resolves queued jobs, prepares render contexts,
+initializes output, and uses ``TileDispatcher`` to schedule source reads
+and tile rendering. The writer acknowledges completed tiles and finalization.
+
+``PipelineRuntime`` owns worker creation and shared-memory resources;
+``RenderSystem`` prepares render engines and contexts. The orchestrator
+owns job-level scheduling, progress, cancellation and output publication.
+Launching a job dispatches work to existing processes rather than spawning
+new ones.
+"""
+
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -37,6 +51,21 @@ def dbg(msg, id):
 
 
 class PipelineOrchestrator:
+    """Manage queued requests and the lifecycle of one active render job.
+
+    The event loop routes status envelopes to handlers. Job preparation errors
+    reject a request without stopping the daemon; fatal pipeline errors trigger
+    runtime shutdown. Successful jobs are published only after the writer
+    acknowledges finalization. Cancellation waits for writer cleanup before
+    starting another queued job.
+
+    Args:
+        pipeline_runtime: Runtime owning worker processes, IPC and shared memory.
+        io_system: Raster I/O service used to initialize output.
+        render_system: Service used to load configuration and prepare render
+            engines and job contexts.
+        idle_timeout: Status-queue inactivity threshold in seconds for shutdown.
+    """
     def __init__(
             self, pipeline_runtime: PipelineRuntime, io_system: IOSystem,
             render_system: RenderSystem, idle_timeout
@@ -72,6 +101,13 @@ class PipelineOrchestrator:
         self.running = True
 
     def loop(self) -> None:
+        """Run the orchestrator's status-queue event loop.
+
+        Accept and dispatch incoming envelopes, update telemetry, and periodically
+        send progress to the client. Queue inactivity beyond the configured timeout,
+        keyboard interruption or an unexpected orchestration failure triggers
+        shutdown. Process creation is delegated to ``PipelineRuntime.start()``.
+        """
         while self.running:
             try:
                 # 1.  GET A MESSAGE
@@ -318,7 +354,11 @@ class PipelineOrchestrator:
             self, job_manifest: JobManifest, reader_ctx: ReaderContext,
             worker_ctx: WorkerContext, writer_ctx: WriterContext,
     ) -> bool:
-        """Launch a prepared job and prime the worker pipeline.
+        """Initialize output and dispatch a prepared job to existing workers.
+
+        Synchronize the regional cache, create temporary output, establish job
+        control, publish stage contexts, and initialize and prime the dispatcher.
+        This method launches tile work, not operating-system processes.
 
         Args:
             job_manifest: Resolved manifest for the job.
@@ -394,10 +434,14 @@ class PipelineOrchestrator:
             return
 
         duration = self.job_control.elapsed
-        print(f"[Orchestrator] ✅ JOB COMPLETE FOR  '{self.job_control.job_id}' "
-              f"| Tiles: {self.job_control.total_tiles} "
-              f"| Time: {duration:.3f}s "
-              f"({(duration / self.job_control.total_tiles) * 1000:.1f}ms/tile)")
+        total_tiles = self.job_control.total_tiles
+        # Wall-clock pipeline throughput, not individual renderer CPU time.
+        milliseconds_per_second = 1000.0
+        per_tile = (f"{duration * milliseconds_per_second / total_tiles:.2f} ms/tile"
+                    if total_tiles > 0 else "N/A (no tiles)")
+        print(f"[Orchestrator] ✅ JOB COMPLETE FOR '{self.job_control.job_id}' "
+              f"| Tiles: {total_tiles} | Elapsed: {duration:.3f} s "
+              f"| Average: {per_tile} (wall clock)")
 
         self.send_client_complete(self.job_control.manifest.request_id, self.job_control.final_out_path)
         self.showtime(f"JOB {self.job_control.job_id} COMPLETE")
@@ -598,6 +642,15 @@ class PipelineOrchestrator:
         raise RuntimeError(f"Unknown pipeline error severity: {sev!r}")
 
     def _handle_wr_abort(self, envelope: Envelope) -> None:
+        """Complete cancellation after the writer acknowledges output cleanup.
+
+        Ignore acknowledgements that do not match the cancelling active job.
+        Remove any remaining temporary output, clear job state and resume queued
+        request processing.
+
+        Args:
+            envelope: Writer abort-completion envelope.
+        """
         job_id = self._envelope_job_id(envelope)
         if (self.cancelling_job_id is None
                 or job_id != self.cancelling_job_id
@@ -648,6 +701,7 @@ class PipelineOrchestrator:
         self._initiate_shutdown(" ")
 
     def _print_cache_analysis(self):
+        """Report shared-memory cache occupancy and peak transit-slot pressure."""
         stats = self.runtime.registry.get_telemetry()
 
         hwm = stats['transit_hwm']
@@ -710,8 +764,14 @@ class PipelineOrchestrator:
         return tiles
 
     def send_to_worker(self, queue_attr: str, envelope: Envelope) -> None:
-        """
-         IPC dispatch for worker queues.
+        """Dispatch an IPC envelope to an existing stage queue.
+
+        Report missing queues and initiate shutdown on IPC failure while running.
+        This method neither creates processes nor assigns work to a specific worker.
+
+        Args:
+            queue_attr: Runtime attribute naming the target queue.
+            envelope: Message to enqueue.
         """
         # 1.  QUEUE LOOKUP
         queue = getattr(self.runtime, queue_attr, None)
@@ -785,6 +845,11 @@ class PipelineOrchestrator:
         self.send_to_worker('writer_q', Envelope(op=Op.JOB_DONE, payload=packet))
 
     def update_telemetry(self, op):
+        """Record an incoming operation and invoke the telemetry report hook.
+
+        Args:
+            op: Operation code from the incoming envelope.
+        """
         self.stats.last_op = op
         self.stats.op_counts[op] += 1
         self.stats.print_report(orchestrator=self, interval=1.0)
@@ -851,6 +916,13 @@ class PipelineOrchestrator:
 
 @dataclass
 class JobTelemetry:
+    """Hold diagnostic counters and timing fields for pipeline activity.
+
+    The orchestrator records operation counts and rejected job identifiers.
+    ``reset()`` resets job-specific timing and dependency tracking; operation
+    counters are not cleared by that method. ``print_report()`` is currently
+    a no-op diagnostic hook.
+    """
     job_id: str = "IDLE"
     start_time: float = 0.0
     last_report_time: float = 0.0
@@ -873,5 +945,12 @@ class JobTelemetry:
 
     def print_report(
             self, *, orchestrator: "PipelineOrchestrator", interval: float = 5.0, ) -> None:
-        """Print a throttled runtime report for debugging."""
+        """Provide a placeholder hook for throttled runtime diagnostics.
+
+        The current implementation returns without producing a report.
+
+        Args:
+            orchestrator: Orchestrator supplying runtime and job state.
+            interval: Intended minimum interval between reports, in seconds.
+        """
         return

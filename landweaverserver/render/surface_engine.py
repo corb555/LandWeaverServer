@@ -1,3 +1,16 @@
+"""Prepare color resources and synthesize the RGB surfaces required by a job.
+
+SurfaceEngine resolves configured ramp files, builds FastRamp lookup tables
+and prepares modifier execution plans. For each compute window it dispatches
+providers from surface_library, applies configured modifiers and validates
+anchor-aligned RGB geometry. render_task passes the resulting surfaces to
+CompositingEngine after cropping any halo margins.
+
+This engine owns resource preparation and dispatch; surface_library owns
+individual synthesis and modifier algorithms. Opacity is represented by
+factors rather than by a fourth channel in ramp surfaces.
+"""
+
 import hashlib
 import logging
 from pathlib import Path
@@ -66,6 +79,17 @@ def strip_alpha_or_fail(colors: np.ndarray, *, context: str) -> np.ndarray:
     return rgb
 
 class FastRamp:
+    """Evaluate a color ramp through a precomputed RGB lookup table.
+
+    Construction samples a linear interpolator into a uint8 table. Calls map
+    input values to integer table indices and clip them to the available domain.
+    This trades exact per-pixel interpolation for inexpensive array lookup.
+
+    Args:
+        x_coords: Ramp sample coordinates defining the input domain.
+        colors: Color values associated with the coordinates.
+        lut_size: Number of lookup table samples.
+    """
     def __init__(self, x_coords: np.ndarray, colors: np.ndarray, lut_size: int = 1024):
         # 1. Store domain for normalization (needed to map meters to LUT index)
         self.x = x_coords
@@ -84,6 +108,14 @@ class FastRamp:
 
     def __call__(self, data: np.ndarray) -> np.ndarray:
         # 1. Map input (e.g., meters) to 0.0-1.0 range
+        """Map raster values to precomputed ramp colors.
+
+        Args:
+            data: Array of values in the ramp's input units.
+
+        Returns:
+            Color array with the input geometry and a trailing color dimension.
+        """
         t = (data - self.u_min) / self.range
 
         # 2. Map 0.0-1.0 to integer indices [0 ... 1023]
@@ -97,6 +129,16 @@ class FastRamp:
 
 
 class SurfaceEngine:
+    """Prepare and execute surface providers and color modifiers.
+
+    The engine caches ramp lookup tables, baked RGB vectors and modifier plans.
+    Stable surface-specific offsets decorrelate procedural textures. The
+    configure_surface method prepares resources before generate_surfaces uses
+    them for each tile.
+
+    Args:
+        cfg: Render configuration defining surfaces and modifiers.
+    """
     def __init__(self, cfg: RenderConfig):
         self.cfg = cfg
         self.target_shape = None
@@ -123,9 +165,27 @@ class SurfaceEngine:
             surface_inputs: Iterable[SurfaceKey], noises: NoiseEngine, window: Window,
             anchor_key: SourceKey
     ) -> Dict[SurfaceKey, np.ndarray]:
-        """
-        Synthesizes the required RGB surfaces for the current tile.
-        The comp engine will use blend ops and factors to combine these into the final result
+        """Synthesize required RGB surfaces for the current compute window.
+
+        Resolve each requested surface provider, generate its RGB array, apply its
+        prepared modifier plan and verify the output geometry against the anchor.
+
+        Args:
+            data_2d: Source raster arrays keyed by source ID.
+            masks_2d: Source validity masks.
+            factors_2d: Previously computed factor arrays.
+            style_engine: Theme engine used by categorical surface providers.
+            surface_inputs: Required surface IDs for the job.
+            noises: Noise provider registry.
+            window: Compute window used to sample spatial noise.
+            anchor_key: Source ID defining target dimensions.
+
+        Returns:
+            Surface arrays keyed by ID, each shaped (H, W, 3).
+
+        Raises:
+            JobError: If a required surface, provider or modifier resource is missing.
+            RuntimeError: If the anchor or output geometry violates the contract.
         """
         # Establish master geometry from the anchor
         anchor_data = data_2d.get(anchor_key)
@@ -235,9 +295,18 @@ class SurfaceEngine:
 
     @staticmethod
     def get_ramp_hash(cfg: RenderConfig, resources: RequiredResources) -> str:
-        """
-        HASH: Generates a fingerprint of the  assets used by the ramps.
-        Used by JobResolver to detect if a color palette file was edited.
+        """Fingerprint required ramp paths and modification timestamps.
+
+        JobResolver uses this deterministic fingerprint to detect changed ramp
+        assets. The hash covers sorted surface IDs, resolved paths and nanosecond
+        modification timestamps, not the file contents.
+
+        Args:
+            cfg: Render configuration containing ramp references.
+            resources: Required resources for the job.
+
+        Returns:
+            Hexadecimal MD5 fingerprint.
         """
         import hashlib
 
@@ -255,8 +324,16 @@ class SurfaceEngine:
         return hashlib.md5("|".join(hash_parts).encode("utf-8")).hexdigest()
 
     def configure_surface(self, resources: RequiredResources, output_dir: Optional[str] = None):
-        """
-        Pre-calculates the execution plan for all surfaces and modifiers.
+        """Prepare ramp lookup tables and modifier dispatch plans.
+
+        Bake nonzero RGB shift vectors once, then resolve modifier callables in
+        configured order. Zero-strength modifiers are omitted. Missing profiles or
+        missing baked vectors are logged and skipped; unknown active operations
+        raise JobError. Noise providers are resolved during tile execution.
+
+        Args:
+            resources: Resolved job resource requirements.
+            output_dir: Optional output directory argument; unused here.
         """
         self.load_surface_ramps(resources)
         self._modifier_cache.clear()

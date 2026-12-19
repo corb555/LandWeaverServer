@@ -1,17 +1,15 @@
-"""LandWeaver client/server wire-protocol definitions.
+"""Define the shared LandWeaver client/server wire contract.
 
-This module defines the messages between the LandWeaver client and server
-and the socket name.
+Requests carry a message type and a parameter mapping; responses carry a
+message type and request correlation ID where applicable. Request and response
+classes validate and convert payloads to and from JSON-compatible mappings.
+Cerberus schemas provide validation at the wire boundary. ClientProxy handles
+socket transport, while PipelineOrchestrator interprets requests and emits
+responses. Internal worker IPC packets are a separate contract.
 
-It defines the identifiers, request payloads, validation rules,
-and  severity codes shared by client and server.
-Objects defined here form the protocol contract at the process boundary: the
-client serializes requests from these definitions and the server validates and
-interprets the same fields after JSON decoding.
-
-The protocol defines
-what may cross the client/server boundary and the meaning of protocol status
-codes.
+The client configuration directory is a consistency assertion, not authority
+to select arbitrary server-side files. Severity values describe job and server
+lifecycle outcomes rather than an ordered numeric scale.
 """
 
 from dataclasses import asdict, dataclass
@@ -329,9 +327,13 @@ def _validate_request_id(request_id: str | None) -> None:
 
 @dataclass(frozen=True, slots=True)
 class ProgressResponse:
-    """Render progress in percent and estimated remaining whole seconds.
+    """Report render progress for a correlated client request.
 
-    A remaining value of -1 indicates that the estimate is unavailable.
+    Attributes:
+        request_id: Client-assigned correlation identifier.
+        progress: Progress expressed as a percentage.
+        remaining: Estimated whole seconds remaining; -1 means unavailable.
+        message: Optional human-readable progress text.
     """
 
     request_id: str
@@ -368,7 +370,12 @@ class ProgressResponse:
 
 @dataclass(frozen=True, slots=True)
 class CompleteResponse:
-    """Successful completion of one client request."""
+    """Report successful completion of a render request.
+
+    Attributes:
+        request_id: Client-assigned correlation identifier.
+        path: Server-reported output file path.
+    """
 
     request_id: str
     path: str
@@ -398,7 +405,12 @@ class CompleteResponse:
 
 @dataclass(frozen=True, slots=True)
 class ReportCompleteResponse:
-    """Structured, metadata-only response for a report request."""
+    """Return a metadata-only structural report to the client.
+
+    Attributes:
+        request_id: Client-assigned correlation identifier.
+        report: JSON-compatible report mapping.
+    """
 
     request_id: str
     report: dict[str, Any]
@@ -427,10 +439,13 @@ class ReportCompleteResponse:
 
 @dataclass(frozen=True, slots=True)
 class ErrorResponse:
-    """Job warning/error, or a request-independent server error.
+    """Report a job warning, cancellation or server-level failure.
 
-    A None request_id is reserved for errors not associated with a client request.
-    The existing severity values and warning behavior are unchanged.
+    Attributes:
+        request_id: Client correlation identifier, or None for a system error.
+        severity: Protocol status determining job/server lifecycle semantics.
+        message: Human-readable error or warning.
+        report: Optional detailed diagnostic text.
     """
 
     request_id: str | None

@@ -1,14 +1,16 @@
-"""Create and combine map layers into a finished cartographic image.
+"""Provide registered operations for combining map surfaces and factors.
 
 Use compositing operations to overlay snow and vegetation, apply terrain
-shading, blend alternate color treatments, and tune the final map's tones.
-Spatial factors act as per-pixel controls, allowing each effect to follow
-geographic features instead of changing the entire image uniformly.
-Operations run in pipeline order, so later adjustments build on earlier ones.
+shading, blend alternate color treatments and tune final map tones.
+Spatial factors act as per-pixel controls rather than uniform adjustments.
 
-Technical:
-    Registered operations manipulate RGB surfaces and working buffers
-    one raster tile at a time. Spatial factors control their strength.
+CompositingEngine owns ordered dispatch, factor conditioning and final
+band-first uint8 conversion. This library implements individual algorithms
+that read or update tile-local RGB surfaces and named working buffers.
+Operations generally consume (H, W, 3) RGB arrays and (H, W, 1) factors.
+The register_op decorator publishes operation metadata and parameter schemas
+for downstream configuration and editor tooling, and annotates failures
+without changing their exception type.
 """
 
 from copy import deepcopy
@@ -30,6 +32,16 @@ if TYPE_CHECKING:
 
 @dataclass(slots=True)
 class OpMetadata:
+    """Describe a registered compositing operation and its configuration contract.
+
+    Attributes:
+        func: Wrapped operation implementation dispatched by CompositingEngine.
+        required_attrs: Required attributes of the blend specification.
+        required_params: Required names from both parameter namespaces.
+        description: Operation docstring captured at registration.
+        param_schema: Cerberus rules for user operation parameters.
+        system_param_schema: Cerberus rules for system operation parameters.
+    """
     func: Callable
     # Attributes required on the BlendSpec object (e.g., 'buffer', 'input_surfaces')
     required_attrs: List[str]
@@ -282,11 +294,11 @@ class CompositingLibrary:
 
         canvas_dbg = buffers[spec.buffer]
 
-        print_once("create_buffer {spec.buffer}", f"create_buffer {spec.buffer}: "
+        """print_once("create_buffer {spec.buffer}", f"create_buffer {spec.buffer}: "
                                                   f"shape={canvas_dbg.shape}, "
                                                   f"min={canvas_dbg.min()}, max="
                                                   f"{canvas_dbg.max()}, "
-                                                  f"mean={canvas_dbg.mean(axis=(0, 1))}", )
+                                                  f"mean={canvas_dbg.mean(axis=(0, 1))}", )"""
 
     @staticmethod
     @register_op("blend_surfaces", required_attrs=["output_surface", "input_surfaces", "factor"])
@@ -369,16 +381,16 @@ class CompositingLibrary:
         _require_factor(factor, spec, "multiply")
         current = buffers.get(spec.buffer)
         _validate_spatial(current, spec.buffer, ctx.target_shape)
-        print_once("before mult",
+        """print_once("before mult",
                    f"Before: {current[..., 0].mean()},{current[..., 1].mean()},"
-                   f"{current[..., 2].mean()}")
+                   f"{current[..., 2].mean()}")"""
 
         result = _multiply_rgb(current, factor, spec.params.get("tint"))
 
         buffers[spec.buffer] = np.clip(result, 0, 255)
-        print_once("after mult",
+        """print_once("after mult",
                    f"After: {buffers[spec.buffer][..., 0].mean()},"
-                   f"{buffers[spec.buffer][..., 1].mean()},{buffers[spec.buffer][..., 2].mean()}")
+                   f"{buffers[spec.buffer][..., 1].mean()},{buffers[spec.buffer][..., 2].mean()}")"""
 
     @staticmethod
     @register_op("protected_multiply", required_attrs=["buffer", "factor"],
@@ -874,6 +886,20 @@ def _lerp_math(current, target, factor):
 
 
 def _require_buffer(buffers, key, context, spec):
+    """Resolve an initialized working buffer or report a job-scoped error.
+
+    Args:
+        buffers: Working buffers keyed by name.
+        key: Required buffer name.
+        context: Operation name used in error diagnostics.
+        spec: Blend specification supplied by the caller (unused here).
+
+    Returns:
+        The existing buffer array.
+
+    Raises:
+        JobError: If the name is absent or has not been initialized.
+    """
     if not key:
         raise JobError(
             f"Compositing op '{context}' is missing its required buffer."

@@ -1,3 +1,16 @@
+"""Own the server's persistent worker processes and shared-memory resources.
+
+``PipelineRuntime.start()`` creates and starts reader, renderer and writer
+processes using the multiprocessing ``spawn`` context. The process targets
+are ``reader_loop``, ``worker_loop`` and ``writer_loop`` in ``job_loops``.
+These processes serve successive jobs rather than being created per tile.
+
+The runtime owns IPC queues, shared-memory pools, the slot registry and the
+shared job-context store. ``PipelineOrchestrator`` controls individual jobs
+and dispatches work through these resources; it does not create workers.
+The runtime also manages the lifetime of the registered noise engine.
+"""
+
 from contextlib import ExitStack
 import multiprocessing as mp
 import traceback
@@ -13,13 +26,29 @@ import numpy as np
 
 
 class PipelineRuntime:
-    def __init__(self, engine_cfg: 'SystemConfig', source_specs):
+    """Manage process creation, shared resources and server-level teardown.
+
+    Construction creates IPC queues and initializes resource references. Call
+    ``start()`` to allocate shared memory and launch the configured worker
+    processes. Job contexts are published through ``update_context()`` before
+    the orchestrator dispatches tiles. Call ``stop()`` for process shutdown
+    followed by resource reclamation.
+
+    Args:
+        engine_cfg: System configuration containing worker counts, pool sizing
+            and halo settings.
+        source_specs: Mapping of source identifiers to source specifications
+            used to allocate input pools.
+        profile: Enable cProfile for renderer zero only.
+    """
+    def __init__(self, engine_cfg: 'SystemConfig', source_specs, *, profile: bool = False):
         self._cleaned = False
         self._stopped = False
         self.engine_cfg = engine_cfg
         self.stack = ExitStack()
         self.system_params = self.engine_cfg.get("system", {})
         self.source_specs = source_specs
+        self.profile = profile
 
         # Resource Containers
         self.pool_map: Dict[str, SharedMemoryPool] = {}
@@ -45,6 +74,18 @@ class PipelineRuntime:
         self.writer_proc: Optional[mp.Process] = None
 
     def start(self) -> None:
+        """Allocate shared resources and launch persistent child processes.
+
+        Create the shared job-context store, input/output pools and slot registry.
+        Construct reader and renderer processes according to the configured counts,
+        plus one writer process. Each process receives its stage queues and the
+        shared-memory resources it needs. Start all processes using ``Process.start()``.
+
+        Renderer processes are named ``RasterRender_<index>`` and execute
+        ``job_loops.worker_loop``. This is the process creation point, not the
+        per-job launch point in ``PipelineOrchestrator``. Profiling, when
+        enabled, is passed explicitly to renderer zero under ``spawn``.
+        """
         print("[PipelineRuntime] Startup...")
 
         # Shared Memory Context Side-channel
@@ -68,6 +109,7 @@ class PipelineRuntime:
         self.worker_procs = [self.ctx_mp.Process(target=worker_loop,
                                                  args=(self.worker_q, self.writer_q, self.status_q,
                                                        shm_name, self.output_pool, self.pool_map,),
+                                                 kwargs={"profile": self.profile and i == 0},
                                                  name=f"RasterRender_{i}", ) for i in
                              range(self.system_params.get("renderer_count"))]
 
@@ -157,8 +199,10 @@ class PipelineRuntime:
                 proc.join(timeout=terminate_join_timeout_s)
 
     def sync_to_geography(self, region_id: str):
-        """
-        Purge SHM cache if the geographical region has changed.
+        """Invalidate the slot cache when the geographic region changes.
+
+        Args:
+            region_id: Region identifier used to distinguish cached source blocks.
         """
         if self.registry.context_id != region_id:
             print(f"[System] New region ({region_id[:8]}). Purging Slot Cache.")
@@ -209,11 +253,11 @@ class PipelineRuntime:
                              transit_count=transit_count, out_slots=out_slots, ))
 
     def manage_noise_engine(self, noise_eng: 'NoiseEngine'):
-        """
-        Register the active noise engine.
+        """Register the active noise engine and unlink its predecessor's shared memory.
 
-        If a prior noise engine exists, its SHM is unlinked immediately to
-        prevent accumulation of orphaned segments.
+        Args:
+            noise_eng: Noise engine whose shared-memory lifetime the runtime will
+                manage. Cleanup failures for the superseded engine are reported.
         """
         if self.noise_eng is not None:
             print("   - Unlinking superseded Noise Library...")
@@ -225,11 +269,11 @@ class PipelineRuntime:
         self.noise_eng = noise_eng
 
     def cleanup(self):
-        """
-        Hard reclamation of all runtime resources.
+        """Reclaim runtime-owned resources without joining worker processes.
 
-        This unlinks shared memory segments and clears runtime-owned references.
-        This method is idempotent.
+        Unlink noise shared memory, close the resource exit stack and clear pool,
+        registry, context-store and queue references. This method is idempotent.
+        Use ``stop()`` for orderly process shutdown before resource reclamation.
         """
         if self._cleaned:
             return
@@ -265,10 +309,19 @@ class PipelineRuntime:
         print("✅ [PipelineRuntime] Cleanup complete.")
 
     def update_context(self, job_id: str, reader_data, worker_data, writer_data):
-        """
-        Publish the current job contexts into the SHM side-channel.
+        """Publish job-specific contexts to the existing worker processes.
 
-        This must be called before dispatching tile work.
+        The orchestrator must call this before dispatching tile work. Workers load
+        their local contexts from the shared store as packets arrive.
+
+        Args:
+            job_id: Identifier of the job being published.
+            reader_data: Prepared reader context.
+            worker_data: Prepared renderer context.
+            writer_data: Prepared writer context.
+
+        Raises:
+            RuntimeError: If the shared context store has not been initialized.
         """
         if not self.ctx_store:
             raise RuntimeError("Engine not initialized.")
@@ -387,11 +440,22 @@ def calculate_shm_partitions(
         total_slots: int, num_renderers: int, num_readers: int,  # New parameter
         num_sources: int, buffer_factor: float = 2.0, max_transit_ratio: float = 0.8
 ) -> Tuple[int, int]:
-    """
-    Determines the split between Static Cache and Transit Pool.
+    """Calculate the static-cache and transit partitions of each input pool.
 
-    Formula:
-    transit_floor = ((Renderers * Sources) + Readers) * buffer_factor
+    Transit demand is ``(num_renderers * num_sources + num_readers) *
+    buffer_factor``, truncated to an integer and capped by ``max_transit_ratio``
+    of total slots. Remaining slots form the static cache.
+
+    Args:
+        total_slots: Total slots available per source pool.
+        num_renderers: Number of renderer processes.
+        num_readers: Number of reader processes.
+        num_sources: Number of configured sources.
+        buffer_factor: Multiplier applied to active slot demand.
+        max_transit_ratio: Maximum fraction allocated to transit.
+
+    Returns:
+        Tuple of static-cache slot count and transit slot count.
     """
     # 1. Calculate the 'Worst-Case' Transit Floor
     # Renderers need 'num_sources' slots each; Readers only need 1 slot each.

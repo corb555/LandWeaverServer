@@ -1,8 +1,29 @@
+"""Implement the persistent reader, renderer and writer process entry points.
+
+``PipelineRuntime.start()`` launches these loops using multiprocessing
+``spawn``. Each process attaches to the shared job-context store, receives
+stage packets on its queue and refreshes its local context when required.
+The reader fills input pools, the renderer calls ``render_task()`` for one
+tile at a time, and the writer writes output tiles and finalizes files.
+
+The orchestrator owns cancellation and job scheduling; these loops route
+job-scoped errors and report fatal process failures.
+
+Optional cProfile instrumentation is enabled explicitly for one renderer by
+PipelineRuntime. Statistics accumulate across render_task calls and jobs,
+excluding queue waits, context synchronization and writer dispatch. The
+selected process writes one session snapshot on loop exit.
+"""
+
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 import cProfile
 import multiprocessing
+from datetime import datetime
+from pathlib import Path
+import sys
+from uuid import uuid4
 from multiprocessing.queues import Queue
 import signal
 import traceback
@@ -22,8 +43,6 @@ from landweaverserver.render.task_routines import (RenderWorkspace, read_task,
 from landweaverserver.render.render_task import render_task
 import setproctitle
 
-PROFILE = False
-
 T_CONTEXT = TypeVar("T_CONTEXT")
 
 
@@ -41,49 +60,33 @@ def process_setup(shm_name: str) -> JobContextStore:
     return JobContextStore(name=shm_name)
 
 
-def _create_profiler() -> Optional[cProfile.Profile]:
-    """Create a profiler when profiling is enabled.
+def write_profile(profiler: Optional[cProfile.Profile], worker_id: str) -> None:
+    """Persist cumulative tile profiling statistics in the working directory.
 
-    Returns:
-        Profiler instance when profiling is enabled, else ``None``.
-    """
-    return cProfile.Profile() if PROFILE else None
-
-
-def _enable_profiler(profiler: Optional[cProfile.Profile]) -> None:
-    """Enable profiling if active.
+    The snapshot represents the worker session, potentially spanning multiple
+    jobs. Its filename includes the process name, timestamp and unique suffix.
+    Report the absolute path on success or a diagnostic on a write failure.
 
     Args:
-        profiler: Optional profiler instance.
-    """
-    if profiler is not None:
-        profiler.enable()
-
-
-def _disable_profiler(profiler: Optional[cProfile.Profile]) -> None:
-    """Disable profiling if active.
-
-    Args:
-        profiler: Optional profiler instance.
-    """
-    if profiler is not None:
-        profiler.disable()
-
-
-def write_profile(
-        profiler: Optional[cProfile.Profile], worker_id: str, job_id: str, ) -> None:
-    """Persist profile output for a worker.
-
-    Args:
-        profiler: Optional profiler instance.
-        worker_id: Identifier for the worker/process.
-        job_id: Current job identifier.
+        profiler: Optional profiler containing accumulated tile statistics.
+        worker_id: Renderer process name used in the snapshot filename.
     """
     if profiler is None:
         return
 
-    filename = f"profile_w{worker_id}_j{job_id}.pstat"
-    profiler.dump_stats(filename)
+    if not profiler.getstats():
+        print(f"[Profile] {worker_id}: no render tasks executed; no snapshot written.", flush=True)
+        return
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    filename = f"profile_{worker_id}_{timestamp}_{uuid4().hex}.pstat"
+    try:
+        path = Path(filename).resolve()
+        profiler.dump_stats(str(path))
+    except Exception as exc:
+        print(f"[Profile] Failed to save {filename}: {exc}", file=sys.stderr, flush=True)
+    else:
+        print(f"[Profile] Saved {path}", flush=True)
 
 
 def _sync_packet_context(
@@ -170,27 +173,22 @@ def reader_loop(
         reader_q: Queue, status_q: Queue, shm_name: str,
         pool_map: Mapping[str, SharedMemoryPool],
 ) -> None:
-    """Reader worker main loop.
+    """Run a persistent raster reader process launched by PipelineRuntime.
 
-    The Reader consumes ``LOAD_BLOCK`` packets, fills Pipeline-managed shared
-    memory blocks, and emits ``BLOCK_LOADED`` when done.
-
-    Control messages:
-    - ``SHUTDOWN``: close resources and exit
-    - ``JOB_CANCEL``: explicit no-op
-    - ``LOAD_BLOCK``: perform stage work
+    Consume ``LOAD_BLOCK`` packets, refresh the reader context, fill the
+    specified shared-memory data and mask views using ``read_task()`` and emit
+    ``BLOCK_LOADED``. ``SHUTDOWN`` closes resources and exits; ``JOB_CANCEL``
+    is a no-op because stale packets are rejected by context synchronization.
 
     Args:
-        reader_q: Reader input queue.
+        reader_q: Reader input queue shared by reader processes.
         status_q: Status queue for completion and error reporting.
         shm_name: Shared-memory name for the job-context store.
-        pool_map: Mapping of source id to Pipeline-managed input pools.
+        pool_map: Mapping of source ID to pipeline-managed input pools.
     """
     section = f"READER {shm_name}"
     shm_store = process_setup(shm_name)
-    profiler = _create_profiler()
     ctx: Optional[ReaderContext] = None
-    dbg_job_id = "0"
 
     while True:
         envelope: Envelope = reader_q.get()
@@ -208,14 +206,11 @@ def reader_loop(
                 continue
 
             case Op.LOAD_BLOCK:
-                _enable_profiler(profiler)
                 try:
                     ctx = _sync_packet_context(ctx=ctx, packet=packet, shm_store=shm_store,
                                                load_ctx=load_reader_job_ctx, err_prefix=section, )
                     if ctx is None:
                         continue
-
-                    dbg_job_id = packet.job_id
 
                     # Pipeline owns pools and slot lifecycle; the render layer
                     #  receives the views to fill.
@@ -239,113 +234,115 @@ def reader_loop(
                     )
                     if not should_continue:
                         break
-                finally:
-                    _disable_profiler(profiler)
 
             case _:
                 # Unknown messages are explicit no-ops
                 continue
 
     close_worker_ctx(ctx)
-    write_profile(profiler, shm_name, dbg_job_id)
 
 
 def worker_loop(
         worker_q: Queue, writer_q: Queue, status_q: Queue, shm_name: str,
         out_pool: SharedMemoryPool, pool_map: Mapping[str, SharedMemoryPool],
+        *, profile: bool = False,
 ) -> None:
-    """Renderer worker main loop.
+    """Run the persistent renderer process and execute individual tile tasks.
 
-    The Worker consumes ``RENDER_TILE`` packets, renders into a Pipeline-managed
-    output buffer, and forwards the resulting ``WRITE_TILE`` packet directly to
-    the writer queue.
+    Launched by ``PipelineRuntime.start()`` as ``RasterRender_<index>``.
+    Consume ``RENDER_TILE`` packets, synchronize the local job context and
+    reusable ``RenderWorkspace``, call ``render_task()`` and forward the
+    resulting ``WRITE_TILE`` packet directly to the writer queue.
 
-    Control messages:
-    - ``SHUTDOWN``: close resources and exit
-    - ``JOB_CANCEL``: explicit no-op
-    - ``RENDER_TILE``: perform stage work
+    ``SHUTDOWN`` closes local resources and exits. ``JOB_CANCEL`` is a no-op;
+    stale tile packets are rejected during context synchronization.
+    Job-scoped errors allow the loop to continue; unexpected stage errors
+    are reported as fatal and terminate the loop.
+
+    When profiling is enabled, one profiler accumulates statistics exclusively
+    around render_task calls across jobs. Queue waits, workspace synchronization
+    and writer dispatch are excluded. The snapshot is written on loop exit.
 
     Args:
-        worker_q: Worker input queue.
+        worker_q: Renderer input queue shared by renderer processes.
         writer_q: Writer queue for downstream output packets.
         status_q: Status queue for error reporting.
         shm_name: Shared-memory name for the job-context store.
         out_pool: Pipeline-managed output shared-memory pool.
-        pool_map: Mapping of source id to Pipeline-managed input pools.
+        pool_map: Mapping of source ID to pipeline-managed input pools.
+        profile: Enable cumulative cProfile instrumentation for this process.
     """
     section = "WORKER"
     shm_store = process_setup(shm_name)
-    profiler = _create_profiler()
+    profiler = cProfile.Profile() if profile else None
     ctx: Optional[WorkerContext] = None
     workspace = RenderWorkspace()
-    dbg_job_id = "0"
 
-    while True:
-        envelope: Envelope = worker_q.get()
-        packet = envelope.payload
+    try:
+        while True:
+            envelope: Envelope = worker_q.get()
+            packet = envelope.payload
 
-        match envelope.op:
-            case Op.SHUTDOWN:
-                _handle_shutdown(ctx)
-                break
+            match envelope.op:
+                case Op.SHUTDOWN:
+                    _handle_shutdown(ctx)
+                    break
 
-            case Op.JOB_CANCEL:
-                # Worker does not own cancel policy. It returns to the queue and
-                # stale packets are rejected through the active job context.
-                print(f"[WORKER] received cancel request. No action needed.")
-                continue
+                case Op.JOB_CANCEL:
+                    # Worker does not own cancel policy. It returns to the queue and
+                    # stale packets are rejected through the active job context.
+                    print(f"[WORKER] received cancel request. No action needed.")
+                    continue
 
-            case Op.RENDER_TILE:
-                _enable_profiler(profiler)
-                try:
-                    ctx = _sync_packet_context(ctx=ctx, packet=packet, shm_store=shm_store,
-                                               load_ctx=load_worker_job_ctx, err_prefix=section, )
-                    if ctx is None:
-                        continue
+                case Op.RENDER_TILE:
+                    try:
+                        ctx = _sync_packet_context(ctx=ctx, packet=packet, shm_store=shm_store,
+                                                   load_ctx=load_worker_job_ctx, err_prefix=section, )
+                        if ctx is None:
+                            continue
 
-                    dbg_job_id = packet.job_id
+                        # Refresh render-side derived state if the job context
+                        # changed.
+                        workspace.sync_to_context(ctx)
 
-                    # Refresh render-side derived state if the job context
-                    # changed.
-                    workspace.sync_to_context(ctx)
+                        if profiler is None:
+                            result = render_task(packet=packet, ctx=ctx, workspace=workspace,
+                                                 out_pool=out_pool, pool_map=pool_map, )
+                        else:
+                            result = profiler.runcall(
+                                render_task, packet=packet, ctx=ctx, workspace=workspace,
+                                out_pool=out_pool, pool_map=pool_map,
+                            )
+                        writer_q.put(Envelope(op=Op.WRITE_TILE, payload=result))
 
-                    result = render_task(packet=packet, ctx=ctx, workspace=workspace,
-                                         out_pool=out_pool, pool_map=pool_map, )
-                    writer_q.put(Envelope(op=Op.WRITE_TILE, payload=result))
+                    except Exception as exc:
+                        should_continue = _route_stage_error(
+                            status_q=status_q,
+                            packet=packet,
+                            section="RENDER",
+                            exc=exc,
+                        )
+                        if not should_continue:
+                            break
 
-                except Exception as exc:
-                    should_continue = _route_stage_error(
-                        status_q=status_q,
-                        packet=packet,
-                        section="RENDER",
-                        exc=exc,
-                    )
-                    if not should_continue:
-                        break
-                finally:
-                    _disable_profiler(profiler)
-
-            case _:
-                continue
-
-    write_profile(profiler, shm_name, dbg_job_id)
+                case _:
+                    continue
+    finally:
+        if profiler is not None:
+            write_profile(profiler, multiprocessing.current_process().name)
 
 
 def writer_loop(
         write_q: Queue, status_q: Queue, shm_name: str, out_pool: SharedMemoryPool,
 ) -> None:
-    """Writer worker main loop.
+    """Run the persistent writer process launched by PipelineRuntime.
 
-    The Writer consumes ``WRITE_TILE`` packets, writes rendered tiles to the
-    output file, and emits ``TILE_WRITTEN``. It also handles finalization and
-    cancellation.
-
-    Control messages:
-    - ``SHUTDOWN``: close resources, unlink active temp output, and exit
-    - ``JOB_CANCEL``: close current file, delete partial output, emit
-      ``WRITER_ABORTED``
-    - ``JOB_DONE``: close current file and emit ``TILES_FINALIZED``
-    - ``WRITE_TILE``: perform stage work
+    Consume ``WRITE_TILE`` packets, synchronize the writer context, call
+    ``write_task()`` and emit ``TILE_WRITTEN``. On ``JOB_DONE``, close the
+    matching output context and emit ``TILES_FINALIZED``; the orchestrator
+    then publishes the temporary file. On ``JOB_CANCEL``, clean up matching
+    partial output and emit ``WR_ABORT_COMPLETE``. ``SHUTDOWN`` closes local
+    resources, removes active temporary output and exits.
 
     Args:
         write_q: Writer input queue.
@@ -355,9 +352,7 @@ def writer_loop(
     """
     section = "WRITER"
     shm_store = process_setup(shm_name)
-    profiler = _create_profiler()
     ctx: Optional[WriterContext] = None
-    dbg_job_id = "0"
     packet: Optional[Any] = None
 
     while True:
@@ -450,15 +445,12 @@ def writer_loop(
                 continue
 
             case Op.WRITE_TILE:
-                _enable_profiler(profiler)
                 try:
                     tile_packet: WriterPacket = packet
                     ctx = _sync_packet_context(ctx=ctx, packet=tile_packet, shm_store=shm_store,
                                                load_ctx=load_writer_job_ctx, err_prefix=section, )
                     if ctx is None:
                         continue
-
-                    dbg_job_id = tile_packet.job_id
 
                     write_task(packet=tile_packet, ctx=ctx, out_pool=out_pool)
 
@@ -476,13 +468,10 @@ def writer_loop(
                     )
                     if not should_continue:
                         break
-                finally:
-                    _disable_profiler(profiler)
 
             case _:
                 continue
 
-    write_profile(profiler, shm_name, dbg_job_id)
 
 
 def _load_job_ctx(

@@ -237,22 +237,6 @@ SNOW_MASK_PARAMS = {
             "tooltip": "Signed noise multiplier for opacity. Zero removes texture, not baseline coverage reduction.",
         },
     },
-    "slope_median_px": {
-        "type": "integer", "required": False,
-        "min": 0, "max": 15, 
-        "meta": {"slider_legend": {"min": "Off", "max": "Strong"}, "slider_step": 1, 
-            "group": "Slope Retention",
-            "tooltip": "Median slope filter window in pixels. Zero or one disables filtering.",
-        },
-    },
-    "slope_blur_px": {
-        "type": "number", "required": False,
-        "min": 0, "max": 10, 
-        "meta": {"slider_legend": {"min": "Sharp", "max": "Soft"}, "slider_step": 0.01, 
-            "group": "Slope Retention",
-            "tooltip": "Gaussian slope smoothing after median filtering, in pixels. Zero disables it.",
-        },
-    },
     "slope_start_deg": {
         "type": "number", "required": False,
         "min": 0.0, "max": 90.0,
@@ -332,13 +316,6 @@ TERRAIN_SHADING_PARAMS = {
 
 # Cliff coverage shares the snow slope controls and their numeric constraints.
 CLIFF_MASK_PARAMS = {
-    **{
-        key: {
-            **SNOW_MASK_PARAMS[key],
-            "meta": {**SNOW_MASK_PARAMS[key]["meta"], "group": "Slope"},
-        }
-        for key in ("slope_median_px", "slope_blur_px")
-    },
     "slope_start_deg": {
         **SNOW_MASK_PARAMS["slope_start_deg"], "required": True,
         "meta": {"slider_legend": {"min": "Flat", "mid": "45°", "max": "Vertical"}, "group": "Slope", "tooltip": "Angle where cliff coverage begins."},

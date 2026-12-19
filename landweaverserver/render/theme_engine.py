@@ -1,3 +1,17 @@
+"""Resolve categorical theme metadata, colors and spatial influence masks.
+
+ThemeEngine loads QML category IDs and colors and combines them with
+configured theme_factors. It prepares lookup tables for RGB colors and
+noise-driven color shifts, and exposes per-tile category analysis to factor
+and surface providers. FactorLibrary.theme_composite combines refined
+category influence masks; surface_library.theme requests the RGB surface.
+
+The shared refine_signal function implements blur, baseline coverage
+reduction, signed noise modulation, contrast and strength for category and
+other factor masks. RGB color variation is separate from mask refinement
+and from the surface_library color_mottle modifier.
+"""
+
 import collections
 from dataclasses import dataclass
 from typing import Dict, Optional, Any
@@ -215,9 +229,16 @@ class ThemeEngine:
         return self._runtime_specs_by_id
 
     def load_metadata(self, render_cfg: RenderConfig) -> None:
-        """
-        Theme/Category rasters use a QML file to define theme IDs and colors.
-        The processing parameters come from theme_factors in the render config.
+        """Load QML category metadata and rebuild runtime theme specifications.
+
+        Resolve the theme_qml file, reset existing metadata and invalidate derived
+        color lookup tables. Match configured theme_factors by QML category label.
+
+        Args:
+            render_cfg: Render configuration supplying palette and category settings.
+
+        Raises:
+            JobError: If category configuration is invalid or references unknown labels.
         """
         self.cfg = render_cfg
 
@@ -312,7 +333,12 @@ class ThemeEngine:
         return theme_factors
 
     def load_theme_style(self) -> None:
-        """Build high-performance LUTs for both Color and Mottle-Shift."""
+        """Build and cache lookup tables for RGB colors and noise-driven shifts.
+
+        Reuse the existing tables if initialized. Group pre-scaled category shift
+        vectors by noise profile so the surface renderer can sample each profile
+        and apply its channel contributions across the tile.
+        """
         if self.lut_rgb is not None:
             return
 
@@ -371,6 +397,23 @@ class ThemeEngine:
                                 active_specs=active_specs, masks_by_id=masks_by_id, )
 
     def get_theme_surface(self, theme_ids: np.ndarray, ctx: Any, **kwargs) -> np.ndarray:
+        """Generate an RGB tile from categorical IDs and configured color shifts.
+
+        Initialize the color tables if necessary, look up base colors and apply
+        noise-group shifts channel by channel. Clip the resulting float RGB array
+        to [0, 255]. Category influence masks are calculated separately.
+
+        Args:
+            theme_ids: Categorical raster for the tile.
+            ctx: Tile context supplying window geometry and noise providers.
+            **kwargs: Additional caller context; not consumed by this method.
+
+        Returns:
+            Float32 RGB array with a trailing three-channel dimension.
+
+        Raises:
+            JobError: If a required noise provider is absent or its shape is invalid.
+        """
         if self.lut_rgb is None:
             self.load_theme_style()
 

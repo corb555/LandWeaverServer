@@ -90,7 +90,11 @@ parameter-schema-exporters = [
     "landweaverserver.render.compositing_library:export_parameter_schemas"
 ]
 
-
 [tool.publish.jobs]
 Build-Help = "geoframework-build-catalog"
-Build-DevDocs = "griffe2md landweaverserver -o docs/API.md"
+Build-ApiDocs = "geoframework-build-api"
+
+
+[tool.geoframework_build_api]
+package = "landweaverserver"
+

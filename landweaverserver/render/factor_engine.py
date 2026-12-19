@@ -1,3 +1,13 @@
+"""Resolve and execute the required factor operations for a render tile.
+
+FactorEngine compiles configured factor specifications into callables from
+factor_library, then executes required factors in specification order using
+source data, validity masks, noise providers, themes and earlier results.
+The engine enforces anchor-aligned float32 singleton-channel storage.
+Individual raster algorithms belong to factor_library; render_task consumes
+the resulting factors for surface synthesis and compositing.
+"""
+
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Protocol, Callable, Mapping, Any, List
@@ -14,6 +24,12 @@ from rasterio.windows import Window
 # factor_engine.py
 
 class FactorContext(Protocol):
+    """Describe the minimum configuration interface for a factor context.
+
+    The actual runtime context constructed by FactorEngine also supplies the
+    current specification, tile geometry, source arrays, masks, earlier factors,
+    noise providers, theme engine and timer.
+    """
     render_cfg: RenderConfig
 
 
@@ -24,10 +40,25 @@ FactorFn = Callable[[dict, dict, str, FactorContext], np.ndarray]
 
 @dataclass(frozen=True, slots=True)
 class FactorRegistry:
-    """Maps factor  ids to implementations."""
+    """Resolve operation names to registered factor callables.
+
+    Attributes:
+        fns: Mapping from operation names to implementations.
+    """
     fns: Mapping[str, FactorFn]
 
     def get(self, factor_op: str) -> FactorFn:
+        """Resolve a nonempty factor operation name.
+
+        Args:
+            factor_op: Configured operation name.
+
+        Returns:
+            Registered factor callable.
+
+        Raises:
+            JobError: If the name is empty or unregistered.
+        """
         key = (factor_op or "").strip()
         if not key:
             raise JobError("Factor op is empty.")
@@ -42,6 +73,21 @@ class FactorRegistry:
 
 
 class FactorEngine:
+    """Compile factor specifications and generate tile-local spatial signals.
+
+    Construction resolves each configured operation to a library callable.
+    For each tile, generate_factors executes only the required factor names in
+    specification order, sharing earlier results through the operation context.
+    This engine does not perform raster I/O or schedule worker processes.
+
+    Args:
+        render_cfg: Active render configuration.
+        themes: Theme metadata and category processing engine.
+        noise_registry: Available noise providers.
+        factor_specs: Ordered factor specifications.
+        render_resources: Resolved job resource requirements.
+        timer: Optional operation timing object.
+    """
     def __init__(
             self, render_cfg: RenderConfig, themes: Any, noise_registry: Any,
             factor_specs: List[Any], render_resources: Any, timer
@@ -68,7 +114,15 @@ class FactorEngine:
             self._compiled.append((spec, fn))
 
     def update_render_context(self, render_cfg: 'RenderConfig', themes: 'ThemeEngine'):
-        """ re-binds the engine to the current job's state."""
+        """Rebind configuration and themes for the current render job.
+
+        This method does not rebuild the compiled factor list or replace the noise
+        registry and resource requirements.
+
+        Args:
+            render_cfg: Current render configuration.
+            themes: Current theme engine.
+        """
         self.render_cfg = render_cfg
         self.themes = themes
 
@@ -76,6 +130,26 @@ class FactorEngine:
             self, data_2d: dict, masks_2d: dict, window: Window, anchor_key: Any
     ) -> dict:
 
+        """Generate required factors for the anchor-aligned compute window.
+
+        Build a tile context shared by registered factor operations. Skip factors
+        outside the resolved resource requirements; an explicitly selected debug
+        override produces an all-ones factor. Validate each result against the
+        anchor geometry and store it as float32 with a singleton channel.
+
+        Args:
+            data_2d: Source raster arrays keyed by source ID.
+            masks_2d: Source validity arrays keyed by source ID.
+            window: Compute window, including any halo supplied by the caller.
+            anchor_key: Source ID defining target dimensions.
+
+        Returns:
+            Factor arrays keyed by factor name, each shaped (H, W, 1).
+
+        Raises:
+            JobError: If a factor operation reports an invalid job configuration.
+            RuntimeError: If an operation returns None or violates output geometry.
+        """
         factors = {}
 
         # 1. ESTABLISH GEOMETRY

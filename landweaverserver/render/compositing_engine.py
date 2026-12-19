@@ -1,3 +1,12 @@
+"""Execute the configured compositing pipeline for one raster tile.
+
+CompositingEngine resolves operations from compositing_library, conditions
+spatial factors and manages tile-local named surfaces and working buffers.
+It executes enabled BlendSpec steps in order until output_buffer selects the
+result. The engine converts the selected RGB image to band-first uint8 for
+render_task; it does not read or write raster files or schedule workers.
+"""
+
 from typing import Dict, List, Any, Optional
 
 from landweaverserver.common.errors import JobError
@@ -12,16 +21,16 @@ DEBUG = False
 
 # compositing_engine.py
 class CompositingEngine:
-    """Orchestrates the sequential blending of surfaces and factors.
+    """Execute ordered blend operations on prepared tile surfaces and factors.
 
-    This engine executes the 'Blend pipeline' — a list of specified operations
-    (Ops) that combine RGB color surfaces with alpha factors.
+    The engine owns step dispatch, factor conditioning, temporary buffer names,
+    optional pixel tracing and final output conversion. Individual algorithms
+    and parameter contracts belong to compositing_library. Each invocation of
+    run_pipeline establishes its own surface mapping and buffer collection.
     """
 
     def __init__(self):
-        """
-        Args:
-        """
+        """Initialize the engine before tile geometry is established."""
         # self.tmr = timer
         self.target_shape = None  # (H, W) locked during first step
 
@@ -29,16 +38,25 @@ class CompositingEngine:
             self, surfaces: Dict[SurfaceKey, np.ndarray], factors: Dict[str, np.ndarray],
             pipeline: List[BlendSpec], *, trace: PixelTrace | None = None,
     ) -> np.ndarray:
-        """Executes the compositing pipeline for a single tile.
+        """Execute enabled compositing steps and return one rendered tile.
+
+        Resolve each operation from COMPOSITING_REGISTRY, condition its factor and
+        invoke it with the current surfaces and buffers. Stop at output_buffer,
+        then transpose, round, clip and convert the selected image to uint8.
 
         Args:
-            surfaces: Dictionary of synthesized RGB arrays (H, W, 3).
-            factors: Dictionary of alpha masks (H, W, 1).
-            pipeline: List of BlendSpecs defining the logic chain.
-            trace: Optional collector belonging to the target tile.
+            surfaces: RGB arrays keyed by surface ID, shaped (H, W, 3).
+            factors: Spatial arrays keyed by factor ID; two-dimensional factors
+                are expanded to (H, W, 1) when selected for a step.
+            pipeline: Ordered blend specifications, including output selection.
+            trace: Optional pixel-trace collector for this tile.
 
         Returns:
-            A (3, H, W) uint8 array ready for the GeoTIFF writer.
+            Band-first uint8 RGB array shaped (3, H, W).
+
+        Raises:
+            JobError: If surfaces, required factors, registered operations or final
+                output are missing, or an operation reports a job-scoped error.
         """
         if not surfaces:
             raise JobError("Compositing pipeline has no surfaces to blend.")
@@ -97,7 +115,7 @@ class CompositingEngine:
 
             # Once we have output the buffer we are done!
             if step.op == "output_buffer":
-                print_once(f"output_buffer", f"DONE.  output_buffer {step.desc}")
+                #print_once(f"output_buffer", f"DONE.  output_buffer {step.desc}")
                 break
 
             if trace is not None:
@@ -120,14 +138,29 @@ class CompositingEngine:
         if trace is not None:
             trace.finish(step, output)
 
-        print_once("pipeline:final_output", "[Compositing FINAL]\n"
+        """print_once("pipeline:final_output", "[Compositing FINAL]\n"
                                             f"  {_array_summary('final_img_hwc', final_img)}\n"
-                                            f"  {_array_summary('output_chw', output)}", )
+                                            f"  {_array_summary('output_chw', output)}", )"""
         return output
 
     @staticmethod
     def _condition_factor(spec: BlendSpec, factors: dict, step_idx: int) -> Optional[np.ndarray]:
-        """Applies signal shaping math to the semantic factor."""
+        """Resolve and shape a step's spatial factor.
+
+        Apply scale, bias and contrast in that order. Bias and contrast clip to
+        [0, 1] when applied; scale alone does not clip.
+
+        Args:
+            spec: Blend step specifying factor and shaping settings.
+            factors: Available factor arrays by ID.
+            step_idx: Step index for diagnostics.
+
+        Returns:
+            Conditioned singleton-channel factor, or None if no factor is selected.
+
+        Raises:
+            JobError: If the selected factor is missing.
+        """
         if not spec.factor:
             return None
 
@@ -163,8 +196,8 @@ class CompositingEngine:
             phase: str, index: int, step: BlendSpec, *, surfaces: Dict[SurfaceKey, np.ndarray],
             buffers: Dict[str, np.ndarray], factor: Optional[np.ndarray] = None, ) -> None:
         """Emit one-time state telemetry for a compositing pipeline step."""
-        if not DEBUG:
-            return
+        #if not DEBUG:
+        return
 
         step_name = getattr(step, "name", None) or getattr(step, "desc", None) or step.op
         key = f"pipeline:{index}:{step.op}:{step_name}:{phase}"

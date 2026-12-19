@@ -1,21 +1,16 @@
-"""Create the RGB color surfaces used in the final map.
+"""Implement RGB surface providers and procedural color modifiers.
 
-Choose a surface operation based on the kind of geographic data you want
-colorized:
+Choose theme to color discrete geographic categories using their palette,
+or ramp to color continuous values such as elevation or precipitation.
+After synthesis, color_mottle can add noise-driven RGB variation without
+changing geographic classifications.
 
-- **Theme** (``theme``): Color discrete categories, such as vegetation,
-  geology, or land cover, using their assigned theme colors.
-- **Ramp** (``ramp``): Color continuous values, such as elevation or
-  precipitation, using a configured color ramp.
-
-After a surface is created, the **Color Mottle** (``color_mottle``)
-modifier can add subtle, noise-driven color variation to large uniform
-areas without changing their geographic classifications.
-
-Technical:
-    Surface providers are registered by operation name and produce RGB
-    tiles. The modifier operates on a supplied image in place. The engine
-    obtains color ramps, noise signals, and style resources upstream.
+SurfaceEngine owns resource preparation, provider selection and modifier
+ordering. This library registers the individual algorithms. Surface
+providers consume a tile context and return RGB arrays; the surface_op
+wrapper normalizes results to float32. Modifiers receive an existing image,
+sampled noise and a pre-scaled RGB vector, and color_mottle modifies that
+image in place. Final compositing and output conversion occur downstream.
 """
 
 from dataclasses import dataclass

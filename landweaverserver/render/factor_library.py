@@ -1,12 +1,15 @@
-"""Raster factor operations for rendering.
+"""Implement raster factor algorithms used by FactorEngine.
 
-Create masks, gradients, and shading signals from elevation,
-slope, theme categories, noise, and other raster inputs. Factors control where
-map layers appear and how strongly they impact the output.
+Create masks, gradients, physical-value signals and shading from elevation,
+slope, categories, noise and other raster inputs. Factors determine where
+surfaces appear and how strongly compositing effects influence the map.
+Not every factor is normalized: raw_source can retain physical values.
 
-Technical:
-    Factor operations are registered by ``factor_op`` and return two-dimensional
-    arrays, expanded by the decorator into the rendering storage shape.
+FactorEngine selects required operations and supplies a shared tile context.
+The factor_op decorator registers operations, optionally times execution and
+adds a singleton channel to two-dimensional results. FactorEngine validates
+geometry and converts results to float32. This library does not own tile
+scheduling, shared-memory allocation or final RGB compositing.
 """
 
 from functools import wraps
@@ -28,8 +31,17 @@ FACTOR_REGISTRY: Dict[str, Callable] = {}
 
 
 def factor_op(factor_op_name: str):
-    """
-    Registers a Factor Op and enforces the (H, W, 1) storage contract.
+    """Register a two-dimensional raster factor implementation.
+
+    The wrapper optionally records operation timing through ctx.tmr and adds a
+    singleton channel dimension to the returned array. FactorEngine separately
+    validates the resulting geometry and converts the result to float32.
+
+    Args:
+        factor_op_name: Operation name used in factor specifications.
+
+    Returns:
+        Decorator that registers and wraps the factor implementation.
     """
 
     def decorator(func):
@@ -304,11 +316,30 @@ def _shadow_merge(
     return primary - secondary_strength * extra_shadow
 
 
+def _reject_slope_filter_params(params: dict, name: str, op: str) -> None:
+    """Reject retired render controls rather than silently ignoring them.
+
+    Args:
+        params: Configured factor parameters.
+        name: Factor identifier.
+        op: Factor operation name.
+
+    Raises:
+        JobError: If retired slope-filter controls are present.
+    """
+    retired = sorted(params.keys() & {"slope_median_px", "slope_blur_px"})
+    if retired:
+        raise JobError(
+            f"Factor '{name}' ({op}) has retired parameters: {', '.join(retired)}. "
+            "Remove them from the render configuration; slope filtering is disabled."
+        )
+
+
 def _slope_transition(
         slope: np.ndarray,
         *,
-        slope_median_px: int,
-        slope_blur_px: float,
+        slope_median_px: int = 0,
+        slope_blur_px: float = 0.0,
         slope_start_deg: float,
         slope_full_deg: float,
 ) -> np.ndarray:
@@ -321,9 +352,9 @@ def _slope_transition(
     Args:
         slope: Two-dimensional slope raster in degrees, as float32.
         slope_median_px: Median filter window in pixels. Zero or one disables
-            filtering; even sizes greater than one round up to odd sizes.
+            filtering (default); even sizes greater than one round up to odd sizes.
         slope_blur_px: Gaussian smoothing of slope in pixels after median
-            filtering. Zero disables smoothing.
+            filtering. Zero disables smoothing (default).
         slope_start_deg: Angle where steep-terrain coverage begins.
         slope_full_deg: Angle where coverage reaches one. Must exceed
             slope_start_deg.
@@ -1538,12 +1569,6 @@ class FactorLibrary:
                 one. Zero disables variation independently of coverage. Local
                 opacity is clipped to zero through one, so extreme settings
                 can shift average coverage.
-            slope_median_px:
-                Median-filter window in pixels for slope cleanup. Defaults to
-                3. Zero or one disables it; even sizes round up to odd sizes.
-            slope_blur_px:
-                Gaussian smoothing of slope after median filtering, in pixels.
-                Zero disables smoothing.
             slope_start_deg:
                 Slope angle at which snow retention begins to decrease.
             slope_full_deg:
@@ -1557,7 +1582,8 @@ class FactorLibrary:
             Apply signed noise directly to elevation, construct a smoothstep
             line fade, then feather the base mask. Multiply by transition
             coverage interpolated toward one using a baseline-anchored smoothstep
-            envelope. Apply slope retention and source validity last.
+            envelope. Apply slope retention and source validity last. Slope
+            filtering is disabled; the supplied slope is used directly.
 
             Noise production remains unchanged; existing profiles are approximately
             centered but may have residual mean bias. No per-tile normalization is
@@ -1576,6 +1602,7 @@ class FactorLibrary:
         """
         op = "snow_mask"
         configured = lib_ctx.spec.params
+        _reject_slope_filter_params(configured, name, op)
         renamed = {
             "line_elevation_m": "snow_start_m",
             "line_fade_m": "elevation_fade_m",
@@ -1717,13 +1744,6 @@ class FactorLibrary:
             params.get("steep_min_retention", 0.15)
         )
 
-        slope_median_px = int(
-            params.get("slope_median_px", 3)
-        )
-        slope_blur_px = float(
-            params.get("slope_blur_px", 0.0)
-        )
-
         # ------------------------------------------------------------------
         # Validation
         # ------------------------------------------------------------------
@@ -1778,12 +1798,6 @@ class FactorLibrary:
             "steep_min_retention",
             steep_min_retention,
         )
-        _require_nonnegative(
-            name,
-            op,
-            "slope_blur_px",
-            slope_blur_px,
-        )
 
         if redesigned and (steep_start_deg > 90.0 or steep_full_deg > 90.0):
             raise JobError(f"Factor '{name}' ({op}) slope angles must be in [0, 90].")
@@ -1793,12 +1807,6 @@ class FactorLibrary:
                 f"Factor '{name}' ({op}) requires steep_full_deg > "
                 f"steep_start_deg; got {steep_full_deg} <= "
                 f"{steep_start_deg}."
-            )
-
-        if slope_median_px < 0:
-            raise JobError(
-                f"Factor '{name}' ({op}) parameter 'slope_median_px' "
-                f"must be >= 0; got {slope_median_px}."
             )
 
         # ------------------------------------------------------------------
@@ -1976,8 +1984,6 @@ class FactorLibrary:
 
         steep_t = _slope_transition(
             slope,
-            slope_median_px=slope_median_px,
-            slope_blur_px=slope_blur_px,
             slope_start_deg=steep_start_deg,
             slope_full_deg=steep_full_deg,
         )
@@ -2009,12 +2015,6 @@ class FactorLibrary:
         slopes receive the configured maximum rock coverage.
 
         Configuration:
-            slope_median_px:
-                Median-filter window in pixels. Defaults to 3. Zero or one
-                disables filtering; even sizes round up to odd sizes.
-            slope_blur_px:
-                Gaussian smoothing of slope after median filtering, in pixels.
-                Zero disables smoothing (default).
             slope_start_deg:
                 Slope angle at which cliff coverage begins to increase.
             slope_full_deg:
@@ -2025,7 +2025,7 @@ class FactorLibrary:
                 Defaults to one; zero disables cliff coverage.
 
         Technical:
-            Uses the same slope filtering and smoothstep transition as snow.
+            Uses the same unfiltered slope and smoothstep transition as snow.
             Invalid source pixels receive zero cliff coverage.
 
         Args:
@@ -2039,6 +2039,7 @@ class FactorLibrary:
         """
         op = "cliff_mask"
         params = lib_ctx.spec.params
+        _reject_slope_filter_params(params, name, op)
         sources = list(lib_ctx.spec.sources or [])
         if len(sources) != 1:
             raise JobError(
@@ -2073,8 +2074,6 @@ class FactorLibrary:
                 )
 
         defaults = {
-            "slope_median_px": 3,
-            "slope_blur_px": 0.0,
             "slope_max_coverage": 1.0,
         }
         values = {}
@@ -2092,16 +2091,9 @@ class FactorLibrary:
                 )
             values[key] = value
 
-        median = values["slope_median_px"]
-        blur = values["slope_blur_px"]
         start = values["slope_start_deg"]
         full = values["slope_full_deg"]
         coverage = values["slope_max_coverage"]
-        if median < 0 or not median.is_integer():
-            raise JobError(
-                f"Factor '{name}' ({op}) slope_median_px must be a nonnegative integer."
-            )
-        _require_nonnegative(name, op, "slope_blur_px", blur)
         _require_unit_interval(name, op, "slope_max_coverage", coverage)
         max_slope_deg = 90.0
         if not 0.0 <= start < full <= max_slope_deg:
@@ -2123,8 +2115,6 @@ class FactorLibrary:
             slope = slope[tuple(indices)]
         steepness = _slope_transition(
             slope,
-            slope_median_px=int(median),
-            slope_blur_px=blur,
             slope_start_deg=start,
             slope_full_deg=full,
         )
